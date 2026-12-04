@@ -1,8 +1,9 @@
-// 모든 공개 화면의 틀 (머리, 바닥, 검색용 정보)
+// 모든 공개 화면의 틀 (머리, 바닥, 검색용 정보, 언어 고르기)
 import config from '../site.config.json';
 import { esc } from './util.js';
+import { tr, lp, LANGS, LANG_META } from './i18n.js';
 
-export const ASSET_VER = '20261121';
+export const ASSET_VER = '20261204';
 export const SITE = config;
 
 export function siteUrl(request) {
@@ -12,68 +13,96 @@ export function siteUrl(request) {
 }
 
 export const CHECK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#C73E4A"/><path d="M6.6 12.4l3.6 3.6 7.2-7.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const SEARCH_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>';
 
-const NAV = [
-  ['/review', '리뷰'],
-  ['/diary', '일기'],
-  ['/list', '준비물'],
-  ['/about', '소개'],
-];
+// 한국어 화면의 이름과 설명은 site.config.json을 따라요.
+export function texts(lang) {
+  const T = tr(lang);
+  if (lang !== 'ko') return { name: T.brand, title: T.siteTitle, description: T.description, tagline: T.tagline, keywords: `Picky Mom, 픽키맘, pickymom, ${Object.values(T.cats).join(', ')}` };
+  return { name: config.siteName, title: config.siteTitle, description: config.description, tagline: config.tagline, keywords: config.keywords };
+}
 
 export function page(request, opts) {
   const {
-    title = '', description = config.description, path = '/', image = '', type = 'website',
-    body = '', jsonld = null, noindex = false, nav = '', bodyClass = '',
+    lang = 'ko', title = '', description = '', path = '/', image = '', type = 'website',
+    body = '', jsonld = null, noindex = false, nav = '', bodyClass = '', keywords = '',
+    alternates = LANGS, article = null, query = '',
   } = opts;
+  const T = tr(lang);
+  const X = texts(lang);
   const base = siteUrl(request);
-  const fullTitle = title ? `${title} | ${config.siteName}` : config.siteTitle;
-  const canonical = base + path;
+  const desc = description || X.description;
+  const fullTitle = title ? `${title} | ${X.name}` : X.title;
+  const canonical = base + lp(lang, path) + query;
   const ogImage = image ? (image.startsWith('http') ? image : base + image) : base + '/og-default.png';
-  const ld = jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : '';
+  const lds = (Array.isArray(jsonld) ? jsonld : [jsonld]).filter(Boolean)
+    .map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('\n');
   const verify = [
     config.naverSiteVerification ? `<meta name="naver-site-verification" content="${esc(config.naverSiteVerification)}">` : '',
     config.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(config.googleSiteVerification)}">` : '',
+    config.bingSiteVerification ? `<meta name="msvalidate.01" content="${esc(config.bingSiteVerification)}">` : '',
   ].join('');
-  const navHtml = NAV.map(([href, label]) => `<a href="${href}"${nav === href ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  // 같은 글의 다른 언어 주소 (번역이 있는 언어만)
+  const alts = noindex ? '' : alternates.filter((l) => LANGS.includes(l)).map((l) => `<link rel="alternate" hreflang="${LANG_META[l].hreflang}" href="${esc(base + lp(l, path) + query)}">`).join('\n')
+    + (alternates.includes('ko') ? `\n<link rel="alternate" hreflang="x-default" href="${esc(base + path + query)}">` : '');
+  const NAV = [['/review', T.nav.review], ['/diary', T.nav.diary], ['/list', T.nav.list], ['/about', T.nav.about]];
+  const navHtml = NAV.map(([href, label]) => `<a href="${lp(lang, href)}"${nav === href ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('');
+  const langHtml = `<details class="lang"><summary aria-label="${esc(T.language)}">${esc(LANG_META[lang].short)}</summary><div class="lang-menu">${LANGS.map((l) => {
+    const has = alternates.includes(l);
+    return `<a href="${esc(has ? lp(l, path) + query : lp(l, '/'))}" hreflang="${LANG_META[l].hreflang}" lang="${LANG_META[l].html}"${l === lang ? ' aria-current="true"' : ''} data-lang="${l}">${esc(LANG_META[l].name)}</a>`;
+  }).join('')}</div></details>`;
   const contact = [
-    config.instagram ? `<a href="https://www.instagram.com/${esc(config.instagram.replace(/^@/, ''))}/" target="_blank" rel="noopener">@${esc(config.instagram.replace(/^@/, ''))}</a>` : '',
+    config.instagram ? `<a href="https://www.instagram.com/${esc(config.instagram.replace(/^@/, ''))}/" target="_blank" rel="noopener me">@${esc(config.instagram.replace(/^@/, ''))}</a>` : '',
     config.contactEmail ? `<a href="mailto:${esc(config.contactEmail)}">${esc(config.contactEmail)}</a>` : '',
   ].filter(Boolean).join('<span aria-hidden="true"> · </span>');
+  const articleMeta = article ? [
+    article.published ? `<meta property="article:published_time" content="${esc(article.published)}">` : '',
+    article.modified ? `<meta property="article:modified_time" content="${esc(article.modified)}">` : '',
+    article.section ? `<meta property="article:section" content="${esc(article.section)}">` : '',
+    ...(article.tags || []).map((t) => `<meta property="article:tag" content="${esc(t)}">`),
+  ].join('') : '';
 
   return `<!doctype html>
-<html lang="ko">
+<html lang="${LANG_META[lang].html}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(fullTitle)}</title>
-<meta name="description" content="${esc(description)}">
-${config.keywords ? `<meta name="keywords" content="${esc(config.keywords)}">` : ''}
+<meta name="description" content="${esc(desc)}">
+<meta name="keywords" content="${esc(keywords || X.keywords)}">
+<meta name="author" content="${esc(X.name)}">
 <link rel="canonical" href="${esc(canonical)}">
-${noindex ? '<meta name="robots" content="noindex">' : ''}
+<meta name="robots" content="${noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1'}">
+${alts}
 <meta property="og:type" content="${type}">
-<meta property="og:site_name" content="${esc(config.siteName)}">
-<meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="${esc(title || config.siteTitle)}">
-<meta property="og:description" content="${esc(description)}">
+<meta property="og:site_name" content="${esc(X.name)}">
+<meta property="og:locale" content="${LANG_META[lang].og}">
+<meta property="og:title" content="${esc(title || X.title)}">
+<meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:image" content="${esc(ogImage)}">
+${articleMeta}
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title || X.title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${esc(ogImage)}">
 <meta name="theme-color" content="#ffffff">
 ${verify}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="alternate" type="application/rss+xml" title="${esc(config.siteName)} 새 글" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="${esc(config.siteName)}" href="/feed.xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/assets/site.css?v=${ASSET_VER}">
-${ld}
+${lds}
 </head>
-<body${bodyClass ? ` class="${bodyClass}"` : ''}>
-<a class="skip" href="#main">본문 바로 가기</a>
+<body class="lang-${lang}${bodyClass ? ` ${bodyClass}` : ''}" data-lang="${lang}">
+<a class="skip" href="#main">${esc(T.skip)}</a>
 <header class="hd">
   <div class="wrap hd-in">
-    <a class="logo" href="/" aria-label="${esc(config.siteName)} 첫 화면">${esc(config.siteName)}<span class="logo-chk">${CHECK_SVG}</span></a>
-    <nav class="nav" aria-label="메뉴">${navHtml}</nav>
+    <a class="logo" href="${lp(lang, '/')}" aria-label="${esc(X.name)}">${esc(lang === 'ko' ? config.siteName : T.brand)}<span class="logo-chk">${CHECK_SVG}</span></a>
+    <nav class="nav" aria-label="${esc(T.menu)}">${navHtml}</nav>
+    <div class="hd-tools"><a class="hd-search" href="${lp(lang, '/search')}" aria-label="${esc(T.searchTitle)}">${SEARCH_SVG}</a>${langHtml}</div>
   </div>
 </header>
 <main id="main">
@@ -81,11 +110,12 @@ ${body}
 </main>
 <footer class="ft">
   <div class="wrap ft-in">
-    <p class="ft-brand"><b>${esc(config.siteName)}</b><span>${esc(config.tagline)}</span></p>
-    <p class="ft-note">이 홈페이지의 일부 구매 링크는 쿠팡 파트너스 링크이며, 이를 통해 구매가 이뤄지면 일정액의 수수료를 받습니다. 링크가 있는 글에는 글머리에 따로 표시합니다.</p>
-    <p class="ft-links"><a href="/about">픽키맘 소개</a><a href="/disclosure">제휴 링크 안내</a><a href="/privacy">개인정보 처리방침</a></p>
+    <p class="ft-brand"><b>${esc(lang === 'ko' ? config.siteName : T.brand)}</b><span>${esc(X.tagline)}</span></p>
+    <p class="ft-note">${esc(T.ftNote)}</p>
+    <p class="ft-links"><a href="${lp(lang, '/about')}">${esc(T.ftAbout)}</a><a href="${lp(lang, '/disclosure')}">${esc(T.ftDisclosure)}</a><a href="${lp(lang, '/privacy')}">${esc(T.ftPrivacy)}</a></p>
+    <p class="ft-langs">${LANGS.map((l) => `<a href="${lp(l, '/')}" hreflang="${LANG_META[l].hreflang}" lang="${LANG_META[l].html}">${esc(LANG_META[l].name)}</a>`).join('')}</p>
     ${contact ? `<p class="ft-contact">${contact}</p>` : ''}
-    <p class="ft-copy">© ${new Date().getFullYear()} ${esc(config.siteName)}</p>
+    <p class="ft-copy">© ${new Date().getFullYear()} ${esc(config.siteName)}${lang === 'ko' ? '' : ' · Picky Mom'}</p>
   </div>
 </footer>
 <script src="/assets/site.js?v=${ASSET_VER}" defer></script>

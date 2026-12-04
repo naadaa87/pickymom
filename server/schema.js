@@ -1,7 +1,7 @@
 // 데이터베이스(D1) 표
 // 처음 요청이 들어올 때 저절로 만들어져요. SQL을 따로 실행하지 않아도 돼요.
 
-const SCHEMA_VERSION = '1';
+const SCHEMA_VERSION = '2';
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
@@ -108,9 +108,43 @@ const STATEMENTS = [
     n INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (product_id, day)
   )`,
+  // 방문 집계 (날짜별 합계만. kind: total, pv, read, ref, kw, q, lang, device, entry, ev, bot)
+  `CREATE TABLE IF NOT EXISTS stat (
+    day TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    k TEXT NOT NULL,
+    n INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, kind, k)
+  )`,
+  `CREATE INDEX IF NOT EXISTS stat_kind ON stat (kind, day)`,
+  // 같은 날 같은 방문을 두 번 세지 않으려고 쓰는 값 (알아볼 수 없게 바꾼 값, 이틀 뒤 지워요)
+  `CREATE TABLE IF NOT EXISTS uv (
+    day TEXT NOT NULL,
+    vid TEXT NOT NULL,
+    n INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, vid)
+  )`,
+  // 번역 (kind: post, product, check, followup, list, item)
+  `CREATE TABLE IF NOT EXISTS tr (
+    kind TEXT NOT NULL,
+    ref_id INTEGER NOT NULL,
+    lang TEXT NOT NULL,
+    field TEXT NOT NULL,
+    value TEXT NOT NULL DEFAULT '',
+    src_hash TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (kind, ref_id, lang, field)
+  )`,
+  `CREATE INDEX IF NOT EXISTS tr_lang ON tr (lang, kind, field)`,
   // 로그인 실패 같은 기록 (이틀 뒤 지워요)
   `CREATE TABLE IF NOT EXISTS actions (k TEXT, act TEXT, created_at TEXT)`,
   `CREATE INDEX IF NOT EXISTS actions_k ON actions (k, act, created_at)`,
+];
+
+const ADDED_COLUMNS = [
+  `posts ADD COLUMN keywords TEXT NOT NULL DEFAULT ''`,
+  `posts ADD COLUMN tldr TEXT NOT NULL DEFAULT ''`,
+  `posts ADD COLUMN faq TEXT NOT NULL DEFAULT ''`,
 ];
 
 let ready = false;
@@ -123,6 +157,10 @@ export async function ensureSchema(env) {
     if (row && row.v === SCHEMA_VERSION) { ready = true; return true; }
   } catch (e) { /* 아직 표가 없어요 */ }
   await env.DB.batch(STATEMENTS.map((s) => env.DB.prepare(s)));
+  // 나중에 더한 칸. 이미 있으면 오류가 나므로 하나씩 해 보고 넘어가요.
+  for (const col of ADDED_COLUMNS) {
+    try { await env.DB.prepare(`ALTER TABLE ${col}`).run(); } catch (e) { /* 이미 있어요 */ }
+  }
   await env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('schema', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`).bind(SCHEMA_VERSION).run();
   await env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('ver', '1') ON CONFLICT (k) DO NOTHING`).run();
   ready = true;
@@ -136,4 +174,12 @@ export async function bumpVersion(env) {
 export async function contentVersion(env) {
   const row = await env.DB.prepare(`SELECT v FROM meta WHERE k = 'ver'`).first();
   return row ? row.v : '0';
+}
+
+export async function getMeta(env, k) {
+  const row = await env.DB.prepare('SELECT v FROM meta WHERE k = ?').bind(k).first();
+  return row ? row.v : '';
+}
+export async function setMeta(env, k, v) {
+  await env.DB.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v').bind(k, String(v)).run();
 }

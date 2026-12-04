@@ -10,7 +10,7 @@ const reviews = () => [
   {
     title: '[예시] 식기건조대 셋을 써 보고 하나만 남긴 이유',
     slug: 'dish-rack-3',
-    category: 'kitchen', item: '세척 도구',
+    category: 'kitchen', item: '세척 도구', keywords: '식기건조대, 2단 식기건조대, 좁은 싱크대, 주방 정리',
     summary: '좁은 싱크대 옆에서 식기건조대 세 개를 차례로 써 보고, 물때 걱정이 가장 적었던 하나만 남겼어요.',
     body: `싱크대 옆 자리가 좁아서 건조대를 세 번 바꿨어요. 셋 다 직접 사서 몇 달씩 썼고, 지금은 하나만 남았어요.
 
@@ -37,7 +37,7 @@ const reviews = () => [
   {
     title: '[예시] 젖병 세척솔, 아직은 첫인상',
     slug: 'bottle-brush',
-    category: 'baby', item: '수유', period: '임신 중',
+    category: 'baby', item: '수유', period: '임신 중', keywords: '젖병 세척솔, 출산 준비물, 수유 용품',
     summary: '출산 전에 미리 사 둔 젖병 세척솔. 아직 써 보기 전이라 손에 쥐어 본 첫인상만 적어요.',
     body: `출산 준비물 목록에서 가장 먼저 산 물건이에요. 아직 젖병을 닦아 보지는 않았고, 컵과 물병으로만 몇 번 써 봤어요.
 
@@ -79,8 +79,8 @@ const LIST = {
 export async function insertSamples(env) {
   const now = nowIso();
   for (const r of reviews()) {
-    const res = await env.DB.prepare(`INSERT INTO posts (type, slug, title, summary, body, downside, category, item, period, acquired, status, created_at, updated_at) VALUES ('review', ?, ?, ?, ?, ?, ?, ?, ?, 'own', 'draft', ?, ?)`)
-      .bind(r.slug, r.title, r.summary, r.body, r.downside, r.category, r.item, r.period || '', now, now).run();
+    const res = await env.DB.prepare(`INSERT INTO posts (type, slug, title, summary, body, downside, category, item, period, keywords, acquired, status, created_at, updated_at) VALUES ('review', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'own', 'draft', ?, ?)`)
+      .bind(r.slug, r.title, r.summary, r.body, r.downside, r.category, r.item, r.period || '', r.keywords || '', now, now).run();
     const postId = res.meta.last_row_id;
     for (const [i, x] of r.products.entries()) {
       const pr = await env.DB.prepare(`INSERT INTO products (post_id, sort, name, bought_at, price_band, shop, verdict, stage, one_line, in_use, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)

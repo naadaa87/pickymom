@@ -9,6 +9,7 @@
   var app = document.getElementById('app');
   var toastEl = document.getElementById('toast');
   var L = null; // 서버에서 받은 이름표
+  var L_translate = false; // 번역 기능이 연결돼 있는지
   var TOKEN_KEY = 'pm-admin-token';
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -22,7 +23,7 @@
     toastEl.textContent = msg;
     toastEl.className = 'show ' + (kind || '');
     clearTimeout(toast.t);
-    toast.t = setTimeout(function () { toastEl.className = ''; }, kind === 'err' ? 5200 : 2600);
+    if (kind !== 'stay') toast.t = setTimeout(function () { toastEl.className = ''; }, kind === 'err' ? 5200 : 2600);
   }
   function today() {
     var d = new Date(Date.now() + 9 * 3600e3);
@@ -143,6 +144,30 @@
         return api('POST', 'images', r.blob, { headers: { 'x-img-w': String(r.w), 'x-img-h': String(r.h) } });
       }).then(function (res) { toast('사진을 올렸어요.'); return res.id; });
     }).catch(function (e) { toast(e.message, 'err'); return null; });
+  }
+
+  // ───────── 번역 (영어·중국어·일본어) ─────────
+  var LANG_NAMES = { en: '영어', zh: '중국어', ja: '일본어' };
+  var translating = false;
+  function translateAll(kind, id, opts) {
+    opts = opts || {};
+    if (translating) return;
+    translating = true;
+    var langs = ['en', 'zh', 'ja'];
+    var i = 0;
+    var failed = [];
+    function finish() {
+      translating = false;
+      toast(failed.length ? failed.join(', ') + ' 번역은 하지 못했어요. 더 보기 → 번역에서 다시 해 주세요.' : '영어·중국어·일본어 번역을 마쳤어요.', failed.length ? 'err' : '');
+      if (opts.done) opts.done();
+    }
+    function next() {
+      if (i >= langs.length) return finish();
+      var l = langs[i++];
+      toast(LANG_NAMES[l] + ' 번역 중… (' + i + '/3) 화면을 닫지 말아 주세요.', 'stay');
+      api('POST', 'translate', { kind: kind, id: id, lang: l, force: !!opts.force }).then(next, function () { failed.push(LANG_NAMES[l]); next(); });
+    }
+    next();
   }
 
   // ───────── 틀 ─────────
@@ -276,7 +301,7 @@
   function newPost(type) {
     return {
       id: 0, type: type, title: '', slug: '', summary: '', body: '', downside: '', category: 'kitchen', item: '', period: '',
-      acquired: 'own', cover_id: '', status: 'draft', publish_at: '', products: type === 'review' ? [newProduct('kitchen')] : [],
+      acquired: 'own', cover_id: '', keywords: '', tldr: '', faq: '', status: 'draft', publish_at: '', products: type === 'review' ? [newProduct('kitchen')] : [],
     };
   }
   var linkOk = function (x) { return x.verdict === 'buy' && x.stage !== 'first'; };
@@ -426,8 +451,13 @@
       '<textarea id="body" data-f="body" rows="12" placeholder="' + (isReview ? '왜 샀나, 어떻게 골랐나, 써 보니, 맞는 집과 안 맞는 집…' : '그날의 살림 이야기를 적어 주세요.') + '">' + esc(p.body) + '</textarea>' +
       '<details class="help"><summary>쓰는 법</summary><p>## 소제목 · **굵게** · 줄 앞에 - 를 쓰면 목록 · 빈 줄로 문단 나누기. 구매 링크는 본문에 넣지 말고 제품 카드에 넣어 주세요.</p></details></div>' +
       (isReview ? '<label class="fl">아쉬운 점 <span class="req">꼭</span><textarea data-f="downside" rows="4" placeholder="- 생각보다 폭이 넓어요.">' + esc(p.downside) + '</textarea></label>' : '') +
-      '<details class="more"><summary>검색과 주소 (적지 않아도 돼요)</summary>' +
-      '<label class="fl">검색 설명<input data-f="summary" value="' + esc(p.summary) + '" placeholder="비워 두면 한 줄 평이나 본문 앞부분을 써요" maxlength="200"></label>' +
+      '<label class="fl">검색 키워드 <span class="muted small">쉼표로 나눠 3~6개</span><input data-f="keywords" value="' + esc(p.keywords || '') + '" placeholder="예: 식기건조대, 2단 식기건조대, 좁은 싱크대" maxlength="300"></label>' +
+      '<div id="seo-tips">' + seoTips() + '</div>' +
+      '<details class="more"><summary>검색에 더 잘 걸리게 (적지 않아도 돼요)</summary>' +
+      '<label class="fl">핵심 요약<textarea data-f="tldr" rows="3" placeholder="비워 두면 판정, 한 줄 평, 깐깐 체크로 자동으로 만들어요. 직접 적으려면 한 줄에 하나씩.">' + esc(p.tldr || '') + '</textarea></label>' +
+      '<label class="fl">자주 묻는 질문<textarea data-f="faq" rows="4" placeholder="Q: 식기세척기에 넣어도 되나요?&#10;A: 받침만 넣어 봤고 변형은 없었어요.">' + esc(p.faq || '') + '</textarea></label>' +
+      '<p class="hint">다시 살 건지, 얼마나 써 봤는지, 아쉬운 점, 대가 관계에 대한 질문과 답은 자동으로 들어가요. 여기에는 더 적고 싶은 것만 Q: / A: 로 적어 주세요.</p>' +
+      '<label class="fl">검색 설명<input data-f="summary" value="' + esc(p.summary) + '" placeholder="비워 두면 핵심 요약을 써요" maxlength="200"></label>' +
       '<label class="fl">주소 영문<input data-f="slug" value="' + esc(p.slug) + '" placeholder="예: dish-rack" maxlength="50" autocapitalize="off"></label>' +
       '<p class="hint">주소는 /' + (isReview ? 'review' : 'diary') + '/번호-영문 으로 만들어져요. 공개한 뒤에는 바꾸지 않는 게 좋아요.</p></details>' +
       (watch.length ? '<p class="warn">이런 말이 들어 있어요: <b>' + watch.map(esc).join(', ') + '</b>. 시험한 것처럼 들리거나 효능을 말하는 표현이 아닌지 한 번 더 봐 주세요.</p>' : '') +
@@ -441,6 +471,10 @@
       (E.mode === 'schedule' ? '<label class="fl">공개할 날짜와 시간<input type="datetime-local" data-f="scheduleAt" value="' + esc(E.scheduleAt) + '"></label><p class="hint">예약한 시간이 지나면 10분 안에 홈페이지에 보여요.</p>' : '') +
       (probs.length ? '<ul class="probs">' + probs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p class="ok">공개할 준비가 됐어요.</p>') +
       '</section>' +
+      (p.id && p.status !== 'draft' ? '<section class="card"><div class="card-hd"><b>다른 언어</b><span class="muted small">영어 · 중국어 · 일본어</span></div>' +
+        '<p class="small">공개하면 자동으로 번역돼요. 글을 고치거나 후기를 덧붙이면 바뀐 부분만 다시 번역해요.</p>' +
+        '<div class="row-btns left"><button type="button" class="btn btn-sm btn-line" data-act="tr">바뀐 부분 번역</button><button type="button" class="btn btn-sm btn-ghost" data-act="tr-force">전부 다시 번역</button>' +
+        ['en', 'zh', 'ja'].map(function (l) { return '<a class="btn btn-sm btn-ghost" href="/' + l + publicPath(p) + '" target="_blank" rel="noopener">' + LANG_NAMES[l] + ' ↗</a>'; }).join('') + '</div></section>' : '') +
       (p.id ? '<div class="danger-zone"><button type="button" class="linkbtn danger" data-act="delete">이 글 지우기</button></div>' : '') +
       '<datalist id="items">' + (L.ITEMS[p.category] || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>' +
       '<datalist id="shops"><option value="온라인"><option value="쿠팡"><option value="마트"><option value="백화점"><option value="선물"></datalist>' +
@@ -449,6 +483,18 @@
     var v = shell('posts', p.id ? '글 고치기' : (isReview ? '리뷰 쓰기' : '일기 쓰기'), html, { back: '#/', noTabs: true, keepScroll: keep ? window.scrollY : 0 });
     v.querySelectorAll('textarea').forEach(grow);
     bindEditor(v);
+  }
+  function seoTips() {
+    var p = E.post;
+    var tips = [];
+    var n = String(p.keywords || '').split(/[,，]/).filter(function (x) { return x.trim(); }).length;
+    if (n < 3) tips.push('검색 키워드를 3개 이상 적어 주세요. 사람들이 검색창에 칠 만한 낱말이 좋아요.');
+    if (p.title.trim().length < 12) tips.push('제목에 품목 이름과 써 본 기간이나 비교 대상을 넣으면 검색에 잘 걸려요.');
+    if (p.title.length > 45) tips.push('제목이 길어요. 검색 결과에서는 40자 안팎까지만 보여요.');
+    if (p.type === 'review' && p.products.length && p.products[0].name && p.title.indexOf(p.products[0].name.split(' ').pop()) < 0 && p.item && p.title.indexOf(p.item) < 0) tips.push('제목에 물건 이름이나 품목이 들어가면 좋아요.');
+    if (!p.cover_id && !(p.products[0] && p.products[0].photo_id)) tips.push('사진이 있으면 검색 결과와 공유 화면에 함께 보여요.');
+    if (/!\[사진 설명\]/.test(p.body)) tips.push("본문 사진의 '사진 설명'을 어떤 사진인지로 바꿔 주세요.");
+    return tips.length ? '<ul class="tips">' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p class="ok small">검색에 필요한 것을 잘 채웠어요.</p>';
   }
   function grow(t) { t.style.height = 'auto'; t.style.height = Math.min(Math.max(t.scrollHeight + 2, 90), 1400) + 'px'; }
 
@@ -460,6 +506,8 @@
     var old = pub.querySelector('.probs, .ok');
     var html = probs.length ? '<ul class="probs">' + probs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p class="ok">공개할 준비가 됐어요.</p>';
     if (old) old.outerHTML = html;
+    var tipsEl = document.getElementById('seo-tips');
+    if (tipsEl) tipsEl.innerHTML = seoTips();
     var btn = document.querySelector('.bar [data-act="publish"]');
     if (btn) { if (probs.length) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled'); }
   }
@@ -574,6 +622,11 @@
         api('DELETE', 'posts/' + p.id).then(function () { E.dirty = false; toast('글을 지웠어요.'); location.hash = '#/'; }).catch(function (er) { toast(er.message, 'err'); });
         return;
       }
+      if (act === 'tr' || act === 'tr-force') {
+        if (E.dirty) { toast('먼저 고친 내용을 저장해 주세요.', 'err'); return; }
+        translateAll('post', p.id, { force: act === 'tr-force' });
+        return;
+      }
       if (act === 'fuopen') {
         var done = (x.followups || []).map(function (f) { return f.point; });
         var point = x.stage === 'first' && done.indexOf('month') < 0 ? 'month' : (done.indexOf('six') < 0 && monthsSince(x.bought_at) >= 6 ? 'six' : 'other');
@@ -589,6 +642,7 @@
           toast(act === 'fuskip' ? '이번 후기는 건너뛰었어요.' : '후기를 덧붙였어요.');
           E.fu = null; E.dirty = false;
           viewEditor(String(p.id));
+          if (act === 'fusave' && L_translate) setTimeout(function () { translateAll('post', p.id); }, 900);
         }).catch(function (er) { toast(er.message, 'err'); });
         return;
       }
@@ -661,6 +715,7 @@
       E.dirty = false;
       toast(action === 'draft' ? '초안으로 저장했어요.' : action === 'schedule' ? '예약했어요. ' + fmtDateTime(r.publish_at) + '에 공개돼요.' : '공개했어요.');
       if (action !== 'draft') E.check = {};
+      if (action !== 'draft' && r.translate) setTimeout(function () { translateAll('post', r.id); }, 900);
       if (wasNew) { history.replaceState(null, '', '#/edit/' + r.id); lastHash = location.hash; }
       // 새로 생긴 제품 번호를 받으려고 다시 불러와요.
       return api('GET', 'posts/' + r.id).then(function (d) {
@@ -699,7 +754,7 @@
           '<div class="due-top"><span class="pthumb">' + (it.photo_id ? '<img src="/img/' + esc(it.photo_id) + '" alt="">' : '') + '</span>' +
           '<div><b>' + esc(it.name) + '</b><div class="muted small">' + esc(it.post_title) + '</div>' +
           '<div class="pmeta"><span class="b ' + (isDue ? 'st-scheduled' : 'b-stage') + '">' + esc(L.POINTS[it.point]) + ' · ' + esc(fmtDay(it.due)) + (isDue ? '부터' : '쯤') + '</span>' + vBadge(it.verdict) + '</div></div></div>' +
-          (open ? fuFormDue() : '<div class="row-btns left"><button type="button" class="btn btn-sm btn-c" data-act="open" data-id="' + it.product_id + '" data-point="' + it.point + '" data-use="' + esc(it.in_use) + '">덧붙이기</button>' +
+          (open ? fuFormDue() : '<div class="row-btns left"><button type="button" class="btn btn-sm btn-c" data-act="open" data-post="' + it.post_id + '" data-id="' + it.product_id + '" data-point="' + it.point + '" data-use="' + esc(it.in_use) + '">덧붙이기</button>' +
             (isDue ? '<button type="button" class="btn btn-sm btn-ghost" data-act="skip" data-id="' + it.product_id + '" data-point="' + it.point + '">이번엔 건너뛰기</button>' : '') +
             '<a class="btn btn-sm btn-ghost" href="#/edit/' + it.post_id + '">글 열기</a></div>') +
           '</li>';
@@ -717,7 +772,7 @@
         var b = e.target.closest('[data-act]');
         if (!b) return;
         var act = b.getAttribute('data-act');
-        if (act === 'open') { dueForm = { product_id: Number(b.getAttribute('data-id')), point: b.getAttribute('data-point'), day: today(), content: '', in_use: b.getAttribute('data-use') || 'yes', verdict: '' }; viewDue(); return; }
+        if (act === 'open') { dueForm = { post_id: Number(b.getAttribute('data-post')), product_id: Number(b.getAttribute('data-id')), point: b.getAttribute('data-point'), day: today(), content: '', in_use: b.getAttribute('data-use') || 'yes', verdict: '' }; viewDue(); return; }
         if (act === 'set' && b.hasAttribute('data-ff')) { dueForm[b.getAttribute('data-ff')] = b.getAttribute('data-v'); var y = window.scrollY; viewDue(); setTimeout(function () { window.scrollTo(0, y); }, 60); return; }
         if (act === 'fuclose') { dueForm = null; viewDue(); return; }
         if (act === 'skip' || act === 'fuskip' || act === 'fusave') {
@@ -725,7 +780,9 @@
           if (act === 'fuskip') body.skipped = true;
           api('POST', 'followups', body).then(function () {
             toast(body.skipped ? '이번 후기는 건너뛰었어요.' : '후기를 덧붙였어요.');
+            var doneFor = dueForm && !body.skipped ? dueForm.post_id : 0;
             dueForm = null; viewDue();
+            if (doneFor && L_translate) setTimeout(function () { translateAll('post', doneFor); }, 900);
           }).catch(function (er) { toast(er.message, 'err'); });
         }
       });
@@ -811,6 +868,7 @@
       if (act === 'lsave') {
         api('POST', 'lists', l).then(function (r) {
           LE.dirty = false; toast('목록을 저장했어요.');
+          if (l.status === 'published' && L_translate) setTimeout(function () { translateAll('list', r.id); }, 900);
           if (!l.id) { l.id = r.id; history.replaceState(null, '', '#/list/' + r.id); lastHash = location.hash; }
           renderListEdit(true);
         }).catch(function (er) { toast(er.message, 'err'); });
@@ -825,11 +883,12 @@
 
   // ───────── 더 보기: 링크 점검, 숫자, 설정 ─────────
   function viewMore() {
-    var showStats = store.get('pm-show-stats') === '1';
+    var hideKpi = store.get('pm-hide-kpi') === '1';
     var html = '<ul class="menu">' +
+      (hideKpi ? '' : '<li><a href="#/kpi"><b>KPI</b><span>방문자, 페이지뷰, 유입 경로, 검색어, 구매 링크 클릭, 콘텐츠 현황</span></a></li>') +
       '<li><a href="#/links"><b>링크 점검</b><span>구매 링크가 열리는지 한 달에 한 번 확인해요</span></a></li>' +
-      (showStats ? '<li><a href="#/stats"><b>숫자</b><span>제품별 구매 링크 클릭 수</span></a></li>' : '') +
-      '<li><a href="#/settings"><b>설정과 도움말</b><span>예시 글, 백업, 이 기기 설정, 쓰는 법</span></a></li>' +
+      '<li><a href="#/translations"><b>번역</b><span>영어·중국어·일본어 번역 상태</span></a></li>' +
+      '<li><a href="#/settings"><b>설정과 도움말</b><span>연결 상태, 예시 글, 백업, 이 기기 설정, 쓰는 법</span></a></li>' +
       '</ul>' +
       '<button type="button" class="btn btn-line btn-full" data-act="logout">로그아웃</button>';
     var v = shell('more', '더 보기', html);
@@ -864,23 +923,138 @@
     }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
   }
 
-  function viewStats(days) {
+  // ───────── KPI ─────────
+  var SRC_NAMES = {
+    'search:naver': '네이버 검색', 'search:google': '구글 검색', 'search:daum': '다음 검색', 'search:bing': '빙 검색', 'search:yahoo': '야후', 'search:baidu': '바이두', 'search:duckduckgo': '덕덕고',
+    'ai:chatgpt': '챗GPT', 'ai:perplexity': '퍼플렉시티', 'ai:claude': 'Claude', 'ai:gemini': '제미나이', 'ai:copilot': '코파일럿', 'ai:wrtn': '뤼튼', 'ai:other': '그 밖의 AI',
+    'sns:instagram': '인스타그램', 'sns:threads': '스레드', 'sns:kakao': '카카오', 'sns:facebook': '페이스북', 'sns:x': 'X(트위터)', 'sns:youtube': '유튜브', 'sns:naverblog': '네이버 블로그', 'sns:navercafe': '네이버 카페', 'sns:china': '샤오홍슈·웨이보',
+    direct: '직접 방문·알 수 없음',
+  };
+  function srcName(k) { return SRC_NAMES[k] || k.replace(/^other:/, ''); }
+  function num(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+  function pct(a, b) { return b ? Math.round((a / b) * 1000) / 10 + '%' : '–'; }
+  function delta(now, prev) {
+    if (!prev) return now ? '<i class="up">새로 생김</i>' : '<i>–</i>';
+    var d = Math.round(((now - prev) / prev) * 100);
+    return '<i class="' + (d > 0 ? 'up' : d < 0 ? 'down' : '') + '">' + (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '') + Math.abs(d) + '%</i>';
+  }
+  function bars(rows, nameOf) {
+    if (!rows.length) return '<p class="muted small">아직 숫자가 없어요.</p>';
+    var max = Math.max.apply(null, rows.map(function (r) { return r.n; })) || 1;
+    return '<ul class="bars">' + rows.map(function (r) {
+      return '<li><span class="bl">' + esc(nameOf ? nameOf(r.k) : r.k) + '</span><span class="bt"><span style="width:' + Math.max(2, Math.round((r.n / max) * 100)) + '%"></span></span><b>' + num(r.n) + '</b></li>';
+    }).join('') + '</ul>';
+  }
+  function chart(series) {
+    var W = 640, H = 170, pad = 6, base = H - 22;
+    var max = Math.max(1, Math.max.apply(null, series.map(function (s) { return s.pv; })));
+    var step = (W - pad * 2) / series.length;
+    var bw = Math.max(1.5, Math.min(18, step * 0.62));
+    var rects = '', pts = [];
+    series.forEach(function (s, i) {
+      var x = pad + step * i + (step - bw) / 2;
+      var h = Math.round((s.pv / max) * (base - 10));
+      rects += '<rect x="' + x.toFixed(1) + '" y="' + (base - h) + '" width="' + bw.toFixed(1) + '" height="' + h + '" rx="2"><title>' + s.day + ' · 페이지뷰 ' + s.pv + ' · 방문자 ' + s.uv + '</title></rect>';
+      pts.push((pad + step * i + step / 2).toFixed(1) + ',' + (base - Math.round((s.uv / max) * (base - 10))));
+    });
+    var first = series[0].day.slice(5).replace('-', '.'), last = series[series.length - 1].day.slice(5).replace('-', '.');
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="날짜별 페이지뷰와 방문자"><g class="c-bar">' + rects + '</g><polyline class="c-line" points="' + pts.join(' ') + '"/>' +
+      '<text x="' + pad + '" y="' + (H - 5) + '">' + first + '</text><text x="' + (W - pad) + '" y="' + (H - 5) + '" text-anchor="end">' + last + '</text><text x="' + pad + '" y="12">최대 ' + num(max) + '</text></svg>' +
+      '<p class="legend2"><span class="lg-bar"></span>페이지뷰 <span class="lg-line"></span>방문자</p>';
+  }
+  function viewKpi(days) {
     days = days || 30;
-    var v = shell('more', '숫자', '<p class="muted pad">불러오는 중…</p>', { back: '#/more' });
-    api('GET', 'stats?days=' + days).then(function (d) {
-      var total = d.byDay.reduce(function (a, r) { return a + r.n; }, 0);
-      var html = '<div class="filter">' + [[7, '7일'], [30, '30일'], [90, '90일'], [365, '1년']].map(function (x) {
-        return '<button type="button" data-days="' + x[0] + '" class="' + (x[0] === d.days ? 'on' : '') + '">' + x[1] + '</button>';
-      }).join('') + '</div>' +
-        '<div class="stat"><b>' + total + '</b><span>최근 ' + d.days + '일 구매 링크 클릭</span></div>' +
-        (d.products.length ? '<table class="tbl"><thead><tr><th>제품</th><th>' + d.days + '일</th><th>전체</th></tr></thead><tbody>' + d.products.map(function (x) {
-          return '<tr><td>' + esc(x.name) + '<div class="muted small">' + esc(x.post_title) + '</div></td><td>' + x.n_period + '</td><td>' + x.n_total + '</td></tr>';
-        }).join('') + '</tbody></table>' : '<div class="empty">아직 숫자가 없어요.</div>') +
-        '<p class="muted small">방문자 수는 Cloudflare 대시보드의 Web Analytics에서 볼 수 있어요. 쿠팡 주문과 수익은 쿠팡 파트너스 리포트에서 확인해요.</p>';
-      v = shell('more', '숫자', html, { back: '#/more' });
+    var v = shell('more', 'KPI', '<p class="muted pad">불러오는 중…</p>', { back: '#/more', wide: true });
+    api('GET', 'kpi?days=' + days).then(function (d) {
+      var n = d.now, p = d.prev, c = d.content;
+      var card = function (label, value, dl, hint) { return '<div class="kcard"><span>' + label + '</span><b>' + value + '</b>' + (dl || '') + (hint ? '<small>' + hint + '</small>' : '') + '</div>'; };
+      var groups = [['search', '검색'], ['ai', 'AI 답변'], ['sns', 'SNS'], ['direct', '직접'], ['other', '그 밖']].map(function (g) { return { k: g[1], n: d.refGroups[g[0]] || 0 }; }).filter(function (g) { return g.n; });
+      var langName = { ko: '한국어', en: '영어', zh: '중국어', ja: '일본어' };
+      var devName = { mobile: '휴대폰', tablet: '태블릿', desktop: '컴퓨터' };
+      var objRows = function (o) { return Object.keys(o || {}).map(function (k) { return { k: k, n: o[k] }; }).sort(function (a, b) { return b.n - a.n; }); };
+      var vd = c.verdicts || {};
+      var html =
+        '<div class="filter">' + [[7, '7일'], [30, '30일'], [90, '90일'], [365, '1년']].map(function (x) {
+          return '<button type="button" data-days="' + x[0] + '" class="' + (x[0] === d.days ? 'on' : '') + '">' + x[1] + '</button>';
+        }).join('') + '<span class="muted small kperiod">' + d.from.slice(5).replace('-', '.') + ' ~ ' + d.to.slice(5).replace('-', '.') + ' · 앞 기간과 비교</span></div>' +
+        '<div class="kgrid">' +
+        card('방문자', num(n.uv), delta(n.uv, p.uv), '날마다 다른 방문자를 더한 수') +
+        card('페이지뷰', num(n.pv), delta(n.pv, p.pv), '방문자당 ' + (n.uv ? (Math.round((n.pv / n.uv) * 10) / 10) : '–') + '쪽') +
+        card('글 완독률', pct(n.postRead, n.postPv), '', '끝까지 읽은 ' + num(n.postRead) + '번 / 글 조회 ' + num(n.postPv) + '번') +
+        card('구매 링크 클릭', num(n.clicks), delta(n.clicks, p.clicks), '리뷰 조회 대비 ' + pct(n.clicks, n.reviewPv)) +
+        card('사이트 안 검색', num(n.search), delta(n.search, p.search), '') +
+        card('준비물 체크 사용', num(n.list), delta(n.list, p.list), '인쇄 ' + num(n.print) + '번') +
+        '</div>' +
+        '<section class="card"><div class="card-hd"><b>날짜별 추이</b></div>' + chart(d.series) + '</section>' +
+        '<div class="kcols">' +
+        '<section class="card"><div class="card-hd"><b>어디서 들어왔나</b><span class="muted small">밖에서 들어온 ' + num(n.visit) + '번</span></div>' + bars(groups) +
+        '<h3 class="h3">자세히</h3>' + bars(d.refs, srcName) + '</section>' +
+        '<section class="card"><div class="card-hd"><b>검색어</b></div><h3 class="h3">검색엔진에서 넘어온 낱말</h3>' + bars(d.keywords) +
+        '<p class="hint">검색엔진이 알려 줄 때만 잡혀요. 구글은 대부분 알려 주지 않아서, 전체 검색어는 네이버 서치어드바이저와 구글 서치 콘솔에서 봐 주세요.</p>' +
+        '<h3 class="h3">사이트 안에서 찾은 낱말</h3>' + bars(d.searches) + '</section>' +
+        '</div>' +
+        '<section class="card"><div class="card-hd"><b>많이 본 글</b></div>' +
+        (d.topPosts.length ? '<table class="tbl"><thead><tr><th>글</th><th>조회</th><th>완독</th><th>링크 클릭</th></tr></thead><tbody>' + d.topPosts.map(function (x) {
+          return '<tr><td><a href="#/edit/' + x.id + '">' + esc(x.title) + '</a></td><td>' + num(x.pv) + '</td><td>' + pct(x.read, x.pv) + '</td><td>' + (x.type === 'review' ? num(x.clicks) : '–') + '</td></tr>';
+        }).join('') + '</tbody></table>' : '<p class="muted small">아직 숫자가 없어요.</p>') +
+        (d.otherPages.length ? '<h3 class="h3">그 밖의 화면</h3>' + bars(d.otherPages) : '') + '</section>' +
+        '<div class="kcols">' +
+        '<section class="card"><div class="card-hd"><b>언어별 조회</b></div>' + bars(objRows(d.langs), function (k) { return langName[k] || k; }) +
+        '<h3 class="h3">기기</h3>' + bars(objRows(d.devices), function (k) { return devName[k] || k; }) + '</section>' +
+        '<section class="card"><div class="card-hd"><b>검색 로봇·AI 로봇 방문</b></div>' + bars(d.bots) +
+        '<p class="hint">검색엔진과 AI 답변 엔진이 글을 읽으러 온 횟수예요. 새 글을 올린 뒤 늘어나면 잘 읽히고 있는 거예요.</p></section>' +
+        '</div>' +
+        '<section class="card"><div class="card-hd"><b>구매 링크</b></div>' + bars((d.products || []).map(function (x) { return { k: x.name, n: x.n }; })) +
+        '<p class="hint">주문과 수익은 쿠팡 파트너스 리포트에서 확인해요. 여기서는 링크를 누른 횟수만 세요.</p></section>' +
+        '<section class="card"><div class="card-hd"><b>콘텐츠 현황</b></div><ul class="kv">' +
+        '<li><span>공개한 글</span><b>' + num(c.published) + '편 <small>(리뷰 ' + num(c.reviews) + ' · 일기 ' + num(c.diaries) + ' · 목록 ' + num(c.lists) + ')</small></b></li>' +
+        '<li><span>이 기간에 새로 공개</span><b>' + num(c.newPosts) + '편</b></li>' +
+        '<li><span>이 기간에 다시 쓴 후기</span><b>' + num(c.followups) + '개</b></li>' +
+        '<li><span>판정</span><b>다시 산다 ' + num(vd.buy) + ' · 고민 중 ' + num(vd.maybe) + ' · 안 산다 ' + num(vd.no) + '</b></li>' +
+        '<li><span>번역된 글</span><b>영어 ' + num(c.translated.en) + ' · 중국어 ' + num(c.translated.zh) + ' · 일본어 ' + num(c.translated.ja) + ' <small>/ ' + num(c.published) + '편</small></b></li>' +
+        '<li><span>구매 링크</span><b>' + num(c.links.total) + '개 <small>(안 열림 ' + num(c.links.broken) + ' · 30일 넘게 확인 안 함 ' + num(c.links.stale) + ')</small></b></li>' +
+        '</ul></section>' +
+        '<p class="muted small">쿠키 없이 날짜별 합계만 세요. 자바스크립트를 끈 방문과 광고 차단기를 쓰는 방문은 빠질 수 있어요. 관리하는 기기의 방문을 빼려면 설정에서 \'이 기기는 세지 않기\'를 켜 주세요.</p>';
+      v = shell('more', 'KPI', html, { back: '#/more', wide: true });
       v.addEventListener('click', function (e) {
         var b = e.target.closest('[data-days]');
-        if (b) viewStats(Number(b.getAttribute('data-days')));
+        if (b) viewKpi(Number(b.getAttribute('data-days')));
+      });
+    }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
+  }
+
+  // ───────── 번역 상태 ─────────
+  function viewTranslations() {
+    var v = shell('more', '번역', '<p class="muted pad">불러오는 중…</p>', { back: '#/more' });
+    api('GET', 'translations').then(function (d) {
+      var mark = { ok: ['st-published', '완료'], stale: ['st-scheduled', '고친 뒤 번역 안 함'], none: ['st-draft', '없음'] };
+      var row = function (kind, x) {
+        return '<li class="card"><b>' + esc(x.title) + '</b><div class="pmeta">' + ['en', 'zh', 'ja'].map(function (l) {
+          return '<span class="b ' + mark[x.langs[l]][0] + '">' + LANG_NAMES[l] + ' ' + mark[x.langs[l]][1] + '</span>';
+        }).join('') + '</div><div class="row-btns left"><button type="button" class="btn btn-sm btn-line" data-act="one" data-kind="' + kind + '" data-id="' + x.id + '">번역하기</button></div></li>';
+      };
+      var todo = [];
+      d.posts.forEach(function (x) { if (['en', 'zh', 'ja'].some(function (l) { return x.langs[l] !== 'ok'; })) todo.push(['post', x.id]); });
+      d.lists.forEach(function (x) { if (['en', 'zh', 'ja'].some(function (l) { return x.langs[l] !== 'ok'; })) todo.push(['list', x.id]); });
+      var html = '<p class="lead">공개한 글과 준비물 목록은 영어·중국어·일본어로 자동 번역돼요. 번역된 글은 /en, /zh, /ja 주소에서 볼 수 있고, 글머리에 기계 번역이라고 표시돼요.</p>' +
+        (d.ready ? '' : '<p class="warn">번역 기능(Workers AI)이 연결돼 있지 않아요. Cloudflare → pickymom → Settings → Bindings 에 Workers AI(변수 이름 AI)가 있는지 확인해 주세요.</p>') +
+        (todo.length && d.ready ? '<button type="button" class="btn btn-c btn-full" data-act="all">빠진 번역 모두 만들기 (' + todo.length + '건)</button>' : '') +
+        (d.posts.length ? '<h2 class="h2">글</h2><ul class="cards">' + d.posts.map(function (x) { return row('post', x); }).join('') + '</ul>' : '<div class="empty">아직 공개한 글이 없어요.</div>') +
+        (d.lists.length ? '<h2 class="h2">준비물 목록</h2><ul class="cards">' + d.lists.map(function (x) { return row('list', x); }).join('') + '</ul>' : '');
+      v = shell('more', '번역', html, { back: '#/more' });
+      v.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-act]');
+        if (!b) return;
+        if (b.getAttribute('data-act') === 'one') translateAll(b.getAttribute('data-kind'), Number(b.getAttribute('data-id')), { done: viewTranslations });
+        if (b.getAttribute('data-act') === 'all') {
+          var i = 0;
+          var run = function () {
+            if (i >= todo.length) { viewTranslations(); return; }
+            var t = todo[i++];
+            translateAll(t[0], t[1], { done: run });
+          };
+          run();
+        }
       });
     }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
   }
@@ -889,16 +1063,18 @@
     var v = shell('more', '설정과 도움말', '<p class="muted pad">불러오는 중…</p>', { back: '#/more' });
     api('GET', 'status').then(function (s) {
       var noself = store.get('pm-noself') === '1';
-      var showStats = store.get('pm-show-stats') === '1';
+      var hideKpi = store.get('pm-hide-kpi') === '1';
       var html =
         '<section class="card"><div class="card-hd"><b>연결 상태</b></div>' +
         '<ul class="kv"><li><span>데이터베이스(D1)</span><b class="okc">연결됨</b></li>' +
         '<li><span>사진 저장</span><b>' + (s.images === 'r2' ? 'R2 버킷' : 'D1 (R2 연결 안 함)') + '</b></li>' +
+        '<li><span>자동 번역(Workers AI)</span><b' + (s.translate ? ' class="okc">연결됨' : '>연결 안 됨') + '</b></li>' +
+        '<li><span>검색엔진 알림(IndexNow)</span><b>' + (s.indexnow ? (s.indexnow.status >= 200 && s.indexnow.status < 300 ? '마지막 알림 성공' : '마지막 알림 실패(' + s.indexnow.status + ')') : '아직 보낸 적 없음') + '</b></li>' +
         '<li><span>글</span><b>' + s.counts.posts + '편</b></li><li><span>제품 카드</span><b>' + s.counts.products + '개</b></li><li><span>사진</span><b>' + s.counts.images + '장</b></li></ul></section>' +
         '<section class="card"><div class="card-hd"><b>이 기기</b></div>' +
-        '<label class="ck"><input type="checkbox" data-pref="pm-noself"' + (noself ? ' checked' : '') + '> 이 기기에서 누른 구매 링크는 세지 않기</label>' +
-        '<label class="ck"><input type="checkbox" data-pref="pm-show-stats"' + (showStats ? ' checked' : '') + "> '더 보기'에 숫자 메뉴 보이기</label>" +
-        '<p class="hint">숫자는 쓰는 사람이 신경 쓰지 않도록 기본으로 숨겨 두었어요. 지원하는 쪽 기기에서만 켜 주세요.</p></section>' +
+        '<label class="ck"><input type="checkbox" data-pref="pm-noself"' + (noself ? ' checked' : '') + '> 이 기기의 방문과 링크 클릭은 세지 않기</label>' +
+        '<label class="ck"><input type="checkbox" data-pref="pm-hide-kpi"' + (hideKpi ? ' checked' : '') + "> 이 기기에서는 '더 보기'의 KPI 메뉴 숨기기</label>" +
+        '<p class="hint">글 쓰는 사람이 숫자에 신경 쓰지 않게 하려면, 글 쓰는 휴대폰에서 KPI 메뉴를 숨겨 두세요.</p></section>' +
         '<section class="card"><div class="card-hd"><b>예시 글</b></div><p class="small">화면이 어떻게 보이는지 확인할 수 있게 초안 상태의 예시 글(리뷰 2편, 일기 1편, 출산 준비물 목록)을 넣어요. 공개되지 않고, 필요 없으면 지우면 돼요.</p><button type="button" class="btn btn-sm btn-line" data-act="samples">예시 글 넣기</button></section>' +
         '<section class="card"><div class="card-hd"><b>백업</b></div><p class="small">한 달에 한 번 내려받아 보관해 주세요. 글, 제품 카드, 후기, 목록이 들어 있어요. 사진 원본은 휴대폰 사진첩에 있어요.</p><button type="button" class="btn btn-sm btn-line" data-act="backup">백업 내려받기</button></section>' +
         '<section class="card help-card"><div class="card-hd"><b>쓰는 법</b></div>' +
@@ -953,7 +1129,7 @@
     if (!token()) { viewLogin(); return; }
     if (!L) {
       app.innerHTML = '<p class="boot">불러오는 중…</p>';
-      api('GET', 'status').then(function (s) { L = s.labels; route(); }).catch(function (e) {
+      api('GET', 'status').then(function (s) { L = s.labels; L_translate = !!s.translate; route(); }).catch(function (e) {
         app.innerHTML = '<div class="login"><div class="login-box"><p class="err">' + esc(e.message) + '</p><p class="muted small">Cloudflare 설정(D1 연결, ADMIN_PASSWORD)을 README대로 했는지 확인해 주세요.</p><button class="btn btn-line" onclick="location.reload()">다시 시도</button></div></div>';
       });
       return;
@@ -967,7 +1143,8 @@
     if ((m = h.match(/^#\/list\/(new|\d+)$/))) return viewListEdit(m[1]);
     if (h === '#/more') return viewMore();
     if (h === '#/links') return viewLinks();
-    if (h === '#/stats') return viewStats();
+    if (h === '#/kpi' || h === '#/stats') return viewKpi();
+    if (h === '#/translations') return viewTranslations();
     if (h === '#/settings') return viewSettings();
     return viewPosts();
   }

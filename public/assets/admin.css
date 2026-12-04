@@ -200,3 +200,45 @@ img { max-width: 100%; display: block; }
   .bar { left: 50%; right: auto; width: 728px; transform: translateX(-50%); border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0; }
   .tabs { left: 50%; right: auto; width: 760px; transform: translateX(-50%); border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0; }
 }
+
+/* ───────── KPI, 번역, 검색 점검 ───────── */
+.view.wide { max-width: 1000px; }
+.h3 { font-size: 13.5px; font-weight: 800; color: var(--gray); margin: 16px 0 6px; }
+.kperiod { margin-left: 6px; align-self: center; white-space: nowrap; }
+.kgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 14px; }
+.kcard { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kcard span { font-size: 13.5px; color: var(--gray); font-weight: 700; }
+.kcard b { font-size: 28px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+.kcard i { font-style: normal; font-size: 13px; font-weight: 700; color: var(--gray); }
+.kcard i.up { color: var(--green); }
+.kcard i.down { color: var(--c); }
+.kcard small { font-size: 12.5px; color: var(--gray); line-height: 1.45; margin-top: 2px; }
+.kcols { display: grid; grid-template-columns: 1fr; gap: 0 14px; }
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.bars li { display: grid; grid-template-columns: minmax(0, 38%) 1fr auto; align-items: center; gap: 8px; font-size: 14px; }
+.bl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt { height: 10px; background: var(--soft); border-radius: 5px; overflow: hidden; }
+.bt span { display: block; height: 100%; background: var(--c); border-radius: 5px; }
+.bars b { font-size: 13.5px; min-width: 28px; text-align: right; }
+.chart { width: 100%; height: auto; display: block; }
+.chart .c-bar rect { fill: var(--cm); }
+.chart .c-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart text { font-size: 11px; fill: var(--gray); font-family: var(--font); }
+.legend2 { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--gray); margin: 6px 0 0; }
+.lg-bar { width: 12px; height: 10px; background: var(--cm); border-radius: 2px; }
+.lg-line { width: 14px; height: 2px; background: var(--ink); margin-left: 10px; }
+.kv small { font-weight: 400; color: var(--gray); }
+.kv b { text-align: right; }
+.tbl a { color: inherit; text-underline-offset: 3px; }
+.tips { margin: -6px 0 16px; padding: 10px 12px 10px 28px; background: var(--amberT); color: var(--amber); border-radius: 10px; font-size: 13.5px; }
+.tips li { margin: 2px 0; }
+#seo-tips .ok { margin: -8px 0 16px; }
+@media (min-width: 700px) {
+  .kgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kcols { grid-template-columns: 1fr 1fr; }
+  .view.wide + .tabs { width: 760px; }
+}
+.chart text { font-size: 20px; }
+.filter { flex-wrap: wrap; }
+.kperiod { flex-basis: 100%; margin: 2px 0 0 2px; }
+@media (min-width: 700px) { .chart text { font-size: 12px; } .kperiod { flex-basis: auto; margin-left: 6px; } }

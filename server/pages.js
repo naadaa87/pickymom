@@ -1,134 +1,152 @@
-// 공개 화면
-import { esc, fmtDate, fmtMonth, fmtDay, addMonths, kstDay } from './util.js';
+// 공개 화면 (한국어, 영어, 중국어, 일본어)
+import { esc, addMonths, kstDay } from './util.js';
 import { renderMarkdown, plainText } from './md.js';
-import { page, siteUrl, SITE } from './layout.js';
-import { loadPost, listPosts, rebuyProducts, publishedLists, loadList, postPath, listPath } from './data.js';
-import {
-  CATS, VERDICTS, STAGES, IN_USE, MARKS, MARK_WORDS, POINTS, LIST_STATES, PRINCIPLES,
-  COUPANG_SENTENCE, GIFT_SENTENCE, OWN_SENTENCE, label,
-} from './labels.js';
+import { page, siteUrl, SITE, texts } from './layout.js';
+import { loadPost, listPosts, rebuyProducts, publishedLists, loadList, postPath, listPath, allTags, postsByTag, searchPosts, splitTags, tagPath } from './data.js';
+import { translatedLangs } from './translate.js';
+import { tr, lp, fmtDateL, fmtDayL, fmtMonthL, LANG_META } from './i18n.js';
+import { summaryLines, faqItems, siteLd, postLd, crumbLd, faqLd, itemListLd } from './seo.js';
+import { MARKS } from './labels.js';
 
 const PER_PAGE = 12;
 
 // ───────── 작은 조각 ─────────
-const badge = (cls, text) => `<span class="b ${cls}">${esc(text)}</span>`;
-export const verdictBadge = (v) => badge(`b-${v}`, label(VERDICTS, v, ''));
-export const stageBadge = (s) => badge('b-stage', label(STAGES, s, ''));
-const typeBadge = (t) => badge('b-type', t === 'diary' ? '살림 일기' : '리뷰');
+const badge = (cls, text) => (text ? `<span class="b ${cls}">${esc(text)}</span>` : '');
+const vBadge = (T, v) => badge(`b-${v}`, T.verdicts[v]);
+const sBadge = (T, s) => badge('b-stage', T.stages[s]);
+const tBadge = (T, t) => badge('b-type', t === 'diary' ? T.typeDiary : T.typeReview);
 
-function photo(id, alt, cls = '') {
+function photo(id, alt, cls = '', eager = false) {
   if (!id) return `<div class="ph-empty ${cls}" aria-hidden="true"></div>`;
-  return `<img class="${cls}" src="/img/${esc(id)}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+  return `<img class="${cls}" src="/img/${esc(id)}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 }
 
 // 링크를 보여 줄 수 있는 제품: 다시 산다, 첫인상이 아님, 깨진 링크 아님
 export const linkable = (x) => !!(x && x.link_url && x.verdict === 'buy' && x.stage !== 'first' && !x.link_broken);
 
-function boughtLine(x) {
-  return [x.bought_at ? `${fmtMonth(x.bought_at)}에 삼` : '', x.price_band, x.shop].filter(Boolean).map(esc).join(' · ');
+// 글 주소: 번역이 없는 글은 한국어 화면으로 이어 줘요.
+const postHref = (p, lang) => lp(p.translated === false ? 'ko' : lang, postPath(p));
+
+function boughtLine(T, x, lang) {
+  return [x.bought_at ? T.bought(fmtMonthL(x.bought_at, lang)) : '', x.price_band, x.shop].filter(Boolean).map(esc).join(' · ');
 }
 
-function pager(base, pageNo, more, extra = '') {
+function pager(T, base, pageNo, more, extra = '') {
   if (pageNo <= 1 && !more) return '';
   const q = (n) => `${base}?${extra ? extra + '&' : ''}page=${n}`;
-  return `<nav class="pager" aria-label="쪽 넘기기">
-    ${pageNo > 1 ? `<a class="btn btn-line" href="${esc(pageNo === 2 ? (extra ? `${base}?${extra}` : base) : q(pageNo - 1))}">← 앞 쪽</a>` : '<span></span>'}
-    ${more ? `<a class="btn btn-line" href="${esc(q(pageNo + 1))}">다음 쪽 →</a>` : ''}
+  return `<nav class="pager" aria-label="pagination">
+    ${pageNo > 1 ? `<a class="btn btn-line" rel="prev" href="${esc(pageNo === 2 ? (extra ? `${base}?${extra}` : base) : q(pageNo - 1))}">${esc(T.prev)}</a>` : '<span></span>'}
+    ${more ? `<a class="btn btn-line" rel="next" href="${esc(q(pageNo + 1))}">${esc(T.next)}</a>` : ''}
   </nav>`;
 }
 
-function postCard(p) {
+function postCard(T, p, lang) {
   const x = p.lead;
   const cover = p.cover_id || (x && x.photo_id) || '';
   const line = (x && x.one_line) || p.summary || plainText(p.body, 70);
-  return `<article class="card">
-    <a href="${esc(postPath(p))}" class="card-a">
-      <div class="card-ph">${photo(cover, '')}</div>
+  const ko = p.translated === false;
+  return `<article class="card"${ko ? ' lang="ko"' : ''}>
+    <a href="${esc(postHref(p, lang))}" class="card-a">
+      <div class="card-ph">${photo(cover, p.title)}</div>
       <div class="card-tx">
-        <div class="card-cat">${esc([label(CATS, p.category, ''), p.item].filter(Boolean).join(' · ') || (p.type === 'diary' ? '살림 일기' : ''))}</div>
+        <div class="card-cat">${esc([T.cats[p.category] || '', ko ? '' : p.item].filter(Boolean).join(' · ') || (p.type === 'diary' ? T.typeDiary : ''))}</div>
         <h3 class="card-title">${esc(p.title)}</h3>
         ${line ? `<p class="card-line">${esc(line)}</p>` : ''}
-        <div class="card-b">${x ? verdictBadge(x.verdict) + stageBadge(x.stage) : typeBadge(p.type)}</div>
+        <div class="card-b">${x ? vBadge(T, x.verdict) + sBadge(T, x.stage) : tBadge(T, p.type)}${ko ? badge('b-ko', T.koreanOnly) : ''}</div>
       </div>
     </a>
   </article>`;
 }
 
-function postRow(p) {
+function postRow(T, p, lang) {
   const x = p.lead;
   const cover = p.cover_id || (x && x.photo_id) || '';
-  return `<li class="row">
-    <a href="${esc(postPath(p))}">
+  const ko = p.translated === false;
+  return `<li class="row"${ko ? ' lang="ko"' : ''}>
+    <a href="${esc(postHref(p, lang))}">
       <div class="row-ph">${photo(cover, '')}</div>
       <div class="row-tx">
         <h3>${esc(p.title)}</h3>
-        <div class="row-b">${typeBadge(p.type)}${x ? stageBadge(x.stage) : ''}<time>${fmtDate(p.publish_at)}</time></div>
+        <div class="row-b">${tBadge(T, p.type)}${x ? vBadge(T, x.verdict) + sBadge(T, x.stage) : ''}${ko ? badge('b-ko', T.koreanOnly) : ''}<time datetime="${esc(p.publish_at)}">${fmtDateL(p.publish_at, lang)}</time></div>
       </div>
     </a>
   </li>`;
 }
 
-function emptyBox(text) {
-  return `<div class="empty"><span class="empty-ic" aria-hidden="true">✓</span><p>${text}</p></div>`;
+const emptyBox = (text) => `<div class="empty"><span class="empty-ic" aria-hidden="true">✓</span><p>${esc(text)}</p></div>`;
+
+function searchForm(T, lang, q = '', cls = '') {
+  return `<form class="search ${cls}" action="${lp(lang, '/search')}" method="get" role="search">
+    <input type="search" name="q" value="${esc(q)}" placeholder="${esc(T.searchPlaceholder)}" aria-label="${esc(T.searchTitle)}" maxlength="60" required>
+    <button class="btn" type="submit">${esc(T.searchBtn)}</button>
+  </form>`;
 }
 
+const tagChips = (tags, lang, cls = '') => tags.map((t) => `<a class="chip chip-sm ${cls}" rel="tag" href="${esc(lp(lang, tagPath(t)))}">#${esc(t)}</a>`).join('');
+
 // ───────── 첫 화면 ─────────
-export async function homePage(request, env) {
-  const [rebuy, latest, lists] = await Promise.all([
-    rebuyProducts(env, 4),
-    listPosts(env, { limit: 6 }),
-    publishedLists(env),
+export async function homePage(request, env, lang) {
+  const T = tr(lang);
+  const [rebuy, latest, lists, tags] = await Promise.all([
+    rebuyProducts(env, 4, lang),
+    listPosts(env, { limit: 6, lang }),
+    publishedLists(env, lang),
+    allTags(env, lang),
   ]);
   const rebuyHtml = rebuy.length ? `<section class="sec">
-      <div class="sec-hd"><h2>요즘 다시 산다</h2><a href="/review?v=buy">모두 보기</a></div>
-      <div class="mini-grid">${rebuy.map((x) => `<a class="mini" href="${esc(postPath({ type: 'review', id: x.post_id, slug: x.post_slug }))}#p-${x.id}">
+      <div class="sec-hd"><h2>${esc(T.rebuy)}</h2><a href="${lp(lang, '/review')}?v=buy">${esc(T.seeAll)}</a></div>
+      <div class="mini-grid">${rebuy.map((x) => `<a class="mini" href="${esc(lp(x.translated ? lang : 'ko', postPath({ type: 'review', id: x.post_id, slug: x.post_slug })))}#p-${x.id}">
           <div class="mini-ph">${photo(x.photo_id || x.post_cover, x.name)}</div>
           <div class="mini-name">${esc(x.name)}</div>
           ${x.one_line ? `<p class="mini-line">${esc(x.one_line)}</p>` : ''}
-          <div class="mini-b">${verdictBadge(x.verdict)}${stageBadge(x.stage)}</div>
+          <div class="mini-b">${vBadge(T, x.verdict)}${sBadge(T, x.stage)}</div>
         </a>`).join('')}</div>
     </section>` : '';
   const latestHtml = `<section class="sec">
-      <div class="sec-hd"><h2>새 글</h2>${latest.posts.length ? '<a href="/review">리뷰 모두 보기</a>' : ''}</div>
-      ${latest.posts.length ? `<ul class="rows">${latest.posts.map(postRow).join('')}</ul>` : emptyBox('첫 글을 준비하고 있어요. 써 보고 나서 천천히 적을게요.')}
+      <div class="sec-hd"><h2>${esc(T.latest)}</h2>${latest.posts.length ? `<a href="${lp(lang, '/review')}">${esc(T.allReviews)}</a>` : ''}</div>
+      ${latest.posts.length ? `<ul class="rows">${latest.posts.map((p) => postRow(T, p, lang)).join('')}</ul>` : emptyBox(T.emptyHome)}
     </section>`;
   const listHtml = lists.length ? `<section class="sec">
-      <div class="sec-hd"><h2>준비물 목록</h2></div>
-      <div class="bands">${lists.map((l) => `<a class="band" href="${esc(listPath(l))}"><b>${esc(l.title)}</b><span>${l.n}가지 · 산 것, 미룬 것, 안 산 것 →</span></a>`).join('')}</div>
+      <div class="sec-hd"><h2>${esc(T.lists)}</h2></div>
+      <div class="bands">${lists.map((l) => `<a class="band" href="${esc(lp(l.translated ? lang : 'ko', listPath(l)))}"${l.translated ? '' : ' lang="ko"'}><b>${esc(l.title)}</b><span>${esc(T.listMeta(l.n))}</span></a>`).join('')}</div>
+    </section>` : '';
+  const tagHtml = tags.length ? `<section class="sec">
+      <div class="sec-hd"><h2>${esc(T.keywords)}</h2></div>
+      <div class="chips">${tagChips(tags.slice(0, 24).map((t) => t.tag), lang)}</div>
     </section>` : '';
   const body = `
   <section class="hero">
     <div class="wrap">
-      <p class="hero-kicker">픽키맘의 깐깐한 살림템 기록</p>
-      <h1 class="hero-title">까다롭게 고르고,<br>솔직하게 씁니다</h1>
-      <p class="hero-sub">직접 써 본 주방·생활·육아용품을 고른 이유와 아쉬운 점까지 적어 둡니다. 한 달 뒤, 여섯 달 뒤에 다시 씁니다.</p>
-      <div class="chips">${Object.entries(CATS).map(([k, v]) => `<a class="chip" href="/review/${k}">${v}</a>`).join('')}<a class="chip chip-line" href="/about">깐깐 원칙 보기</a></div>
+      <p class="hero-kicker">${esc(T.kicker)}</p>
+      <h1 class="hero-title">${T.heroTitle}</h1>
+      <p class="hero-sub">${esc(T.heroSub)}</p>
+      ${searchForm(T, lang, '', 'search-hero')}
+      <div class="chips">${Object.keys(T.cats).map((k) => `<a class="chip" href="${lp(lang, `/review/${k}`)}">${esc(T.cats[k])}</a>`).join('')}<a class="chip chip-line" href="${lp(lang, '/about')}">${esc(T.seeRules)}</a></div>
     </div>
   </section>
   <div class="wrap">
     ${rebuyHtml}
     ${latestHtml}
     ${listHtml}
+    ${tagHtml}
     <section class="sec">
-      <div class="sec-hd"><h2>픽키맘이 지키는 것</h2><a href="/about">자세히</a></div>
-      <ol class="rules">${PRINCIPLES.map(([t]) => `<li>${esc(t)}</li>`).join('')}</ol>
+      <div class="sec-hd"><h2>${esc(T.rulesTitle)}</h2><a href="${lp(lang, '/about')}">${esc(T.more)}</a></div>
+      <ol class="rules">${T.principles.map(([t]) => `<li>${esc(t)}</li>`).join('')}</ol>
     </section>
   </div>`;
-  return page(request, {
-    path: '/',
-    body,
-    jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.siteName, alternateName: ['피키맘', 'pickymom'], url: siteUrl(request) + '/', description: SITE.description, inLanguage: 'ko-KR' },
-  });
+  return page(request, { lang, path: '/', body, jsonld: siteLd(request, lang) });
 }
 
 // ───────── 리뷰 목록 ─────────
-export async function reviewListPage(request, env, category = '') {
+export async function reviewListPage(request, env, lang, category = '') {
+  const T = tr(lang);
   const url = new URL(request.url);
   const v = ['buy', 'maybe', 'no'].includes(url.searchParams.get('v')) ? url.searchParams.get('v') : '';
   const sort = url.searchParams.get('sort') === 'fresh' ? 'fresh' : 'new';
   const pageNo = Math.max(1, Math.min(500, Number(url.searchParams.get('page')) || 1));
-  const { posts, more } = await listPosts(env, { type: 'review', category, verdict: v, sort, limit: PER_PAGE, offset: (pageNo - 1) * PER_PAGE });
-  const base = category ? `/review/${category}` : '/review';
+  const { posts, more } = await listPosts(env, { type: 'review', category, verdict: v, sort, limit: PER_PAGE, offset: (pageNo - 1) * PER_PAGE, lang });
+  const path = category ? `/review/${category}` : '/review';
+  const base = lp(lang, path);
   const qs = (o) => {
     const p = new URLSearchParams();
     const vv = 'v' in o ? o.v : v; const ss = 'sort' in o ? o.sort : sort;
@@ -137,47 +155,59 @@ export async function reviewListPage(request, env, category = '') {
     const s = p.toString();
     return s ? `?${s}` : '';
   };
-  const catChips = [['', '전체'], ...Object.entries(CATS)].map(([k, name]) =>
-    `<a class="chip${k === category ? ' on' : ''}" href="${k ? `/review/${k}` : '/review'}${qs({})}">${name}</a>`).join('');
-  const vChips = [['', '모든 판정'], ...Object.entries(VERDICTS)].map(([k, name]) =>
-    `<a class="chip chip-sm${k === v ? ' on' : ''}" href="${base}${qs({ v: k })}">${name}</a>`).join('');
-  const sortLinks = `<a class="${sort === 'new' ? 'on' : ''}" href="${base}${qs({ sort: 'new' })}">새 글 순</a><a class="${sort === 'fresh' ? 'on' : ''}" href="${base}${qs({ sort: 'fresh' })}">최근에 다시 쓴 순</a>`;
-  const title = category ? `${CATS[category]} 리뷰` : '픽키 리뷰';
+  const catChips = [['', T.all], ...Object.entries(T.cats)].map(([k, name]) =>
+    `<a class="chip${k === category ? ' on' : ''}" href="${lp(lang, k ? `/review/${k}` : '/review')}${qs({})}">${esc(name)}</a>`).join('');
+  const vChips = [['', T.allVerdicts], ...Object.entries(T.verdicts)].map(([k, name]) =>
+    `<a class="chip chip-sm${k === v ? ' on' : ''}" href="${base}${qs({ v: k })}" rel="nofollow">${esc(name)}</a>`).join('');
+  const sortLinks = `<a class="${sort === 'new' ? 'on' : ''}" href="${base}${qs({ sort: 'new' })}" rel="nofollow">${esc(T.sortNew)}</a><a class="${sort === 'fresh' ? 'on' : ''}" href="${base}${qs({ sort: 'fresh' })}" rel="nofollow">${esc(T.sortFresh)}</a>`;
+  const title = category ? T.reviewsOf(T.cats[category]) : T.reviewsTitle;
   const extra = qs({}).slice(1);
   const body = `<div class="wrap">
     <header class="pg-hd">
       <h1>${esc(title)}</h1>
-      <p>직접 써 본 물건만, 판정과 아쉬운 점까지 적었어요.</p>
+      <p>${esc(T.reviewsSub)}</p>
     </header>
     <div class="filters">
-      <div class="chips" role="navigation" aria-label="분야">${catChips}</div>
-      <div class="chips" role="navigation" aria-label="판정">${vChips}</div>
-      <div class="sort" role="navigation" aria-label="정렬">${sortLinks}</div>
+      <div class="chips" role="navigation">${catChips}</div>
+      <div class="chips" role="navigation">${vChips}</div>
+      <div class="sort" role="navigation">${sortLinks}</div>
     </div>
-    ${posts.length ? `<div class="grid">${posts.map(postCard).join('')}</div>` : emptyBox(v || category ? '아직 이 조건에 맞는 리뷰가 없어요.' : '첫 리뷰를 준비하고 있어요.')}
-    ${pager(base, pageNo, more, extra)}
+    ${posts.length ? `<div class="grid">${posts.map((p) => postCard(T, p, lang)).join('')}</div>` : emptyBox(v || category ? T.emptyFilter : T.emptyReviews)}
+    ${pager(T, base, pageNo, more, extra)}
   </div>`;
+  const b = siteUrl(request);
   return page(request, {
-    title, path: base + (pageNo > 1 ? `?page=${pageNo}` : ''), body, nav: '/review',
-    description: category ? `픽키맘이 직접 써 보고 판정한 ${CATS[category]}용품 리뷰. 다시 산다, 고민 중, 안 산다로 골라 볼 수 있어요.` : SITE.description,
+    lang, title, path, query: pageNo > 1 ? `?page=${pageNo}` : '', body, nav: '/review',
+    description: category ? T.reviewsDesc(T.cats[category]) : texts(lang).description,
     noindex: !!(v || sort === 'fresh'),
+    jsonld: { '@context': 'https://schema.org', '@graph': [
+      { '@type': 'CollectionPage', name: title, url: b + lp(lang, path), inLanguage: LANG_META[lang].html, isPartOf: { '@id': `${b}/#website` } },
+      crumbLd(b, [[T.crumbHome, lp(lang, '/')], [T.reviewsTitle, lp(lang, '/review')], ...(category ? [[T.cats[category], '']] : [])]),
+      itemListLd(b, posts, lang),
+    ] },
   });
 }
 
 // ───────── 리뷰 한 편 ─────────
-function disclosureBox(post, products) {
+function disclosureBox(T, post, products) {
   if (post.type !== 'review') return '';
   const fee = products.some(linkable);
   const gift = post.acquired === 'gift';
-  return `<aside class="disc" aria-label="대가 관계">
-    <div class="disc-b">${badge('b-disc', gift ? '제공받음' : '내돈내산')}${fee ? badge('b-disc', '수수료 링크') : ''}</div>
-    <p>${esc(gift ? GIFT_SENTENCE : OWN_SENTENCE)}</p>
-    ${fee ? `<p>${esc(COUPANG_SENTENCE)}</p>` : ''}
+  return `<aside class="disc">
+    <div class="disc-b">${badge('b-disc', gift ? T.disc.gift : T.disc.own)}${fee ? badge('b-disc', T.disc.fee) : ''}</div>
+    <p>${esc(gift ? T.giftSentence : T.ownSentence)}</p>
+    ${fee ? `<p>${esc(T.coupangSentence)}</p>` : ''}
   </aside>`;
 }
 
-function pickCard(x, post) {
-  const cat = [label(CATS, post.category, ''), post.item].filter(Boolean).join(' · ');
+function summaryBox(T, post, lang) {
+  const lines = summaryLines(post, lang);
+  if (!lines.length) return '';
+  return `<section class="sum" aria-labelledby="sum-h"><h2 id="sum-h">${esc(T.summaryTitle)}</h2><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
+}
+
+function pickCard(T, x, post, lang) {
+  const cat = [T.cats[post.category] || '', post.item].filter(Boolean).join(' · ');
   // 표시(○△✕)를 고른 항목만 보여 줘요. 고르지 않은 항목은 아직 판단하지 않은 것으로 봐요.
   const checks = (x.checks || []).filter((c) => c.label && c.mark);
   const latestUse = (x.followups || []).filter((f) => f.in_use).slice(-1)[0];
@@ -188,35 +218,30 @@ function pickCard(x, post) {
       <div class="pk-info">
         ${cat ? `<div class="pk-cat">${esc(cat)}</div>` : ''}
         <h2 class="pk-name">${esc(x.name)}</h2>
-        ${boughtLine(x) ? `<div class="pk-meta">${boughtLine(x)}</div>` : ''}
-        <div class="pk-b">${verdictBadge(x.verdict)}${stageBadge(x.stage)}${inUse ? badge('b-use', label(IN_USE, inUse, '')) : ''}</div>
+        ${boughtLine(T, x, lang) ? `<div class="pk-meta">${boughtLine(T, x, lang)}</div>` : ''}
+        <div class="pk-b">${vBadge(T, x.verdict)}${sBadge(T, x.stage)}${inUse ? badge('b-use', T.inUse[inUse]) : ''}</div>
       </div>
     </div>
-    ${x.one_line ? `<p class="pk-one"><b>한 줄 평</b> ${esc(x.one_line)}</p>` : ''}
+    ${x.one_line ? `<p class="pk-one"><b>${esc(T.oneLine)}</b> ${esc(x.one_line)}</p>` : ''}
     ${checks.length ? `<table class="pk-ck">
-      <caption>깐깐 체크</caption>
-      <tbody>${checks.map((c) => `<tr><th scope="row">${esc(c.label)}</th><td class="mk mk-${esc(c.mark)}"><span aria-hidden="true">${label(MARKS, c.mark, '')}</span><span class="sr">${label(MARK_WORDS, c.mark, '')}</span></td><td>${esc(c.note)}</td></tr>`).join('')}</tbody>
+      <caption>${esc(T.checks)}</caption>
+      <tbody>${checks.map((c) => `<tr><th scope="row">${esc(c.label)}</th><td class="mk mk-${esc(c.mark)}"><span aria-hidden="true">${MARKS[c.mark] || ''}</span><span class="sr">${esc(T.markWords[c.mark] || '')}</span></td><td>${esc(c.note)}</td></tr>`).join('')}</tbody>
     </table>` : ''}
   </section>`;
 }
 
-// 여러 물건을 비교한 글: 맨 위에 한눈에 보는 표
-function compareTable(products) {
-  return `<section class="cmp" aria-label="한눈에 보기">
-    <div class="cmp-hd">써 본 물건 ${products.length}가지</div>
-    <ul class="cmp-list">${products.map((x) => `<li><a href="#p-${x.id || 0}"><span class="cmp-ph">${photo(x.photo_id, '')}</span><span class="cmp-name">${esc(x.name)}${x.one_line ? `<small>${esc(x.one_line)}</small>` : ''}</span><span class="cmp-b">${verdictBadge(x.verdict)}</span></a></li>`).join('')}</ul>
+// 여러 물건을 비교한 글: 맨 위에 한눈에 보는 목록
+function compareTable(T, products) {
+  return `<section class="cmp">
+    <div class="cmp-hd">${esc(T.triedN(products.length))}</div>
+    <ul class="cmp-list">${products.map((x) => `<li><a href="#p-${x.id || 0}"><span class="cmp-ph">${photo(x.photo_id, '')}</span><span class="cmp-name">${esc(x.name)}${x.one_line ? `<small>${esc(x.one_line)}</small>` : ''}</span><span class="cmp-b">${vBadge(T, x.verdict)}</span></a></li>`).join('')}</ul>
   </section>`;
 }
 
-function followupSection(products) {
+function followupSection(T, products, lang) {
   const multi = products.length > 1;
   const items = [];
-  for (const x of products) {
-    for (const f of x.followups || []) {
-      if (f.skipped || !f.content) continue;
-      items.push({ x, f });
-    }
-  }
+  for (const x of products) for (const f of x.followups || []) if (!f.skipped && f.content) items.push({ x, f });
   items.sort((a, b) => (a.f.day < b.f.day ? -1 : 1));
   const next = products
     .filter((x) => x.bought_at && x.stage !== 'six' && x.verdict !== 'no')
@@ -225,251 +250,309 @@ function followupSection(products) {
       const point = !done.has('month') && x.stage === 'first' ? 'month' : (!done.has('six') ? 'six' : '');
       if (!point) return '';
       const due = addMonths(x.bought_at, point === 'month' ? 1 : 6);
-      return due ? `<li>${multi ? `${esc(x.name)}: ` : ''}${label(POINTS, point)}(${fmtMonth(due)}쯤)에 다시 씁니다.</li>` : '';
+      return due ? `<li>${multi ? `${esc(x.name)}: ` : ''}${esc(T.nextFollow(T.points[point], fmtMonthL(due, lang)))}</li>` : '';
     }).filter(Boolean);
   if (!items.length && !next.length) return '';
   return `<section class="fu">
-    <h2>다시 쓰는 후기</h2>
+    <h2>${esc(T.followups)}</h2>
     ${items.length ? `<ol class="fu-list">${items.map(({ x, f }) => `<li>
-      <div class="fu-hd">${badge('b-stage', label(POINTS, f.point, '덧붙임'))}<time datetime="${esc(f.day)}">${fmtDay(f.day)}</time>${f.verdict ? verdictBadge(f.verdict) : ''}</div>
+      <div class="fu-hd">${badge('b-stage', T.points[f.point] || T.points.other)}<time datetime="${esc(f.day)}">${fmtDayL(f.day, lang)}</time>${f.verdict ? vBadge(T, f.verdict) : ''}</div>
       ${multi ? `<div class="fu-name">${esc(x.name)}</div>` : ''}
       <div class="fu-tx">${renderMarkdown(f.content)}</div>
-      ${f.in_use ? `<div class="fu-use">지금은 ${esc(label(IN_USE, f.in_use, ''))}</div>` : ''}
+      ${f.in_use ? `<div class="fu-use">${esc(T.nowUse(T.inUse[f.in_use] || ''))}</div>` : ''}
     </li>`).join('')}</ol>` : ''}
     ${next.length ? `<ul class="fu-next">${next.join('')}</ul>` : ''}
   </section>`;
 }
 
-function buySection(products) {
+function buySection(T, products) {
   const xs = products.filter(linkable);
   if (!xs.length) return '';
   return `<section class="buy">
-    <h2>다시 산다고 쓴 물건</h2>
+    <h2>${esc(T.buyTitle)}</h2>
     ${xs.map((x) => `<div class="buy-row">
       <div class="buy-name">${esc(x.name)}</div>
-      <a class="btn btn-buy" href="${esc(x.link_url)}" target="_blank" rel="sponsored nofollow noopener" data-p="${x.id}">쿠팡에서 보기</a>
+      <a class="btn btn-buy" href="${esc(x.link_url)}" target="_blank" rel="sponsored nofollow noopener" data-p="${x.id}">${esc(T.buyBtn)}</a>
     </div>`).join('')}
-    <p class="buy-note">${esc(COUPANG_SENTENCE)}</p>
+    <p class="buy-note">${esc(T.coupangSentence)}</p>
   </section>`;
 }
 
-export function reviewArticle(post, related = [], { preview = false } = {}) {
+function faqSection(T, faq) {
+  if (!faq.length) return '';
+  return `<section class="faq" aria-labelledby="faq-h"><h2 id="faq-h">${esc(T.faqTitle)}</h2>
+    ${faq.map((x) => `<details><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join('')}
+  </section>`;
+}
+
+export function reviewArticle(post, related = [], { preview = false, lang = 'ko', faq = null } = {}) {
+  const T = tr(lang);
   const products = post.products || [];
   const crumbs = post.type === 'review'
-    ? `<a href="/review">리뷰</a>${post.category ? ` <span aria-hidden="true">›</span> <a href="/review/${esc(post.category)}">${esc(label(CATS, post.category, ''))}</a>` : ''}${post.item ? ` <span aria-hidden="true">›</span> <span>${esc(post.item)}</span>` : ''}`
-    : '<a href="/diary">살림 일기</a>';
+    ? `<a href="${lp(lang, '/review')}">${esc(T.nav.review)}</a>${post.category ? ` <span aria-hidden="true">›</span> <a href="${lp(lang, `/review/${esc(post.category)}`)}">${esc(T.cats[post.category] || '')}</a>` : ''}${post.item ? ` <span aria-hidden="true">›</span> <span>${esc(post.item)}</span>` : ''}`
+    : `<a href="${lp(lang, '/diary')}">${esc(T.diaryTitle)}</a>`;
   const meta = [
-    post.publish_at ? `<time datetime="${esc(post.publish_at)}">${fmtDate(post.publish_at)}</time>` : '<span>공개 전</span>',
-    post.refreshed_at && post.refreshed_at > post.publish_at && fmtDate(post.refreshed_at) !== fmtDate(post.publish_at) ? `<span>${fmtDate(post.refreshed_at)} 덧붙임</span>` : '',
+    post.publish_at ? `<time datetime="${esc(post.publish_at)}">${fmtDateL(post.publish_at, lang)}</time>` : `<span>${esc(T.notPublished)}</span>`,
+    post.refreshed_at && post.refreshed_at > post.publish_at && fmtDateL(post.refreshed_at, lang) !== fmtDateL(post.publish_at, lang) ? `<span>${esc(T.added(fmtDateL(post.refreshed_at, lang)))}</span>` : '',
     post.period ? `<span>${esc(post.period)}</span>` : '',
   ].filter(Boolean).join('<span aria-hidden="true"> · </span>');
   const coverInCard = post.type === 'review' && products.length === 1 && !products[0].photo_id;
-  return `<article class="post">
-    ${preview ? '<div class="preview-bar">미리보기예요. 아직 공개되지 않았어요.</div>' : ''}
-    <nav class="crumb" aria-label="위치">${crumbs}</nav>
+  const tags = splitTags(post.keywords);
+  const qa = faq || faqItems(post, lang);
+  return `<article class="post" data-post="${post.id || 0}">
+    ${preview ? `<div class="preview-bar">${esc(T.preview)}</div>` : ''}
+    <nav class="crumb" aria-label="breadcrumb">${crumbs}</nav>
     <h1 class="post-title">${esc(post.title)}</h1>
     <div class="post-meta">${meta}</div>
-    ${disclosureBox(post, products)}
-    ${post.cover_id && !coverInCard ? `<figure class="cover">${photo(post.cover_id, post.title)}</figure>` : ''}
-    ${products.length > 1 ? compareTable(products) : products.map((x) => pickCard(x, post)).join('')}
+    ${lang !== 'ko' && T.mtNotice ? `<p class="mt-note">${esc(T.mtNotice)} <a href="${esc(postPath(post))}" hreflang="ko">${esc(T.mtOriginal)}</a></p>` : ''}
+    ${disclosureBox(T, post, products)}
+    ${summaryBox(T, post, lang)}
+    ${post.cover_id && !coverInCard ? `<figure class="cover">${photo(post.cover_id, post.title, '', true)}</figure>` : ''}
+    ${products.length > 1 ? compareTable(T, products) : products.map((x) => pickCard(T, x, post, lang)).join('')}
     <div class="prose">${renderMarkdown(post.body)}</div>
-    ${products.length > 1 ? `<h2 class="pk-hd">물건별 깐깐 체크</h2>${products.map((x) => pickCard(x, post)).join('')}` : ''}
-    ${post.type === 'review' && post.downside ? `<aside class="downside"><h2>아쉬운 점</h2><div>${renderMarkdown(post.downside)}</div></aside>` : ''}
-    ${post.type === 'review' ? followupSection(products) : ''}
-    ${buySection(products)}
-    ${related.length ? `<section class="sec rel"><div class="sec-hd"><h2>${post.type === 'review' ? '같은 분야 다른 리뷰' : '다른 일기'}</h2></div><ul class="rows">${related.map(postRow).join('')}</ul></section>` : ''}
+    ${products.length > 1 ? `<h2 class="pk-hd">${esc(T.perItem)}</h2>${products.map((x) => pickCard(T, x, post, lang)).join('')}` : ''}
+    ${post.type === 'review' && post.downside ? `<aside class="downside"><h2>${esc(T.downside)}</h2><div>${renderMarkdown(post.downside)}</div></aside>` : ''}
+    ${post.type === 'review' ? followupSection(T, products, lang) : ''}
+    ${buySection(T, products)}
+    ${faqSection(T, qa)}
+    ${tags.length ? `<section class="tags"><h2 class="sr">${esc(T.tagsTitle)}</h2><div class="chips">${tagChips(tags, lang)}</div></section>` : ''}
+    <div id="read-end" aria-hidden="true"></div>
+    ${related.length ? `<section class="sec rel"><div class="sec-hd"><h2>${esc(post.type === 'review' ? T.related : T.relatedDiary)}</h2></div><ul class="rows">${related.map((p) => postRow(T, p, lang)).join('')}</ul></section>` : ''}
   </article>`;
 }
 
-export async function postPage(request, env, type, id, slugInUrl) {
-  const post = await loadPost(env, id);
+export async function postPage(request, env, lang, type, id, slugInUrl) {
+  const T = tr(lang);
+  const post = await loadPost(env, id, { lang });
   if (!post || post.type !== type) return null;
+  const origin = new URL(request.url).origin;
+  // 번역이 없는 글은 한국어 화면으로 보내요.
+  if (lang !== 'ko' && !post.translated) return Response.redirect(origin + postPath(post), 302);
   const canonicalPath = postPath(post);
-  if ((slugInUrl || '') !== (post.slug || '')) return Response.redirect(new URL(request.url).origin + canonicalPath, 301);
-  const { posts: related } = await listPosts(env, { type, category: type === 'review' ? post.category : '', limit: 3, exclude: post.id });
+  if ((slugInUrl || '') !== (post.slug || '')) return Response.redirect(origin + lp(lang, canonicalPath), 301);
+  const [{ posts: related }, alternates] = await Promise.all([
+    listPosts(env, { type, category: type === 'review' ? post.category : '', limit: 3, exclude: post.id, lang }),
+    translatedLangs(env, 'post', post.id),
+  ]);
   const products = post.products || [];
   const firstPhoto = post.cover_id || (products.find((x) => x.photo_id) || {}).photo_id || '';
-  const description = post.summary || (products[0] && products[0].one_line) || plainText(post.body, 150) || SITE.description;
-  const base = siteUrl(request);
-  const jsonld = {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: post.title,
-    description,
-    datePublished: post.publish_at,
-    dateModified: post.refreshed_at || post.updated_at || post.publish_at,
-    author: { '@type': 'Person', name: SITE.siteName },
-    publisher: { '@type': 'Organization', name: SITE.siteName },
-    mainEntityOfPage: base + canonicalPath,
-    inLanguage: 'ko-KR',
-    ...(firstPhoto ? { image: `${base}/img/${firstPhoto}` } : {}),
-  };
+  const sum = summaryLines(post, lang);
+  const description = (post.summary || sum.slice(0, 2).join(' ') || plainText(post.body, 150) || texts(lang).description).slice(0, 180);
+  const faq = faqItems(post, lang);
+  const tags = splitTags(post.keywords);
+  const crumbs = type === 'review'
+    ? [[T.crumbHome, lp(lang, '/')], [T.reviewsTitle, lp(lang, '/review')], ...(post.category ? [[T.cats[post.category], lp(lang, `/review/${post.category}`)]] : []), [post.title, '']]
+    : [[T.crumbHome, lp(lang, '/')], [T.diaryTitle, lp(lang, '/diary')], [post.title, '']];
   return page(request, {
-    title: post.title,
-    description,
-    path: canonicalPath,
-    image: firstPhoto ? `/img/${firstPhoto}` : '',
-    type: 'article',
+    lang, title: post.title, description, path: canonicalPath, alternates,
+    image: firstPhoto ? `/img/${firstPhoto}` : '', type: 'article',
+    keywords: [...tags, ...products.map((x) => x.name), T.cats[post.category] || '', post.item, texts(lang).name].filter(Boolean).join(', '),
+    article: { published: post.publish_at, modified: [post.refreshed_at, post.updated_at, post.publish_at].filter(Boolean).sort().pop(), section: T.cats[post.category] || '', tags },
     nav: type === 'review' ? '/review' : '/diary',
-    body: `<div class="wrap wrap-r">${reviewArticle(post, related)}</div>`,
-    jsonld,
+    body: `<div class="wrap wrap-r">${reviewArticle(post, related, { lang, faq })}</div>`,
+    jsonld: postLd(request, post, lang, { description, image: firstPhoto ? `/img/${firstPhoto}` : '', crumbs, faq }),
   });
 }
 
 // ───────── 살림 일기 ─────────
-export async function diaryListPage(request, env) {
+export async function diaryListPage(request, env, lang) {
+  const T = tr(lang);
   const url = new URL(request.url);
   const pageNo = Math.max(1, Math.min(500, Number(url.searchParams.get('page')) || 1));
-  const { posts, more } = await listPosts(env, { type: 'diary', limit: PER_PAGE, offset: (pageNo - 1) * PER_PAGE });
+  const { posts, more } = await listPosts(env, { type: 'diary', limit: PER_PAGE, offset: (pageNo - 1) * PER_PAGE, lang });
   const body = `<div class="wrap">
-    <header class="pg-hd"><h1>살림 일기</h1><p>그날의 살림 이야기. 짧은 글과 사진 몇 장.</p></header>
-    ${posts.length ? `<ul class="rows rows-lg">${posts.map(postRow).join('')}</ul>` : emptyBox('첫 일기를 준비하고 있어요.')}
-    ${pager('/diary', pageNo, more)}
+    <header class="pg-hd"><h1>${esc(T.diaryTitle)}</h1><p>${esc(T.diarySub)}</p></header>
+    ${posts.length ? `<ul class="rows rows-lg">${posts.map((p) => postRow(T, p, lang)).join('')}</ul>` : emptyBox(T.emptyDiary)}
+    ${pager(T, lp(lang, '/diary'), pageNo, more)}
   </div>`;
-  return page(request, { title: '살림 일기', path: '/diary' + (pageNo > 1 ? `?page=${pageNo}` : ''), body, nav: '/diary', description: '픽키맘의 살림 일기. 그날의 살림 이야기를 짧게 적어 둡니다.' });
+  const b = siteUrl(request);
+  return page(request, {
+    lang, title: T.diaryTitle, path: '/diary', query: pageNo > 1 ? `?page=${pageNo}` : '', body, nav: '/diary', description: T.diaryDesc,
+    jsonld: { '@context': 'https://schema.org', '@graph': [crumbLd(b, [[T.crumbHome, lp(lang, '/')], [T.diaryTitle, '']]), itemListLd(b, posts, lang)] },
+  });
 }
 
 // ───────── 준비물 목록 ─────────
-export async function listIndexPage(request, env) {
-  const lists = await publishedLists(env);
+export async function listIndexPage(request, env, lang) {
+  const T = tr(lang);
+  const lists = await publishedLists(env, lang);
   const body = `<div class="wrap">
-    <header class="pg-hd"><h1>준비물 목록</h1><p>시기별로 산 것, 미룬 것, 안 산 것을 적어 둔 목록이에요.</p></header>
-    ${lists.length ? `<div class="bands">${lists.map((l) => `<a class="band" href="${esc(listPath(l))}"><b>${esc(l.title)}</b><span>${l.n}가지${l.intro ? ' · ' + esc(plainText(l.intro, 50)) : ''} →</span></a>`).join('')}</div>` : emptyBox('목록을 정리하고 있어요.')}
+    <header class="pg-hd"><h1>${esc(T.lists)}</h1><p>${esc(T.listSub)}</p></header>
+    ${lists.length ? `<div class="bands">${lists.map((l) => `<a class="band" href="${esc(lp(l.translated ? lang : 'ko', listPath(l)))}"${l.translated ? '' : ' lang="ko"'}><b>${esc(l.title)}</b><span>${esc(T.listCount(l.n))}${l.intro ? ' · ' + esc(plainText(l.intro, 50)) : ''} →</span></a>`).join('')}</div>` : emptyBox(T.emptyLists)}
   </div>`;
-  return page(request, { title: '준비물 목록', path: '/list', body, nav: '/list', description: '출산 준비물, 0~12개월 준비물을 산 것, 미룬 것, 안 산 것으로 나눠 적은 픽키맘의 목록.' });
+  return page(request, { lang, title: T.lists, path: '/list', body, nav: '/list', description: T.listDesc });
 }
 
-export async function listPage(request, env, key) {
-  const list = await loadList(env, key);
+export async function listPage(request, env, lang, key) {
+  const T = tr(lang);
+  const list = await loadList(env, key, { lang });
   if (!list) return null;
-  if (list.slug && key !== list.slug) return Response.redirect(new URL(request.url).origin + listPath(list), 301);
+  const origin = new URL(request.url).origin;
+  if (lang !== 'ko' && !list.translated) return Response.redirect(origin + listPath(list), 302);
+  if (list.slug && key !== list.slug) return Response.redirect(origin + lp(lang, listPath(list)), 301);
   const groups = [];
   for (const it of list.items) {
     let g = groups.find((x) => x.name === it.grp);
     if (!g) { g = { name: it.grp, items: [] }; groups.push(g); }
     g.items.push(it);
   }
-  const counts = Object.keys(LIST_STATES).map((k) => [k, list.items.filter((i) => i.state === k).length]);
+  const counts = Object.keys(T.listStates).map((k) => [k, list.items.filter((i) => i.state === k).length]);
+  const alternates = await translatedLangs(env, 'list', list.id);
   const body = `<div class="wrap wrap-r">
-    <article class="post list-page" data-list="${esc(list.slug || String(list.id))}">
-      <nav class="crumb" aria-label="위치"><a href="/list">준비물 목록</a></nav>
+    <article class="post list-page" data-list="${esc(list.slug || String(list.id))}" data-confirm="${esc(T.clearConfirm)}">
+      <nav class="crumb" aria-label="breadcrumb"><a href="${lp(lang, '/list')}">${esc(T.lists)}</a></nav>
       <h1 class="post-title">${esc(list.title)}</h1>
-      <div class="post-meta"><time>${fmtDate(list.updated_at)}</time> 고침</div>
+      <div class="post-meta"><time datetime="${esc(list.updated_at)}">${esc(T.edited(fmtDateL(list.updated_at, lang)))}</time></div>
+      ${lang !== 'ko' && T.mtNotice ? `<p class="mt-note">${esc(T.mtNotice)} <a href="${esc(listPath(list))}" hreflang="ko">${esc(T.mtOriginal)}</a></p>` : ''}
       ${list.intro ? `<div class="prose">${renderMarkdown(list.intro)}</div>` : ''}
-      <div class="chips list-filter" role="group" aria-label="골라 보기">
-        <button type="button" class="chip on" data-f="">전체 ${list.items.length}</button>
-        ${counts.filter(([, n]) => n).map(([k, n]) => `<button type="button" class="chip" data-f="${k}">${LIST_STATES[k]} ${n}</button>`).join('')}
+      <div class="chips list-filter" role="group">
+        <button type="button" class="chip on" data-f="">${esc(T.all)} ${list.items.length}</button>
+        ${counts.filter(([, n]) => n).map(([k, n]) => `<button type="button" class="chip" data-f="${k}">${esc(T.listStates[k])} ${n}</button>`).join('')}
       </div>
       ${groups.map((g) => `<section class="lg">
         ${g.name ? `<h2>${esc(g.name)}</h2>` : ''}
         <ul class="li">${g.items.map((it) => `<li data-state="${esc(it.state)}">
           <label class="li-main"><input type="checkbox" data-k="${it.id}"><span class="li-name">${esc(it.name)}</span></label>
-          <span class="b b-st-${esc(it.state)}">${esc(label(LIST_STATES, it.state, ''))}</span>
+          <span class="b b-st-${esc(it.state)}">${esc(T.listStates[it.state] || '')}</span>
           ${it.note ? `<p class="li-note">${esc(it.note)}</p>` : ''}
-          ${it.post_id && it.post_live ? `<a class="li-link" href="${esc(postPath({ type: it.post_type, id: it.post_id, slug: it.post_slug }))}">${it.post_type === 'diary' ? '일기' : '리뷰'} 보기 →</a>` : ''}
+          ${it.post_id && it.post_live ? `<a class="li-link" href="${esc(lp(lang, postPath({ type: it.post_type, id: it.post_id, slug: it.post_slug })))}">${esc(it.post_type === 'diary' ? T.seeDiary : T.seeReview)}</a>` : ''}
         </li>`).join('')}</ul>
       </section>`).join('')}
       <div class="list-foot">
-        <p class="hint">체크한 내용은 이 기기의 브라우저에만 남아요. 서버로 보내지 않아요.</p>
-        <div class="list-btns"><button type="button" class="btn btn-line" data-act="print">인쇄하기</button><button type="button" class="btn btn-ghost" data-act="clear">체크 모두 지우기</button></div>
+        <p class="hint">${esc(T.listHint)}</p>
+        <div class="list-btns"><button type="button" class="btn btn-line" data-act="print">${esc(T.print)}</button><button type="button" class="btn btn-ghost" data-act="clear">${esc(T.clearChecks)}</button></div>
       </div>
     </article>
   </div>`;
+  const b = siteUrl(request);
   return page(request, {
-    title: list.title, path: listPath(list), body, nav: '/list',
-    description: plainText(list.intro, 150) || `${list.title}: 픽키맘이 산 것, 미룬 것, 안 산 것을 나눠 적은 목록.`,
+    lang, title: list.title, path: listPath(list), body, nav: '/list', alternates,
+    description: plainText(list.intro, 150) || T.listDescOf(list.title),
+    jsonld: { '@context': 'https://schema.org', '@graph': [
+      crumbLd(b, [[T.crumbHome, lp(lang, '/')], [T.lists, lp(lang, '/list')], [list.title, '']]),
+      { '@type': 'ItemList', name: list.title, numberOfItems: list.items.length, itemListElement: list.items.slice(0, 100).map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: `${it.name} (${T.listStates[it.state] || ''})` })) },
+    ] },
   });
 }
 
+// ───────── 키워드(태그), 검색 ─────────
+export async function tagPage(request, env, lang, tag) {
+  const T = tr(lang);
+  const posts = await postsByTag(env, tag, lang);
+  if (!posts.length) return null;
+  const b = siteUrl(request);
+  const body = `<div class="wrap">
+    <header class="pg-hd"><h1>${esc(T.tagTitle(tag))}</h1><p>${esc(T.tagDesc(tag, posts.length))}</p></header>
+    <div class="grid">${posts.map((p) => postCard(T, p, lang)).join('')}</div>
+  </div>`;
+  return page(request, {
+    lang, title: T.tagTitle(tag), description: T.tagDesc(tag, posts.length), path: tagPath(tag), body, alternates: [lang],
+    keywords: `${tag}, ${texts(lang).name}`,
+    jsonld: { '@context': 'https://schema.org', '@graph': [crumbLd(b, [[T.crumbHome, lp(lang, '/')], [`#${tag}`, '']]), itemListLd(b, posts, lang)] },
+  });
+}
+
+export async function searchPage(request, env, lang) {
+  const T = tr(lang);
+  const q = (new URL(request.url).searchParams.get('q') || '').trim().slice(0, 60);
+  const [posts, tags] = await Promise.all([q ? searchPosts(env, q, lang) : [], allTags(env, lang)]);
+  const body = `<div class="wrap" data-search="${esc(q)}">
+    <header class="pg-hd"><h1>${esc(T.searchTitle)}</h1><p>${esc(q ? (posts.length ? T.searchResult(q, posts.length) : T.searchEmpty(q)) : T.searchHint)}</p></header>
+    ${searchForm(T, lang, q)}
+    ${posts.length ? `<div class="grid">${posts.map((p) => postCard(T, p, lang)).join('')}</div>` : ''}
+    ${tags.length ? `<section class="sec"><div class="sec-hd"><h2>${esc(T.keywords)}</h2></div><div class="chips">${tagChips(tags.slice(0, 30).map((t) => t.tag), lang)}</div></section>` : ''}
+  </div>`;
+  return page(request, { lang, title: T.searchTitle, path: '/search', body, noindex: true });
+}
+
 // ───────── 소개와 안내 ─────────
-export function aboutPage(request) {
+export function aboutPage(request, lang) {
+  const T = tr(lang); const A = T.about;
+  const b = siteUrl(request);
   const body = `<div class="wrap wrap-r">
   <article class="post">
-    <h1 class="post-title">픽키맘 소개</h1>
+    <h1 class="post-title">${esc(A.title)}</h1>
     <div class="prose">
-      <p class="lead">써 보고 남긴 것만 적습니다. 아쉬운 점과 안 산 이유도 같이 씁니다.</p>
-      <p>픽키맘은 직접 써 본 주방용품, 생활용품, 육아용품을 고른 이유와 아쉬운 점까지 적어 두는 개인 기록입니다. '픽키(picky)'는 까다롭다는 뜻이에요. 아무거나 권하지 않겠다는 약속으로 이 이름을 골랐습니다.</p>
-      <h2>깐깐 원칙 다섯 가지</h2>
-      <ol class="rules rules-lg">${PRINCIPLES.map(([t, d]) => `<li><b>${esc(t)}</b> ${esc(d)}</li>`).join('')}</ol>
-      <h2>판정을 읽는 법</h2>
-      <p>점수나 별점은 쓰지 않습니다. 숫자는 측정한 결과처럼 보이기 쉽고, 집마다 다른 조건을 지워 버리기 때문이에요. 대신 세 가지로만 말합니다.</p>
+      <p class="lead">${esc(A.lead)}</p>
+      <p>${esc(A.intro)}</p>
+      <h2>${esc(A.h_rules)}</h2>
+      <ol class="rules rules-lg">${T.principles.map(([t, d]) => `<li><b>${esc(t)}</b> ${esc(d)}</li>`).join('')}</ol>
+      <h2>${esc(A.h_verdict)}</h2>
+      <p>${esc(A.verdictIntro)}</p>
       <ul class="legend">
-        <li>${verdictBadge('buy')} 다 쓰거나 망가지면 같은 것을 다시 삽니다. 구매 링크는 이 판정에만, 한 달 넘게 써 본 뒤에만 답니다.</li>
-        <li>${verdictBadge('maybe')} 쓸 만하지만 다음에는 다른 후보도 보겠습니다.</li>
-        <li>${verdictBadge('no')} 다시 사지 않습니다. 이유를 분명히 씁니다.</li>
+        <li>${vBadge(T, 'buy')} <span>${esc(A.v_buy)}</span></li>
+        <li>${vBadge(T, 'maybe')} <span>${esc(A.v_maybe)}</span></li>
+        <li>${vBadge(T, 'no')} <span>${esc(A.v_no)}</span></li>
       </ul>
-      <p>판정 옆에는 얼마나 써 보고 쓴 글인지 표시합니다.</p>
+      <p>${esc(A.stageIntro)}</p>
       <ul class="legend">
-        <li>${stageBadge('first')} 산 지 한 달이 안 됐을 때의 글</li>
-        <li>${stageBadge('month')} 한 달 넘게 써 본 뒤</li>
-        <li>${stageBadge('six')} 여섯 달 넘게 써 본 뒤</li>
+        <li>${sBadge(T, 'first')} <span>${esc(A.s_first)}</span></li>
+        <li>${sBadge(T, 'month')} <span>${esc(A.s_month)}</span></li>
+        <li>${sBadge(T, 'six')} <span>${esc(A.s_six)}</span></li>
       </ul>
-      <h2>깐깐 체크를 읽는 법</h2>
-      <p>분야마다 정해 둔 항목에 ○(좋음), △(보통), ✕(아쉬움)를 매기고 한 줄로 이유를 적습니다. 장비로 잰 결과가 아니라 써 본 사람의 기준이에요. 우리 집 조건을 함께 적어 둘 테니, 읽는 분의 집에 맞춰 판단해 주세요.</p>
-      <h2>대가 관계</h2>
-      <p>모든 리뷰의 글머리에 내 돈으로 샀는지(내돈내산), 제공받았는지, 구매 링크에 수수료가 붙는지를 먼저 적습니다. 자세한 내용은 <a href="/disclosure">제휴 링크 안내</a>에 있어요.</p>
-      <h2>다루지 않는 것</h2>
-      <p>임신과 출산에 관한 의학 정보, 식품과 건강기능식품, 화장품의 효능은 다루지 않습니다. 육아용품은 KC 표시와 제조사 안내를 그대로 옮기고, 안전하다고 단정하지 않습니다.</p>
-      ${SITE.contactEmail ? `<h2>문의</h2><p><a href="mailto:${esc(SITE.contactEmail)}">${esc(SITE.contactEmail)}</a></p>` : ''}
+      <h2>${esc(A.h_checks)}</h2>
+      <p>${esc(A.checks)}</p>
+      <h2>${esc(A.h_disc)}</h2>
+      <p>${esc(A.disc)} <a href="${lp(lang, '/disclosure')}">${esc(A.discLink)}</a></p>
+      <h2>${esc(A.h_not)}</h2>
+      <p>${esc(A.not)}</p>
+      ${SITE.contactEmail ? `<h2>${esc(A.h_contact)}</h2><p><a href="mailto:${esc(SITE.contactEmail)}">${esc(SITE.contactEmail)}</a></p>` : ''}
     </div>
+    ${faqSection(T, A.faq.map(([q, a]) => ({ q, a })))}
   </article></div>`;
-  return page(request, { title: '픽키맘 소개', path: '/about', body, nav: '/about', description: '픽키맘의 깐깐 원칙 다섯 가지, 판정과 깐깐 체크를 읽는 법, 대가 관계 안내.' });
+  return page(request, {
+    lang, title: A.title, path: '/about', body, nav: '/about', description: A.desc,
+    jsonld: { '@context': 'https://schema.org', '@graph': [
+      { '@type': 'AboutPage', name: A.title, url: b + lp(lang, '/about'), inLanguage: LANG_META[lang].html, about: { '@id': `${b}/#author` } },
+      { '@type': 'Person', '@id': `${b}/#author`, name: SITE.siteName, alternateName: ['Picky Mom', '피키맘', 'pickymom'], description: A.intro, url: `${b}/about` },
+      faqLd(A.faq.map(([q, a]) => ({ q, a }))),
+    ] },
+  });
 }
 
-export function disclosurePage(request) {
+export function disclosurePage(request, lang) {
+  const T = tr(lang); const D = T.disclosure;
   const body = `<div class="wrap wrap-r">
   <article class="post">
-    <h1 class="post-title">제휴 링크 안내</h1>
+    <h1 class="post-title">${esc(D.title)}</h1>
     <div class="prose">
-      <p class="lead">픽키맘의 일부 구매 링크는 쿠팡 파트너스 링크입니다.</p>
-      <p>이 링크를 거쳐 구매가 이뤄지면 일정액의 수수료를 받습니다. 사는 분이 내는 값은 달라지지 않습니다.</p>
-      <h2>어디에 링크를 다나요</h2>
-      <ul>
-        <li>'다시 산다'고 판정한 물건에만 답니다.</li>
-        <li>산 지 한 달이 안 된 '첫인상' 글에는 달지 않습니다.</li>
-        <li>글 하나에 물건 하나, 많아야 둘입니다.</li>
-        <li>화면을 가리는 광고나 따라다니는 배너는 두지 않습니다.</li>
-      </ul>
-      <h2>어떻게 표시하나요</h2>
-      <p>구매 링크가 있는 글에는 제목 바로 아래에 다음 문구를 넣습니다.</p>
-      <blockquote><p>${esc(COUPANG_SENTENCE)}</p></blockquote>
-      <p>업체에서 물건을 제공받아 쓴 글이라면 제목 아래에 '제공받음'이라고 따로 밝힙니다. 그런 글도 아쉬운 점을 그대로 씁니다.</p>
-      <h2>판정은 링크와 상관없습니다</h2>
-      <p>링크는 판정이 끝난 뒤에 답니다. 수수료가 있다는 이유로 판정을 바꾸지 않습니다.</p>
+      <p class="lead">${esc(D.lead)}</p>
+      <p>${esc(D.p1)}</p>
+      <h2>${esc(D.h_where)}</h2>
+      <ul>${D.where.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
+      <h2>${esc(D.h_how)}</h2>
+      <p>${esc(D.how)}</p>
+      <blockquote><p>${esc(T.coupangSentence)}</p></blockquote>
+      <p>${esc(D.gift)}</p>
+      <h2>${esc(D.h_indep)}</h2>
+      <p>${esc(D.indep)}</p>
     </div>
   </article></div>`;
-  return page(request, { title: '제휴 링크 안내', path: '/disclosure', body, description: '픽키맘의 쿠팡 파트너스 링크와 대가 관계 표시 방법 안내.' });
+  return page(request, { lang, title: D.title, path: '/disclosure', body, description: D.desc });
 }
 
-export function privacyPage(request) {
+export function privacyPage(request, lang) {
+  const T = tr(lang); const P = T.privacy;
   const body = `<div class="wrap wrap-r">
   <article class="post">
-    <h1 class="post-title">개인정보 처리방침</h1>
+    <h1 class="post-title">${esc(P.title)}</h1>
     <div class="prose">
-      <p class="lead">픽키맘은 방문하는 분의 개인정보를 받지 않습니다.</p>
-      <h2>받지 않는 정보</h2>
-      <p>회원가입, 댓글, 구독 기능이 없어서 이름, 연락처, 이메일 같은 개인정보를 받지 않습니다.</p>
-      <h2>방문 통계</h2>
-      <p>몇 명이 어떤 글을 봤는지는 Cloudflare Web Analytics로 합계만 봅니다. 이 도구는 쿠키를 쓰지 않고, 방문하는 분을 따로 알아보지 않습니다.</p>
-      <h2>구매 링크를 누른 횟수</h2>
-      <p>구매 링크를 누르면 어느 물건의 링크가 눌렸는지 날짜별 합계만 셉니다. 누가 눌렀는지 알 수 있는 정보는 저장하지 않습니다. 쿠팡으로 이동한 뒤에는 쿠팡의 개인정보 처리방침이 적용됩니다.</p>
-      <h2>준비물 목록의 체크</h2>
-      <p>준비물 목록에서 체크한 내용은 방문하는 분의 브라우저에만 저장되고 서버로 보내지 않습니다. '체크 모두 지우기'를 누르거나 브라우저의 사이트 데이터를 지우면 사라집니다.</p>
-      <h2>관리 화면</h2>
-      <p>글을 쓰는 사람만 쓰는 관리 화면은 보안을 위해 로그인에 실패한 기록을 접속 위치를 알아볼 수 없게 바꾼 값으로 이틀 동안 남깁니다.</p>
-      ${SITE.contactEmail ? `<h2>문의</h2><p><a href="mailto:${esc(SITE.contactEmail)}">${esc(SITE.contactEmail)}</a></p>` : ''}
-      <p class="muted">시행일: ${esc(SITE.policyDate || kstDay())}</p>
+      <p class="lead">${esc(P.lead)}</p>
+      ${P.sections.map(([h, t]) => `<h2>${esc(h)}</h2><p>${esc(t)}</p>`).join('')}
+      ${SITE.contactEmail ? `<h2>${esc(P.h_contact)}</h2><p><a href="mailto:${esc(SITE.contactEmail)}">${esc(SITE.contactEmail)}</a></p>` : ''}
+      <p class="muted">${esc(P.effective(fmtDayL(SITE.policyDate || kstDay(), lang)))}</p>
     </div>
   </article></div>`;
-  return page(request, { title: '개인정보 처리방침', path: '/privacy', body, description: '픽키맘 개인정보 처리방침.' });
+  return page(request, { lang, title: P.title, path: '/privacy', body, description: P.desc });
 }
 
-export function notFoundPage(request) {
+export function notFoundPage(request, lang = 'ko') {
+  const T = tr(lang);
   const body = `<div class="wrap wrap-r"><div class="nf">
     <p class="nf-code">404</p>
-    <h1>찾는 글이 없어요</h1>
-    <p>주소가 바뀌었거나 아직 공개되지 않은 글이에요.</p>
-    <p><a class="btn" href="/">첫 화면으로</a> <a class="btn btn-line" href="/review">리뷰 보기</a></p>
+    <h1>${esc(T.nfTitle)}</h1>
+    <p>${esc(T.nfText)}</p>
+    <p><a class="btn" href="${lp(lang, '/')}">${esc(T.nfHome)}</a> <a class="btn btn-line" href="${lp(lang, '/review')}">${esc(T.nfReviews)}</a></p>
   </div></div>`;
-  return page(request, { title: '찾는 글이 없어요', path: new URL(request.url).pathname, body, noindex: true });
+  return page(request, { lang, title: T.nfTitle, path: '/', body, noindex: true });
 }

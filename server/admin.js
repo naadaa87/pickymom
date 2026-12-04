@@ -1,12 +1,16 @@
 // 관리 화면 API (/api/admin/...)
 // 로그인한 사람만 쓸 수 있어요. 고칠 때마다 공개 화면 캐시 번호(ver)를 올려요.
 import { json, fail, html, readBody, clip, oneLine, pick, nowIso, kstDay, addMonths, slugify, safeLink, sameOrigin } from './util.js';
-import { bumpVersion } from './schema.js';
+import { bumpVersion, getMeta } from './schema.js';
 import { uploadImage } from './images.js';
-import { productsFor } from './data.js';
+import { productsFor, splitTags } from './data.js';
 import { reviewArticle } from './pages.js';
 import { page } from './layout.js';
 import { insertSamples } from './samples.js';
+import { kpi } from './track.js';
+import { translate, translationStatus, dropTranslations, translationReady } from './translate.js';
+import { pingIndexNow, pathsForPost, indexNowKey } from './seo.js';
+import { FOREIGN } from './i18n.js';
 import { CATS, ITEMS, PERIODS, VERDICTS, STAGES, IN_USE, MARKS, POINTS, CHECK_DEFAULTS, PRICE_BANDS, LIST_STATES } from './labels.js';
 
 const IMG_ID = /^[A-Za-z0-9_-]{8,40}$/;
@@ -29,6 +33,9 @@ function normalizePost(b) {
     period: pick(b.period, PERIODS, ''),
     acquired: pick(b.acquired, ['own', 'gift'], 'own'),
     cover_id: IMG_ID.test(b.cover_id || '') ? b.cover_id : '',
+    keywords: splitTags(clip(b.keywords, 400)).join(', '),
+    tldr: clip(b.tldr, 800),
+    faq: clip(b.faq, 4000),
   };
   const products = type === 'review' ? (Array.isArray(b.products) ? b.products : []).slice(0, 6).map((x, i) => ({
     id: Number(x.id) || 0,
@@ -76,7 +83,7 @@ function checkPost(post, products, publishing, checklist) {
 }
 
 // ───────── 글 저장 ─────────
-async function savePost(request, env) {
+async function savePost(request, env, context) {
   const b = await readBody(request, 200000);
   if (!b) return fail('보낸 내용을 읽지 못했어요.');
   const { post, products } = normalizePost(b);
@@ -111,13 +118,13 @@ async function savePost(request, env) {
     publishAt = '';
   }
 
-  const cols = [post.type, post.slug, post.title, post.summary, post.body, post.downside, post.category, post.item, post.period, post.acquired, post.cover_id, status, publishAt, publishing ? 1 : 0, now];
+  const cols = [post.type, post.slug, post.title, post.summary, post.body, post.downside, post.category, post.item, post.period, post.acquired, post.cover_id, post.keywords, post.tldr, post.faq, status, publishAt, publishing ? 1 : 0, now];
   let id = post.id;
   if (id) {
-    await env.DB.prepare(`UPDATE posts SET type = ?, slug = ?, title = ?, summary = ?, body = ?, downside = ?, category = ?, item = ?, period = ?, acquired = ?, cover_id = ?, status = ?, publish_at = ?, checklist_ok = ?, updated_at = ? WHERE id = ?`)
+    await env.DB.prepare(`UPDATE posts SET type = ?, slug = ?, title = ?, summary = ?, body = ?, downside = ?, category = ?, item = ?, period = ?, acquired = ?, cover_id = ?, keywords = ?, tldr = ?, faq = ?, status = ?, publish_at = ?, checklist_ok = ?, updated_at = ? WHERE id = ?`)
       .bind(...cols, id).run();
   } else {
-    const r = await env.DB.prepare(`INSERT INTO posts (type, slug, title, summary, body, downside, category, item, period, acquired, cover_id, status, publish_at, checklist_ok, updated_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    const r = await env.DB.prepare(`INSERT INTO posts (type, slug, title, summary, body, downside, category, item, period, acquired, cover_id, keywords, tldr, faq, status, publish_at, checklist_ok, updated_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(...cols, now).run();
     id = r.meta.last_row_id;
   }
@@ -153,7 +160,11 @@ async function savePost(request, env) {
     await env.DB.batch(stmts);
   }
   await bumpVersion(env);
-  return json({ ok: true, id, status, publish_at: publishAt });
+  // 공개한 글은 검색엔진(네이버, 빙 등)에 바로 알려요.
+  if (status === 'published' && context && context.waitUntil) {
+    context.waitUntil(pingIndexNow(request, env, pathsForPost({ ...post, id })));
+  }
+  return json({ ok: true, id, status, publish_at: publishAt, translate: translationReady(env) });
 }
 
 async function getPost(env, id) {
@@ -180,6 +191,8 @@ async function listAdminPosts(env) {
 
 async function deletePost(env, id) {
   const { results } = await env.DB.prepare('SELECT id FROM products WHERE post_id = ?').bind(id).all();
+  await dropTranslations(env, 'post', [id]);
+  await dropTranslations(env, 'product', results.map((r) => r.id));
   const stmts = [];
   for (const r of results) {
     stmts.push(env.DB.prepare('DELETE FROM checks WHERE product_id = ?').bind(r.id));
@@ -207,7 +220,7 @@ async function preview(request, env) {
   }
   post.products = products.map((x) => ({ ...x, followups: fu[x.id] || [] }));
   post.publish_at = '';
-  const body = `<div class="wrap wrap-r">${reviewArticle(post, [], { preview: true })}</div>`;
+  const body = `<div class="wrap wrap-r">${reviewArticle(post, [], { preview: true, lang: 'ko' })}</div>`;
   return html(page(request, { title: post.title || '미리보기', path: '/preview', body, noindex: true }), 200, { 'cache-control': 'no-store' });
 }
 
@@ -325,6 +338,9 @@ async function saveList(request, env) {
   return json({ ok: true, id });
 }
 async function deleteList(env, id) {
+  const { results: its } = await env.DB.prepare('SELECT id FROM list_items WHERE list_id = ?').bind(id).all();
+  await dropTranslations(env, 'list', [id]);
+  await dropTranslations(env, 'item', its.map((r) => r.id).slice(0, 90));
   await env.DB.batch([
     env.DB.prepare('DELETE FROM list_items WHERE list_id = ?').bind(id),
     env.DB.prepare('DELETE FROM lists WHERE id = ?').bind(id),
@@ -346,16 +362,20 @@ async function markLink(request, env, id) {
   await bumpVersion(env);
   return json({ ok: true });
 }
-async function stats(env, url) {
-  const days = Math.max(1, Math.min(365, Number(url.searchParams.get('days')) || 30));
-  const since = kstDay(new Date(Date.now() - (days - 1) * 86400e3));
-  const { results } = await env.DB.prepare(`SELECT x.id, x.name, p.title AS post_title, p.id AS post_id,
-      COALESCE((SELECT SUM(n) FROM clicks c WHERE c.product_id = x.id AND c.day >= ?), 0) AS n_period,
-      COALESCE((SELECT SUM(n) FROM clicks c WHERE c.product_id = x.id), 0) AS n_total
-    FROM products x JOIN posts p ON p.id = x.post_id WHERE x.link_url <> '' OR EXISTS (SELECT 1 FROM clicks c WHERE c.product_id = x.id)
-    ORDER BY n_period DESC, n_total DESC`).bind(since).all();
-  const { results: byDay } = await env.DB.prepare('SELECT day, SUM(n) AS n FROM clicks WHERE day >= ? GROUP BY day ORDER BY day').bind(since).all();
-  return json({ ok: true, days, since, products: results, byDay });
+// ───────── 번역 ─────────
+async function runTranslate(request, env) {
+  const b = (await readBody(request, 500)) || {};
+  if (!translationReady(env)) return fail('번역 기능(Workers AI)이 아직 연결되지 않았어요. Cloudflare에서 AI 바인딩을 확인해 주세요.', 503);
+  const kind = b.kind === 'list' ? 'list' : 'post';
+  const id = Number(b.id) || 0;
+  if (!id || !FOREIGN.includes(b.lang)) return fail('무엇을 어느 언어로 번역할지 알려 주세요.');
+  let r;
+  try { r = await translate(env, kind, id, b.lang, !!b.force); } catch (e) {
+    return fail('번역하지 못했어요. 잠시 뒤에 다시 해 주세요.', 502);
+  }
+  if (!r.found) return fail('번역할 글을 찾지 못했어요.', 404);
+  await bumpVersion(env);
+  return json({ ok: true, ...r });
 }
 
 // ───────── 상태, 백업 ─────────
@@ -365,10 +385,14 @@ async function status(env) {
     const r = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first();
     counts[t] = r ? r.n : 0;
   }
+  let indexnow = null;
+  try { indexnow = JSON.parse((await getMeta(env, 'indexnow_last')) || 'null'); } catch (e) { indexnow = null; }
   return json({
     ok: true,
     db: true,
     images: env.IMAGES ? 'r2' : 'd1',
+    translate: translationReady(env),
+    indexnow,
     counts,
     labels: { CATS, ITEMS, PERIODS, VERDICTS, STAGES, IN_USE, MARKS, POINTS, CHECK_DEFAULTS, PRICE_BANDS, LIST_STATES },
     today: kstDay(),
@@ -376,7 +400,7 @@ async function status(env) {
 }
 async function backup(env) {
   const out = { exported_at: nowIso(), note: '사진 파일은 빠져 있어요. 사진 원본은 휴대폰 사진첩에 있어요.' };
-  for (const t of ['posts', 'products', 'checks', 'followups', 'lists', 'list_items', 'clicks']) {
+  for (const t of ['posts', 'products', 'checks', 'followups', 'lists', 'list_items', 'clicks', 'tr', 'stat']) {
     const { results } = await env.DB.prepare(`SELECT * FROM ${t}`).all();
     out[t] = results;
   }
@@ -392,7 +416,7 @@ async function backup(env) {
 }
 
 // ───────── 길 찾기 ─────────
-export async function admin(request, env, parts, url) {
+export async function admin(request, env, parts, url, context) {
   const [a, b, c] = parts; // /api/admin/a/b/c
   const m = request.method;
   if (m !== 'GET' && m !== 'HEAD' && !sameOrigin(request)) return fail('다른 곳에서 보낸 요청은 받지 않아요.', 403);
@@ -401,7 +425,7 @@ export async function admin(request, env, parts, url) {
   if (a === 'status' && m === 'GET') return status(env);
   if (a === 'posts') {
     if (!b && m === 'GET') return listAdminPosts(env);
-    if (!b && m === 'POST') return savePost(request, env);
+    if (!b && m === 'POST') return savePost(request, env, context);
     if (id && m === 'GET') return getPost(env, id);
     if (id && m === 'DELETE') return deletePost(env, id);
   }
@@ -422,7 +446,10 @@ export async function admin(request, env, parts, url) {
     if (!b && m === 'GET') return links(env);
     if (id && m === 'POST') return markLink(request, env, id);
   }
-  if (a === 'stats' && m === 'GET') return stats(env, url);
+  if (a === 'kpi' && m === 'GET') return kpi(env, url);
+  if (a === 'translate' && m === 'POST') return runTranslate(request, env);
+  if (a === 'translations' && m === 'GET') return json({ ok: true, ...(await translationStatus(env)) });
+  if (a === 'indexnow' && m === 'POST') { await indexNowKey(env); await pingIndexNow(request, env, ['/', '/review', '/diary', '/list', '/en', '/zh', '/ja']); return json({ ok: true }); }
   if (a === 'samples' && m === 'POST') { await insertSamples(env); await bumpVersion(env); return json({ ok: true }); }
   if (a === 'backup' && m === 'GET') return backup(env);
   return fail('없는 기능이에요.', 404);

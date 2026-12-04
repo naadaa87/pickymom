@@ -1,54 +1,72 @@
 // 사이트 지도, RSS, robots.txt
 import { esc, nowIso } from './util.js';
 import { siteUrl, SITE } from './layout.js';
-import { PUB, postPath, listPath } from './data.js';
+import { PUB, postPath, listPath, allTags, tagPath } from './data.js';
 import { plainText } from './md.js';
-import { CATS } from './labels.js';
+import { LANGS, FOREIGN, LANG_META, lp } from './i18n.js';
+
+const CATS = ['kitchen', 'living', 'baby'];
 
 export async function sitemap(request, env) {
   const base = siteUrl(request);
-  const { results: posts } = await env.DB.prepare(`SELECT p.id, p.type, p.slug, p.publish_at, p.updated_at, p.refreshed_at FROM posts p WHERE ${PUB} ORDER BY p.publish_at DESC LIMIT 5000`).bind(nowIso()).all();
-  const { results: lists } = await env.DB.prepare(`SELECT id, slug, updated_at FROM lists WHERE status = 'published'`).all();
-  const fixed = ['/', '/review', ...Object.keys(CATS).map((k) => `/review/${k}`), '/diary', '/list', '/about', '/disclosure', '/privacy'];
+  const now = nowIso();
+  const [{ results: posts }, { results: lists }, { results: trs }, tagsKo] = await Promise.all([
+    env.DB.prepare(`SELECT p.id, p.type, p.slug, p.title, p.cover_id, p.publish_at, p.updated_at, p.refreshed_at FROM posts p WHERE ${PUB} ORDER BY p.publish_at DESC LIMIT 5000`).bind(now).all(),
+    env.DB.prepare(`SELECT id, slug, updated_at FROM lists WHERE status = 'published'`).all(),
+    env.DB.prepare(`SELECT kind, ref_id, lang FROM tr WHERE field = 'title' AND kind IN ('post', 'list') AND value <> ''`).all(),
+    allTags(env, 'ko'),
+  ]);
   const day = (iso) => (iso ? String(iso).slice(0, 10) : '');
-  const urls = [
-    ...fixed.map((p) => ({ loc: base + p })),
-    ...posts.map((p) => ({ loc: base + postPath(p), lastmod: day([p.refreshed_at, p.updated_at, p.publish_at].filter(Boolean).sort().pop()) })),
-    ...lists.map((l) => ({ loc: base + listPath(l), lastmod: day(l.updated_at) })),
+  const langsOf = (kind, id) => ['ko', ...FOREIGN.filter((l) => trs.some((t) => t.kind === kind && t.ref_id === id && t.lang === l))];
+  const entry = (path, langs, lastmod = '', image = '') => langs.map((l) => `  <url><loc>${esc(base + lp(l, path))}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}${
+    langs.length > 1 ? langs.map((a) => `<xhtml:link rel="alternate" hreflang="${LANG_META[a].hreflang}" href="${esc(base + lp(a, path))}"/>`).join('') + `<xhtml:link rel="alternate" hreflang="x-default" href="${esc(base + path)}"/>` : ''}${
+    image ? `<image:image><image:loc>${esc(base + image)}</image:loc></image:image>` : ''}</url>`).join('\n');
+  const fixed = ['/', '/review', ...CATS.map((k) => `/review/${k}`), '/diary', '/list', '/about', '/disclosure', '/privacy'];
+  const latest = posts.length ? day([posts[0].refreshed_at, posts[0].updated_at, posts[0].publish_at].filter(Boolean).sort().pop()) : '';
+  const parts = [
+    ...fixed.map((p) => entry(p, LANGS, ['/', '/review', '/diary'].includes(p) ? latest : '')),
+    ...posts.map((p) => entry(postPath(p), langsOf('post', p.id), day([p.refreshed_at, p.updated_at, p.publish_at].filter(Boolean).sort().pop()), p.cover_id ? `/img/${p.cover_id}` : '')),
+    ...lists.map((l) => entry(listPath(l), langsOf('list', l.id), day(l.updated_at))),
+    ...tagsKo.filter((t) => t.n >= 2).slice(0, 300).map((t) => entry(tagPath(t.tag), ['ko'])),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}</url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${parts.filter(Boolean).join('\n')}
 </urlset>`;
-  return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+  return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=1800' } });
 }
 
 export async function rss(request, env) {
   const base = siteUrl(request);
-  const { results: posts } = await env.DB.prepare(`SELECT p.id, p.type, p.slug, p.title, p.summary, p.body, p.publish_at FROM posts p WHERE ${PUB} ORDER BY p.publish_at DESC LIMIT 20`).bind(nowIso()).all();
+  const { results: posts } = await env.DB.prepare(`SELECT p.id, p.type, p.slug, p.title, p.summary, p.body, p.keywords, p.publish_at FROM posts p WHERE ${PUB} ORDER BY p.publish_at DESC LIMIT 30`).bind(nowIso()).all();
   const rfc = (iso) => new Date(iso).toUTCString();
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
   <title>${esc(SITE.siteName)}</title>
   <link>${esc(base)}/</link>
+  <atom:link href="${esc(base)}/feed.xml" rel="self" type="application/rss+xml"/>
   <description>${esc(SITE.description)}</description>
   <language>ko</language>
-${posts.map((p) => `  <item>
+${posts.length ? `  <lastBuildDate>${rfc(posts[0].publish_at)}</lastBuildDate>\n` : ''}${posts.map((p) => `  <item>
     <title>${esc(p.title)}</title>
     <link>${esc(base + postPath(p))}</link>
     <guid isPermaLink="true">${esc(base + postPath(p))}</guid>
     <pubDate>${rfc(p.publish_at)}</pubDate>
     <description>${esc(p.summary || plainText(p.body, 200))}</description>
+${String(p.keywords || '').split(',').map((t) => t.trim()).filter(Boolean).map((t) => `    <category>${esc(t)}</category>`).join('\n')}
   </item>`).join('\n')}
 </channel>
 </rss>`;
-  return new Response(xml, { headers: { 'content-type': 'application/rss+xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+  return new Response(xml, { headers: { 'content-type': 'application/rss+xml; charset=utf-8', 'cache-control': 'public, max-age=1800' } });
 }
 
+// 검색 로봇과 AI 답변 엔진의 로봇을 모두 받아요. 관리 화면과 API만 막아요.
+const WELCOME = ['Googlebot', 'Yeti', 'Bingbot', 'Daumoa', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'Amazonbot', 'meta-externalagent', 'CCBot'];
 export function robots(request) {
   const base = siteUrl(request);
-  return new Response(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: ${base}/sitemap.xml\n`, {
-    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' },
-  });
+  const rules = 'Allow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /search\nDisallow: /*/search';
+  const body = `User-agent: *\n${rules}\n\n${WELCOME.map((b) => `User-agent: ${b}`).join('\n')}\n${rules}\n\nSitemap: ${base}/sitemap.xml\n\n# AI가 읽기 쉬운 안내: ${base}/llms.txt\n`;
+  return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
 }
+

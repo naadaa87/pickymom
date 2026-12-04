@@ -4,18 +4,24 @@
 // Cloudflare 설정 (Pages 프로젝트 → 설정)
 // - D1 데이터베이스 바인딩: 변수 이름 DB (필수)
 // - 비밀 값: ADMIN_PASSWORD (필수, 관리 화면 비밀번호)
+// - Workers AI 바인딩: 변수 이름 AI (선택. 영어·중국어·일본어 자동 번역에 써요)
 // - R2 버킷 바인딩: 변수 이름 IMAGES (선택. 없으면 사진을 D1에 저장해요)
 // 표는 처음 요청이 들어올 때 저절로 만들어져요.
 
 import { json, fail, html, readBody, isBot, kstDay } from '../server/util.js';
-import { ensureSchema, contentVersion } from '../server/schema.js';
+import { ensureSchema, contentVersion, getMeta } from '../server/schema.js';
 import { adminLogin, adminAuthed } from '../server/auth.js';
 import { admin } from '../server/admin.js';
 import { serveImage } from '../server/images.js';
 import { sitemap, rss, robots } from '../server/feeds.js';
 import { page } from '../server/layout.js';
+import { splitLang } from '../server/i18n.js';
+import { hit, botName, countBot } from '../server/track.js';
+import { llmsTxt, postMarkdown } from '../server/seo.js';
+import { loadPost, postPath } from '../server/data.js';
+import { translationReady } from '../server/translate.js';
 import {
-  homePage, reviewListPage, postPage, diaryListPage, listIndexPage, listPage,
+  homePage, reviewListPage, postPage, diaryListPage, listIndexPage, listPage, tagPage, searchPage,
   aboutPage, disclosurePage, privacyPage, notFoundPage,
 } from '../server/pages.js';
 
@@ -25,9 +31,13 @@ const CATS = new Set(['kitchen', 'living', 'baby']);
 async function api(context, parts, url) {
   const { request, env } = context;
   const route = parts[0] || '';
-  if (route === 'health') return json({ ok: true, db: !!env.DB, admin: !!env.ADMIN_PASSWORD, images: env.IMAGES ? 'r2' : 'd1' });
+  if (route === 'health') return json({ ok: true, db: !!env.DB, admin: !!env.ADMIN_PASSWORD, images: env.IMAGES ? 'r2' : 'd1', translate: translationReady(env) });
   if (!env.DB) return fail('저장 공간(D1)이 아직 연결되지 않았어요. README의 설정 순서를 확인해 주세요.', 503);
   await ensureSchema(env);
+
+  if (route === 'hit' && request.method === 'POST') {
+    try { return await hit(request, env); } catch (e) { return new Response(null, { status: 204 }); }
+  }
 
   if (route === 'click' && request.method === 'POST') {
     // 구매 링크 클릭 수 (날짜별 합계)
@@ -47,7 +57,7 @@ async function api(context, parts, url) {
     if (!(await adminAuthed(request, env))) {
       return fail(env.ADMIN_PASSWORD ? '다시 로그인해 주세요.' : 'Cloudflare에 ADMIN_PASSWORD가 아직 없어요.', 401);
     }
-    return admin(request, env, parts.slice(1), url);
+    return admin(request, env, parts.slice(1), url, context);
   }
   return fail('없는 기능이에요.', 404);
 }
@@ -69,8 +79,8 @@ async function cached(context, url, render) {
     const ver = await contentVersion(env);
     const bucket = Math.floor(Date.now() / 600e3);
     key = new Request(`${url.origin}/__page/${ver}/${bucket}${url.pathname}${url.search}`);
-    const hit = await cache.match(key);
-    if (hit) return noStore(hit);
+    const hitRes = await cache.match(key);
+    if (hitRes) return noStore(hitRes);
   } catch (e) { key = null; }
   const res = await render();
   if (key && res.status === 200) {
@@ -84,26 +94,39 @@ async function cached(context, url, render) {
 const asHtml = (s, status = 200) => (s instanceof Response ? s : html(s, status));
 
 // ───────── 공개 화면 ─────────
-async function route(context, url) {
+// lang: 주소 앞의 언어, p: 언어를 뗀 주소
+async function route(context, lang, p) {
   const { request, env } = context;
-  const p = url.pathname;
   let m;
-  if (p === '/') return asHtml(await homePage(request, env));
-  if (p === '/review') return asHtml(await reviewListPage(request, env));
-  if ((m = p.match(/^\/review\/([a-z]+)$/)) && CATS.has(m[1])) return asHtml(await reviewListPage(request, env, m[1]));
+  if (p === '/') return asHtml(await homePage(request, env, lang));
+  if (p === '/review') return asHtml(await reviewListPage(request, env, lang));
+  if ((m = p.match(/^\/review\/([a-z]+)$/)) && CATS.has(m[1])) return asHtml(await reviewListPage(request, env, lang, m[1]));
   if ((m = p.match(/^\/(review|diary)\/(\d{1,9})(?:-([a-z0-9-]{1,60}))?$/))) {
-    const r = await postPage(request, env, m[1], Number(m[2]), m[3] || '');
+    const r = await postPage(request, env, lang, m[1], Number(m[2]), m[3] || '');
     return r ? asHtml(r) : null;
   }
-  if (p === '/diary') return asHtml(await diaryListPage(request, env));
-  if (p === '/list') return asHtml(await listIndexPage(request, env));
+  if ((m = p.match(/^\/(review|diary)\/(\d{1,9})(?:-[a-z0-9-]{1,60})?\.md$/))) {
+    // 글의 마크다운 판 (AI가 읽기 쉬운 글)
+    const post = await loadPost(env, Number(m[2]), { lang });
+    if (!post || post.type !== m[1] || (lang !== 'ko' && !post.translated)) return null;
+    return new Response(postMarkdown(request, post, lang), { headers: { 'content-type': 'text/markdown; charset=utf-8', 'x-robots-tag': 'noindex', link: `<${new URL(request.url).origin}${lang === 'ko' ? '' : '/' + lang}${postPath(post)}>; rel="canonical"` } });
+  }
+  if (p === '/diary') return asHtml(await diaryListPage(request, env, lang));
+  if (p === '/list') return asHtml(await listIndexPage(request, env, lang));
   if ((m = p.match(/^\/list\/([a-z0-9-]{1,60})$/))) {
-    const r = await listPage(request, env, m[1]);
+    const r = await listPage(request, env, lang, m[1]);
     return r ? asHtml(r) : null;
   }
-  if (p === '/about') return asHtml(aboutPage(request));
-  if (p === '/disclosure') return asHtml(disclosurePage(request));
-  if (p === '/privacy') return asHtml(privacyPage(request));
+  if ((m = p.match(/^\/tag\/([^/]{1,120})$/))) {
+    let tag = '';
+    try { tag = decodeURIComponent(m[1]).trim().slice(0, 30); } catch (e) { tag = ''; }
+    const r = tag ? await tagPage(request, env, lang, tag) : null;
+    return r ? asHtml(r) : null;
+  }
+  if (p === '/search') return asHtml(await searchPage(request, env, lang));
+  if (p === '/about') return asHtml(aboutPage(request, lang));
+  if (p === '/disclosure') return asHtml(disclosurePage(request, lang));
+  if (p === '/privacy') return asHtml(privacyPage(request, lang));
   return null;
 }
 
@@ -146,15 +169,28 @@ async function handle(context) {
     if (!env.DB) return setupPage(request);
     await ensureSchema(env);
 
+    // 검색 로봇·AI 로봇이 다녀간 횟수 (날짜별 합계)
+    const bot = botName(request);
+    if (bot && !path.startsWith('/img/')) context.waitUntil(countBot(env, bot));
+
     if (path.startsWith('/img/')) return await serveImage(request, env, path.slice(5), context);
     if (path === '/sitemap.xml') return await sitemap(request, env);
     if (path === '/feed.xml' || path === '/rss.xml') return await rss(request, env);
+    if (path === '/llms.txt' || path === '/llms-full.txt') {
+      return new Response(await llmsTxt(request, env, path === '/llms-full.txt'), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=1800' } });
+    }
+    let m;
+    if ((m = path.match(/^\/([a-f0-9]{32})\.txt$/))) {
+      // IndexNow 소유 확인 파일
+      const key = await getMeta(env, 'indexnow');
+      return key && key === m[1] ? new Response(key, { headers: { 'content-type': 'text/plain; charset=utf-8' } }) : new Response('Not found', { status: 404 });
+    }
 
-    const res = await cached(context, url, async () => (await route(context, url)) || html(notFoundPage(request), 404));
-    return res;
+    const [lang, rest] = splitLang(path);
+    return await cached(context, url, async () => (await route(context, lang, rest)) || html(notFoundPage(request, lang), 404));
   } catch (e) {
     console.error(e && e.stack ? e.stack : e);
     if (path.startsWith('/api/')) return fail('잠시 문제가 생겼어요. 조금 뒤에 다시 시도해 주세요.', 500);
-    return html(page(request, { title: '잠시 문제가 생겼어요', path, noindex: true, body: '<div class="wrap wrap-r"><div class="nf"><h1>잠시 문제가 생겼어요</h1><p>조금 뒤에 다시 열어 주세요.</p><p><a class="btn" href="/">첫 화면으로</a></p></div></div>' }), 500, { 'cache-control': 'no-store' });
+    return html(page(request, { title: '잠시 문제가 생겼어요', path: '/', noindex: true, body: '<div class="wrap wrap-r"><div class="nf"><h1>잠시 문제가 생겼어요</h1><p>조금 뒤에 다시 열어 주세요.</p><p><a class="btn" href="/">첫 화면으로</a></p></div></div>' }), 500, { 'cache-control': 'no-store' });
   }
 }

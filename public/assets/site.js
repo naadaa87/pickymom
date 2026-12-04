@@ -6,17 +6,79 @@
     set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* 저장 안 되는 브라우저 */ } },
     del: function (k) { try { window.localStorage.removeItem(k); } catch (e) { /* 무시 */ } },
   };
+  // 관리 화면에서 '이 기기 빼기'를 켠 기기는 세지 않아요.
+  var noSelf = store.get('pm-noself') === '1';
+  var lang = document.body.getAttribute('data-lang') || 'ko';
 
-  // 구매 링크 클릭 수 (날짜별 합계만 세요. 관리 화면에서 '이 기기 빼기'를 켠 기기는 세지 않아요)
+  function send(url, data) {
+    if (noSelf) return;
+    var body = JSON.stringify(data);
+    try {
+      if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+      else fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: body, keepalive: true });
+    } catch (err) { /* 세지 못해도 화면은 그대로 */ }
+  }
+  var path = location.pathname;
+  function hit(type, extra) {
+    var d = { t: type, p: path };
+    if (extra) for (var k in extra) d[k] = extra[k];
+    send('/api/hit', d);
+  }
+
+  // 방문 집계: 쿠키 없이 날짜별 합계만 세요.
+  (function () {
+    var utm = '';
+    try { utm = new URLSearchParams(location.search).get('utm_source') || ''; } catch (e) { utm = ''; }
+    hit('pv', { r: document.referrer || '', u: utm, w: window.innerWidth || 0 });
+  })();
+
+  // 글을 끝까지 읽었는지 (한 화면에서 한 번만)
+  var end = document.getElementById('read-end');
+  if (end && 'IntersectionObserver' in window) {
+    var started = Date.now();
+    var io = new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting && Date.now() - started > 8000) { hit('read'); io.disconnect(); }
+    });
+    io.observe(end);
+  }
+
+  // 구매 링크 클릭 수 (날짜별 합계만 세요)
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-p]');
-    if (!a || store.get('pm-noself') === '1') return;
-    var data = JSON.stringify({ p: Number(a.getAttribute('data-p')) });
-    try {
-      if (navigator.sendBeacon) navigator.sendBeacon('/api/click', new Blob([data], { type: 'application/json' }));
-      else fetch('/api/click', { method: 'POST', headers: { 'content-type': 'application/json' }, body: data, keepalive: true });
-    } catch (err) { /* 세지 못해도 이동은 그대로 */ }
+    if (a) send('/api/click', { p: Number(a.getAttribute('data-p')) });
+    var l = e.target.closest && e.target.closest('.lang-menu a[data-lang]');
+    if (l && l.getAttribute('data-lang') !== lang) { store.set('pm-lang', l.getAttribute('data-lang')); hit('lang'); }
+    var menu = document.querySelector('details.lang[open]');
+    if (menu && !menu.contains(e.target)) menu.removeAttribute('open');
   });
+
+  // 사이트 안 검색어 (낱말별 횟수만)
+  var sr = document.querySelector('[data-search]');
+  if (sr && sr.getAttribute('data-search')) hit('search', { q: sr.getAttribute('data-search') });
+
+  // 다른 언어 안내: 브라우저 언어에 맞는 번역이 있으면 한 번 알려 줘요.
+  (function () {
+    if (lang !== 'ko' || store.get('pm-lang')) return;
+    var nav = (navigator.language || '').toLowerCase();
+    var want = nav.indexOf('en') === 0 ? 'en' : nav.indexOf('zh') === 0 ? 'zh' : nav.indexOf('ja') === 0 ? 'ja' : '';
+    if (!want) return;
+    var code = { en: 'en', zh: 'zh-Hans', ja: 'ja' }[want];
+    var alt = document.querySelector('link[rel="alternate"][hreflang="' + code + '"]');
+    if (!alt) return;
+    var text = { en: 'This page is available in English.', zh: '本页面提供中文版。', ja: 'このページは日本語でご覧いただけます。' }[want];
+    var go = { en: 'View in English', zh: '查看中文版', ja: '日本語で見る' }[want];
+    var bar = document.createElement('div');
+    bar.className = 'lang-bar';
+    bar.setAttribute('lang', code);
+    bar.innerHTML = '<span></span><a class="btn btn-sm"></a><button type="button" aria-label="Close">×</button>';
+    bar.querySelector('span').textContent = text;
+    var link = bar.querySelector('a');
+    link.textContent = go;
+    link.href = alt.getAttribute('href');
+    link.addEventListener('click', function () { store.set('pm-lang', want); });
+    bar.querySelector('button').addEventListener('click', function () { store.set('pm-lang', 'ko'); bar.remove(); });
+    document.body.insertBefore(bar, document.body.firstChild);
+  })();
 
   // 준비물 목록: 체크는 이 기기에만 저장
   var page = document.querySelector('.list-page');
@@ -26,6 +88,7 @@
     try { saved = JSON.parse(store.get(key) || '{}') || {}; } catch (e) { saved = {}; }
     var boxes = page.querySelectorAll('input[type="checkbox"][data-k]');
     var paint = function (box) { box.closest('li').classList.toggle('done', box.checked); };
+    var counted = false;
     boxes.forEach(function (box) {
       box.checked = !!saved[box.getAttribute('data-k')];
       paint(box);
@@ -33,6 +96,7 @@
         if (box.checked) saved[box.getAttribute('data-k')] = 1; else delete saved[box.getAttribute('data-k')];
         store.set(key, JSON.stringify(saved));
         paint(box);
+        if (!counted) { counted = true; hit('list_check'); }
       });
     });
     var chips = page.querySelectorAll('.list-filter [data-f]');
@@ -49,8 +113,8 @@
     page.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
-      if (btn.getAttribute('data-act') === 'print') window.print();
-      if (btn.getAttribute('data-act') === 'clear' && window.confirm('이 기기에 남긴 체크를 모두 지울까요?')) {
+      if (btn.getAttribute('data-act') === 'print') { hit('print'); window.print(); }
+      if (btn.getAttribute('data-act') === 'clear' && window.confirm(page.getAttribute('data-confirm') || '')) {
         saved = {};
         store.del(key);
         boxes.forEach(function (box) { box.checked = false; paint(box); });
