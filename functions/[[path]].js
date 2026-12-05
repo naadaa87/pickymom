@@ -20,6 +20,10 @@ import { hit, botName, countBot } from '../server/track.js';
 import { llmsTxt, postMarkdown } from '../server/seo.js';
 import { loadPost, postPath } from '../server/data.js';
 import { translationReady } from '../server/translate.js';
+import { guideListPage, guidePage, guideMarkdown, situationPage, KINDS, SITUATIONS } from '../server/guides.js';
+import { clip, sameOrigin, tooMany, logAction, ipHashOf, nowIso } from '../server/util.js';
+
+const KIND_BY_PATH = { benefits: 'benefit', life: 'life', forms: 'form' };
 import {
   homePage, reviewListPage, postPage, diaryListPage, listIndexPage, listPage, tagPage, searchPage,
   aboutPage, disclosurePage, privacyPage, notFoundPage,
@@ -50,6 +54,21 @@ async function api(context, parts, url) {
       }
     }
     return new Response(null, { status: 204 });
+  }
+
+  if (route === 'report' && request.method === 'POST') {
+    // 독자가 보내는 '틀린 곳 알려 주기'
+    if (!sameOrigin(request)) return fail('다시 시도해 주세요.', 403);
+    const b = await readBody(request, 4000);
+    const message = clip(b && b.message, 1000).trim();
+    if (!message || message.length < 4) return fail('무엇이 다른지 적어 주세요.');
+    const key = await ipHashOf(request);
+    if (await tooMany(env.DB, key, 'report', 5, 60)) return fail('잠시 뒤에 다시 보내 주세요.', 429);
+    await logAction(env.DB, key, 'report');
+    const contact = clip(b.contact, 120).trim();
+    await env.DB.prepare('INSERT INTO reports (path, title, message, contact, status, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(clip(b.path, 200), clip(b.title, 200), message, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) ? contact : '', 'new', nowIso()).run();
+    return json({ ok: true });
   }
 
   if (route === 'admin') {
@@ -124,6 +143,19 @@ async function route(context, lang, p) {
     return r ? asHtml(r) : null;
   }
   if (p === '/search') return asHtml(await searchPage(request, env, lang));
+  // 정보 글 (한국어만)
+  if ((m = p.match(/^\/(benefits|life|forms|situations)(?:\/([a-z0-9-]{1,60}))?(\.md)?$/))) {
+    if (lang !== 'ko') return Response.redirect(new URL(request.url).origin + p, 302);
+    if (m[1] === 'situations') return m[2] && SITUATIONS[m[2]] && !m[3] ? asHtml(await situationPage(request, env, m[2])) : null;
+    const kind = KIND_BY_PATH[m[1]];
+    if (!m[2]) return m[3] ? null : asHtml(await guideListPage(request, env, kind));
+    if (m[3]) {
+      const md = await guideMarkdown(request, env, kind, m[2]);
+      return md ? new Response(md, { headers: { 'content-type': 'text/markdown; charset=utf-8', 'x-robots-tag': 'noindex', link: `<${new URL(request.url).origin}${KINDS[kind].path}/${m[2]}>; rel="canonical"` } }) : null;
+    }
+    const r = await guidePage(request, env, kind, m[2]);
+    return r ? asHtml(r) : null;
+  }
   if (p === '/about') return asHtml(aboutPage(request, lang));
   if (p === '/disclosure') return asHtml(disclosurePage(request, lang));
   if (p === '/privacy') return asHtml(privacyPage(request, lang));

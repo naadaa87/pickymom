@@ -44,6 +44,8 @@
 
   // 구매 링크 클릭 수 (날짜별 합계만 세요)
   document.addEventListener('click', function (e) {
+    var ev = e.target.closest && e.target.closest('a[data-ev]');
+    if (ev) hit(ev.getAttribute('data-ev'), { k: ev.getAttribute('data-k') || ev.getAttribute('href') || '' });
     var a = e.target.closest && e.target.closest('a[data-p]');
     if (a) send('/api/click', { p: Number(a.getAttribute('data-p')) });
     var l = e.target.closest && e.target.closest('.lang-menu a[data-lang]');
@@ -119,6 +121,24 @@
         store.del(key);
         boxes.forEach(function (box) { box.checked = false; paint(box); });
       }
+    });
+  }
+
+  // 틀린 곳 알려 주기
+  var rf = document.querySelector('.report-f');
+  if (rf) {
+    rf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var msg = rf.querySelector('.report-msg');
+      var btn = rf.querySelector('button');
+      btn.disabled = true;
+      fetch('/api/report', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: rf.getAttribute('data-path'), title: rf.getAttribute('data-title'), message: rf.message.value, contact: rf.contact.value }),
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.ok) { rf.reset(); msg.textContent = '보내 주셔서 고마워요. 확인해서 고칠게요.'; }
+        else { msg.textContent = (d && d.message) || '보내지 못했어요. 잠시 뒤에 다시 해 주세요.'; btn.disabled = false; }
+      }).catch(function () { msg.textContent = '보내지 못했어요. 잠시 뒤에 다시 해 주세요.'; btn.disabled = false; });
     });
   }
 })();

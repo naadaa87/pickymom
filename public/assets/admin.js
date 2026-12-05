@@ -173,6 +173,7 @@
   // ───────── 틀 ─────────
   var TABS = [
     ['#/', '글', 'posts'],
+    ['#/guides', '정보', 'guides'],
     ['#/due', '다시 쓰기', 'due'],
     ['#/lists', '준비물', 'lists'],
     ['#/more', '더 보기', 'more'],
@@ -180,7 +181,7 @@
   function shell(active, title, inner, opts) {
     opts = opts || {};
     var tabs = TABS.map(function (t) {
-      return '<a href="' + t[0] + '"' + (t[2] === active ? ' aria-current="page"' : '') + '>' + t[1] + (t[2] === 'due' && shell.due ? '<i class="dot">' + shell.due + '</i>' : '') + '</a>';
+      return '<a href="' + t[0] + '"' + (t[2] === active ? ' aria-current="page"' : '') + '>' + t[1] + (t[2] === 'due' && shell.due ? '<i class="dot">' + shell.due + '</i>' : '') + (t[2] === 'guides' && shell.gdue ? '<i class="dot">' + shell.gdue + '</i>' : '') + '</a>';
     }).join('');
     app.innerHTML =
       '<header class="top"><div class="top-in">' +
@@ -194,6 +195,7 @@
     return document.getElementById('view');
   }
   shell.due = 0;
+  shell.gdue = 0;
 
   function seg(name, options, value, extra) {
     return '<div class="seg" role="radiogroup">' + options.map(function (o) {
@@ -886,6 +888,7 @@
     var hideKpi = store.get('pm-hide-kpi') === '1';
     var html = '<ul class="menu">' +
       (hideKpi ? '' : '<li><a href="#/kpi"><b>KPI</b><span>방문자, 페이지뷰, 유입 경로, 검색어, 구매 링크 클릭, 콘텐츠 현황</span></a></li>') +
+      '<li><a href="#/reports"><b>제보함</b><span>독자가 알려 준 틀린 곳과 바뀐 내용</span></a></li>' +
       '<li><a href="#/links"><b>링크 점검</b><span>구매 링크가 열리는지 한 달에 한 번 확인해요</span></a></li>' +
       '<li><a href="#/translations"><b>번역</b><span>영어·중국어·일본어 번역 상태</span></a></li>' +
       '<li><a href="#/settings"><b>설정과 도움말</b><span>연결 상태, 예시 글, 백업, 이 기기 설정, 쓰는 법</span></a></li>' +
@@ -973,6 +976,7 @@
       var devName = { mobile: '휴대폰', tablet: '태블릿', desktop: '컴퓨터' };
       var objRows = function (o) { return Object.keys(o || {}).map(function (k) { return { k: k, n: o[k] }; }).sort(function (a, b) { return b.n - a.n; }); };
       var vd = c.verdicts || {};
+      var gb = (d.guides && d.guides.byKind) || {};
       var html =
         '<div class="filter">' + [[7, '7일'], [30, '30일'], [90, '90일'], [365, '1년']].map(function (x) {
           return '<button type="button" data-days="' + x[0] + '" class="' + (x[0] === d.days ? 'on' : '') + '">' + x[1] + '</button>';
@@ -981,6 +985,9 @@
         card('방문자', num(n.uv), delta(n.uv, p.uv), '날마다 다른 방문자를 더한 수') +
         card('페이지뷰', num(n.pv), delta(n.pv, p.pv), '방문자당 ' + (n.uv ? (Math.round((n.pv / n.uv) * 10) / 10) : '–') + '쪽') +
         card('글 완독률', pct(n.postRead, n.postPv), '', '끝까지 읽은 ' + num(n.postRead) + '번 / 글 조회 ' + num(n.postPv) + '번') +
+        card('정보 글 조회', num(n.guidePv), '', '지원금·생활꿀팁·서식') +
+        card('공식 창구 이동', num(n.out), delta(n.out, p.out), '정보 글 조회 대비 ' + pct(n.out, n.guidePv)) +
+        card('서식 내려받기', num(n.dl), delta(n.dl, p.dl), '') +
         card('구매 링크 클릭', num(n.clicks), delta(n.clicks, p.clicks), '리뷰 조회 대비 ' + pct(n.clicks, n.reviewPv)) +
         card('사이트 안 검색', num(n.search), delta(n.search, p.search), '') +
         card('준비물 체크 사용', num(n.list), delta(n.list, p.list), '인쇄 ' + num(n.print) + '번') +
@@ -993,7 +1000,15 @@
         '<p class="hint">검색엔진이 알려 줄 때만 잡혀요. 구글은 대부분 알려 주지 않아서, 전체 검색어는 네이버 서치어드바이저와 구글 서치 콘솔에서 봐 주세요.</p>' +
         '<h3 class="h3">사이트 안에서 찾은 낱말</h3>' + bars(d.searches) + '</section>' +
         '</div>' +
-        '<section class="card"><div class="card-hd"><b>많이 본 글</b></div>' +
+        '<section class="card"><div class="card-hd"><b>많이 본 정보 글</b><span class="muted small">공개 ' + num(gb.benefit) + '·' + num(gb.life) + '·' + num(gb.form) + '편 (지원금·꿀팁·서식)</span></div>' +
+        (d.topGuides && d.topGuides.length ? '<table class="tbl"><thead><tr><th>글</th><th>조회</th><th>공식 창구</th><th>내려받기</th></tr></thead><tbody>' + d.topGuides.map(function (x) {
+          return '<tr><td>' + (x.id ? '<a href="#/guide/' + x.id + '">' + esc(x.title) + '</a>' : esc(x.title)) + '</td><td>' + num(x.pv) + '</td><td>' + num(x.out) + '</td><td>' + num(x.dl) + '</td></tr>';
+        }).join('') + '</tbody></table>' : '<p class="muted small">아직 숫자가 없어요.</p>') +
+        '<div class="kcols"><div><h3 class="h3">많이 누른 공식 링크</h3>' + bars(d.outLinks || [], function (k) { return k.replace(/^https?:\/\//, '').slice(0, 48); }) + '</div>' +
+        '<div><h3 class="h3">많이 받은 파일</h3>' + bars(d.downloads || [], function (k) { return k.replace(/^\/files\//, ''); }) + '</div></div>' +
+        ((d.guides && (d.guides.due || d.guides.reports)) ? '<p class="hint"><a href="#/guides">다시 확인할 글 ' + num(d.guides.due) + '편 · 새 제보 ' + num(d.guides.reports) + '건 →</a></p>' : '') +
+        '</section>' +
+        '<section class="card"><div class="card-hd"><b>많이 본 리뷰·일기</b></div>' +
         (d.topPosts.length ? '<table class="tbl"><thead><tr><th>글</th><th>조회</th><th>완독</th><th>링크 클릭</th></tr></thead><tbody>' + d.topPosts.map(function (x) {
           return '<tr><td><a href="#/edit/' + x.id + '">' + esc(x.title) + '</a></td><td>' + num(x.pv) + '</td><td>' + pct(x.read, x.pv) + '</td><td>' + (x.type === 'review' ? num(x.clicks) : '–') + '</td></tr>';
         }).join('') + '</tbody></table>' : '<p class="muted small">아직 숫자가 없어요.</p>') +
@@ -1115,8 +1130,193 @@
     }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
   }
 
+  // ───────── 정보 글 (지원금·생활꿀팁·서식) ─────────
+  var GK = { benefit: '지원금·지원사업', life: '생활꿀팁', form: '양식·서식' };
+  var GS = { birth: '출산·육아', school: '입학·돌봄', home: '이사·주거', money: '생활비·살림' };
+  var GPATH = { benefit: '/benefits/', life: '/life/', form: '/forms/' };
+  var guideFilter = 'all';
+  function gDue(g, t) { return (g.next_check && g.next_check <= t) || (g.deadline && g.deadline < t); }
+  function viewGuides() {
+    var v = shell('guides', '정보 글', '<p class="muted pad">불러오는 중…</p>');
+    api('GET', 'guides').then(function (d) {
+      var t = d.today;
+      var due = d.guides.filter(function (g) { return g.status === 'published' && gDue(g, t); });
+      shell.gdue = due.length + (d.reports || 0);
+      var counts = { all: d.guides.length, benefit: 0, life: 0, form: 0, due: due.length, hidden: 0 };
+      d.guides.forEach(function (g) { counts[g.kind]++; if (g.status === 'hidden') counts.hidden++; });
+      var list = d.guides.filter(function (g) {
+        if (guideFilter === 'all') return true;
+        if (guideFilter === 'due') return g.status === 'published' && gDue(g, t);
+        if (guideFilter === 'hidden') return g.status === 'hidden';
+        return g.kind === guideFilter;
+      });
+      var html =
+        '<div class="new-btns"><a class="btn btn-c" href="#/guide/new">＋ 정보 글 쓰기</a><a class="btn btn-line" href="#/reports">제보함' + (d.reports ? ' <b class="cnt">' + d.reports + '</b>' : '') + '</a></div>' +
+        (due.length ? '<a class="banner" href="#" data-act="gf" data-v="due">다시 확인할 때가 된 글이 <b>' + due.length + '편</b> 있어요 →</a>' : '') +
+        '<div class="filter">' + [['all', '전체'], ['benefit', '지원금'], ['life', '생활꿀팁'], ['form', '서식'], ['due', '다시 확인'], ['hidden', '숨김']].map(function (f) {
+          return '<button type="button" data-act="gf" data-v="' + f[0] + '" class="' + (guideFilter === f[0] ? 'on' : '') + '">' + f[1] + ' ' + counts[f[0]] + '</button>';
+        }).join('') + '</div>' +
+        (list.length ? '<ul class="plist">' + list.map(function (g) {
+          var flags = [];
+          if (g.status === 'hidden') flags.push('<span class="b st-draft">숨김</span>');
+          if (g.deadline && g.deadline < t) flags.push('<span class="b b-warn">마감 지남</span>');
+          else if (g.next_check && g.next_check <= t) flags.push('<span class="b b-warn">확인일 지남</span>');
+          return '<li><a href="#/guide/' + g.id + '">' +
+            '<span class="pthumb">' + (g.photo ? '<img src="/photos/' + esc(g.photo) + '-s.webp" alt="" loading="lazy">' : '') + '</span>' +
+            '<span class="ptx"><b>' + esc(g.title) + '</b>' +
+            '<span class="pmeta"><span class="b gk-' + g.kind + '">' + esc(GK[g.kind]) + '</span>' + flags.join('') +
+            '<span class="muted small">' + esc(fmtDay(g.checked_at)) + ' 확인' + (g.files && g.files.length ? ' · 파일 ' + g.files.length : '') + '</span></span></span></a></li>';
+        }).join('') + '</ul>' : '<div class="empty">이 조건의 글이 없어요.</div>');
+      v = shell('guides', '정보 글', html);
+      v.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-act="gf"]');
+        if (b) { e.preventDefault(); guideFilter = b.getAttribute('data-v'); viewGuides(); }
+      });
+    }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
+  }
+
+  var GE = null;
+  var PHOTOS = null;
+  function linesOf(arr, f) { return (arr || []).map(f).join('\n'); }
+  function parseLines(text, keys) {
+    return String(text || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+      var parts = l.split('|').map(function (x) { return x.trim(); });
+      var o = {}; keys.forEach(function (k, i) { o[k] = parts[i] || ''; }); return o;
+    });
+  }
+  function viewGuideEdit(id) {
+    shell('guides', '정보 글', '<p class="muted pad">불러오는 중…</p>', { back: '#/guides', noTabs: true });
+    var load = id === 'new'
+      ? api('GET', 'guides').then(function (d) { return { guide: { id: 0, kind: 'benefit', slug: '', title: '', lead: '', scope: '', body: '## 이 순서대로 확인합니다\n\n1. \n\n2. \n\n## 한눈에 보는 체크표\n\n| 항목 | 확인할 것 |\n|---|---|\n|  |  |\n\n## 자주 묻는 질문\n\n### 질문\n\n답', description: '', photo: '', situations: '', keywords: '', deadline: '', checked_at: today(), next_check: '', cta: null, links: [], related: [], files: [], status: 'published' }, all: d.guides }; })
+      : api('GET', 'guides/' + id);
+    Promise.all([load, PHOTOS ? Promise.resolve({ photos: PHOTOS }) : api('GET', 'photos')]).then(function (r) {
+      PHOTOS = r[1].photos;
+      var g = r[0].guide;
+      g.sits = g.sits || String(g.situations || '').split(/\s+/).filter(Boolean);
+      GE = { g: g, all: r[0].all || [], dirty: false, pick: false,
+        linksText: linesOf(g.links, function (l) { return l.label + ' | ' + l.url; }),
+        filesText: linesOf(g.files, function (f) { return [f.label, f.href, f.name, f.type].join(' | '); }) };
+      renderGuideEdit();
+    }).catch(function (e) { toast(e.message, 'err'); location.hash = '#/guides'; });
+  }
+  function renderGuideEdit(keep) {
+    var g = GE.g;
+    var cta = g.cta || { head: '지금 할 일', text: '', label: '', url: '' };
+    var t = today();
+    var photo = g.photo ? PHOTOS.filter(function (p) { return p.id === g.photo; })[0] : null;
+    var html =
+      (g.id && gDue(g, t) ? '<div class="card warn-card"><b>다시 확인할 때가 됐어요.</b><p class="small">공식 원문을 열어 금액·대상·기간이 그대로인지 보세요. 그대로면 아래 \'원문 그대로 맞음\'을 누르면 확인일만 오늘로 바뀌어요.</p><button type="button" class="btn btn-line btn-sm" data-act="gcheck">원문 그대로 맞음</button></div>' : '') +
+      '<div class="fl">종류' + seg('data-gf="kind"', [['benefit', '지원금·지원사업'], ['life', '생활꿀팁'], ['form', '양식·서식']], g.kind) + '</div>' +
+      '<label class="fl">제목<input data-gf="title" value="' + esc(g.title) + '" maxlength="120" placeholder="독자가 묻는 말로. 예: 부모급여, 누가 얼마를 받나요?"></label>' +
+      '<label class="fl">주소 영문<input data-gf="slug" value="' + esc(g.slug) + '" maxlength="60" autocapitalize="off" placeholder="예: parent-pay"><span class="hint">' + esc(GPATH[g.kind]) + esc(g.slug || '주소') + '</span></label>' +
+      '<label class="fl">첫 문단<textarea data-gf="lead" rows="3" maxlength="600" placeholder="누가, 지금 무엇을 하면 되는지 두세 문장으로">' + esc(g.lead) + '</textarea></label>' +
+      '<label class="fl">범위 한 줄 (선택)<input data-gf="scope" value="' + esc(g.scope) + '" maxlength="120" placeholder="예: 전국 공통 / 2026년 기준"></label>' +
+      '<div class="fl">상황<div class="ckrow">' + Object.keys(GS).map(function (k) { return '<label class="ck"><input type="checkbox" data-gsit="' + k + '"' + (g.sits.indexOf(k) >= 0 ? ' checked' : '') + '> ' + GS[k] + '</label>'; }).join('') + '</div></div>' +
+      '<div class="fl">대표 사진<div class="gphoto">' + (photo ? '<img src="/photos/' + esc(photo.id) + '-s.webp" alt=""><span>' + esc(photo.id + ' · ' + photo.title) + '</span>' : '<span class="muted">사진 없음</span>') + '<button type="button" class="btn btn-line btn-sm" data-act="gpick">' + (GE.pick ? '닫기' : '사진 고르기') + '</button></div>' +
+      (GE.pick ? '<div class="pgrid">' + PHOTOS.filter(function (p) { return !/^m/.test(p.id); }).map(function (p) { return '<button type="button" data-act="gphoto" data-v="' + p.id + '" class="' + (p.id === g.photo ? 'on' : '') + '" title="' + esc(p.title) + '"><img src="/photos/' + p.id + '-s.webp" alt="" loading="lazy"><span>' + p.id + '</span></button>'; }).join('') + '<button type="button" data-act="gphoto" data-v="" class="none">사진 빼기</button></div>' : '') + '</div>' +
+      '<label class="fl">본문<textarea data-gf="body" rows="18" class="mono">' + esc(g.body) + '</textarea><span class="hint">## 소제목 · ### 작은 제목 · 1. 순서 · - 목록 · **굵게** · [이름](https://주소) · 표는 | 항목 | 확인할 것 | 다음 줄에 |---|---|</span></label>' +
+      '<h2 class="h2">지금 할 일 (선택)</h2>' +
+      '<label class="fl">문장<input data-gc="text" value="' + esc(cta.text) + '" maxlength="300" placeholder="예: 출생신고가 끝났다면 행복출산을 열고 신청할 항목을 표시해 보세요."></label>' +
+      '<div class="two"><label class="fl">단추 이름<input data-gc="label" value="' + esc(cta.label) + '" maxlength="40" placeholder="예: 행복출산 신청 열기"></label><label class="fl">공식 주소<input data-gc="url" value="' + esc(cta.url) + '" maxlength="500" placeholder="https://"></label></div>' +
+      '<label class="fl">공식 안내 링크<textarea data-gx="links" rows="3" placeholder="한 줄에 하나: 이름 | https://주소">' + esc(GE.linksText) + '</textarea><span class="hint">기관 누리집 주소만 넣어 주세요. 단축 주소는 쓰지 않아요.</span></label>' +
+      '<label class="fl">내려받기 파일 (서식)<textarea data-gx="files" rows="2" placeholder="단추 이름 | /files/파일이름.xlsx | 받을 때 이름.xlsx | 엑셀">' + esc(GE.filesText) + '</textarea><span class="hint">새 파일은 GitHub 저장소의 public/files 폴더에 올린 뒤 주소를 적어요. 형식: PDF, 엑셀, 워드, 한글</span></label>' +
+      '<label class="fl">함께 볼 글 (번호를 띄어 쓰기로)<input data-gf="related" value="' + esc((g.related || []).join(' ')) + '" placeholder="예: S03 F08 S05"></label>' +
+      '<details class="more"><summary>글 번호 보기</summary><ul class="codes">' + GE.all.map(function (x) { return '<li><b>' + esc(x.code) + '</b> ' + esc(x.title) + '</li>'; }).join('') + '</ul></details>' +
+      '<label class="fl">검색 설명<input data-gf="description" value="' + esc(g.description) + '" maxlength="200" placeholder="비워 두면 첫 문단을 써요"></label>' +
+      '<label class="fl">검색 키워드 (쉼표)<input data-gf="keywords" value="' + esc(g.keywords) + '" maxlength="200" placeholder="예: 부모급여, 부모급여 신청 기간"></label>' +
+      '<div class="two"><label class="fl">공식 자료 확인일<input type="date" data-gf="checked_at" value="' + esc(g.checked_at) + '"></label><label class="fl">다음 확인일<input type="date" data-gf="next_check" value="' + esc(g.next_check) + '"><span class="hint">비워 두면 지원금 한 달, 서식 석 달, 꿀팁 여섯 달 뒤</span></label></div>' +
+      '<label class="fl">신청 마감일 (있으면)<input type="date" data-gf="deadline" value="' + esc(g.deadline) + '"><span class="hint">첫 화면 \'지금 챙길 것\'에 남은 날과 함께 보여요.</span></label>' +
+      '<div class="fl">공개' + seg('data-gf="status"', [['published', '공개'], ['hidden', '숨김']], g.status) + '</div>' +
+      (g.id ? '<div class="danger-zone"><button type="button" class="linkbtn danger" data-act="gdel">이 글 지우기</button></div>' : '') +
+      '<div class="bar"><a class="btn btn-line" href="' + (g.id && g.status === 'published' ? GPATH[g.kind] + esc(g.slug) : '#') + '" target="_blank" rel="noopener"' + (g.id && g.status === 'published' ? '' : ' aria-disabled="true"') + '>공개 화면</a>' +
+      (g.id ? '<button type="button" class="btn btn-line" data-act="gcheck">오늘 확인함</button>' : '<span></span>') +
+      '<button type="button" class="btn btn-c" data-act="gsave">저장</button></div>';
+    var v = shell('guides', g.id ? '정보 글 고치기' : '새 정보 글', html, { back: '#/guides', noTabs: true, keepScroll: keep ? window.scrollY : 0 });
+    v.querySelectorAll('textarea').forEach(grow);
+    v.addEventListener('input', function (e) {
+      var tg = e.target;
+      if (tg.tagName === 'TEXTAREA') grow(tg);
+      if (tg.hasAttribute('data-gf')) g[tg.getAttribute('data-gf')] = tg.value;
+      if (tg.hasAttribute('data-gc')) { g.cta = g.cta || { head: '지금 할 일', text: '', label: '', url: '' }; g.cta[tg.getAttribute('data-gc')] = tg.value; }
+      if (tg.getAttribute('data-gx') === 'links') GE.linksText = tg.value;
+      if (tg.getAttribute('data-gx') === 'files') GE.filesText = tg.value;
+      if (tg.hasAttribute('data-gsit')) {
+        var k = tg.getAttribute('data-gsit');
+        g.sits = g.sits.filter(function (x) { return x !== k; });
+        if (tg.checked) g.sits.push(k);
+      }
+      GE.dirty = true;
+    });
+    v.addEventListener('change', function (e) {
+      var tg = e.target;
+      if (tg.hasAttribute('data-gsit')) {
+        var k = tg.getAttribute('data-gsit');
+        g.sits = g.sits.filter(function (x) { return x !== k; });
+        if (tg.checked) g.sits.push(k);
+        GE.dirty = true;
+      }
+    });
+    v.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (!b) return;
+      var act = b.getAttribute('data-act');
+      if (act === 'set' && b.hasAttribute('data-gf')) { g[b.getAttribute('data-gf')] = b.getAttribute('data-v'); GE.dirty = true; renderGuideEdit(true); return; }
+      if (act === 'gpick') { GE.pick = !GE.pick; renderGuideEdit(true); return; }
+      if (act === 'gphoto') { g.photo = b.getAttribute('data-v'); GE.pick = false; GE.dirty = true; renderGuideEdit(true); return; }
+      if (act === 'gcheck') {
+        if (GE.dirty) { toast('먼저 저장해 주세요.', 'err'); return; }
+        api('POST', 'guides/' + g.id + '/checked').then(function (r) { g.checked_at = r.checked_at; g.next_check = ''; toast('확인일을 오늘로 바꿨어요.'); viewGuideEdit(String(g.id)); }).catch(function (er) { toast(er.message, 'err'); });
+        return;
+      }
+      if (act === 'gsave') {
+        var body = {
+          id: g.id, kind: g.kind, slug: g.slug, title: g.title, lead: g.lead, scope: g.scope, body: g.body, description: g.description,
+          photo: g.photo, situations: g.sits.join(' '), keywords: g.keywords, deadline: g.deadline, checked_at: g.checked_at, next_check: g.next_check,
+          cta: g.cta, links: parseLines(GE.linksText, ['label', 'url']), files: parseLines(GE.filesText, ['label', 'href', 'name', 'type']),
+          related: Array.isArray(g.related) ? g.related.join(' ') : g.related, status: g.status,
+        };
+        var bar = document.querySelector('.bar'); bar.classList.add('busy');
+        api('POST', 'guides', body).then(function (r) {
+          GE.dirty = false; toast('저장했어요.');
+          if (!g.id) { history.replaceState(null, '', '#/guide/' + r.id); lastHash = location.hash; }
+          viewGuideEdit(String(r.id));
+        }).catch(function (er) { bar.classList.remove('busy'); toast(er.message, 'err'); });
+        return;
+      }
+      if (act === 'gdel') {
+        if (!confirm('이 글을 지울까요? 되돌릴 수 없어요. 잠시 내리려면 \'숨김\'을 고르세요.')) return;
+        api('DELETE', 'guides/' + g.id).then(function () { GE.dirty = false; toast('글을 지웠어요.'); location.hash = '#/guides'; }).catch(function (er) { toast(er.message, 'err'); });
+      }
+    });
+  }
+
+  function viewReports() {
+    var v = shell('guides', '제보함', '<p class="muted pad">불러오는 중…</p>', { back: '#/guides' });
+    api('GET', 'reports').then(function (d) {
+      var html = '<p class="lead">독자가 \'틀린 곳 알려 주기\'로 보낸 내용이에요. 공식 원문으로 확인한 뒤 글을 고치고 \'처리함\'을 눌러 주세요.</p>' +
+        (d.reports.length ? '<ul class="cards">' + d.reports.map(function (r) {
+          return '<li class="card"><div class="pmeta"><span class="b ' + (r.status === 'new' ? 'b-warn' : 'st-published') + '">' + (r.status === 'new' ? '새 제보' : '처리함') + '</span><span class="muted small">' + esc(fmtDateTime(r.created_at)) + '</span></div>' +
+            '<p><a href="' + esc(r.path) + '" target="_blank" rel="noopener"><b>' + esc(r.title || r.path) + '</b> ↗</a></p>' +
+            '<p class="msg">' + esc(r.message) + '</p>' +
+            (r.contact ? '<p class="small">답장: <a href="mailto:' + esc(r.contact) + '">' + esc(r.contact) + '</a></p>' : '') +
+            '<div class="row-btns left">' + (r.status === 'new' ? '<button type="button" class="btn btn-sm btn-line" data-act="rdone" data-id="' + r.id + '">처리함</button>' : '<button type="button" class="btn btn-sm btn-ghost" data-act="rnew" data-id="' + r.id + '">다시 열기</button>') +
+            '<button type="button" class="btn btn-sm btn-ghost" data-act="rdel" data-id="' + r.id + '">지우기</button></div></li>';
+        }).join('') + '</ul>' : '<div class="empty">아직 받은 제보가 없어요.</div>') +
+        '<p class="muted small">이메일은 처리한 지 석 달이 지나면 저절로 지워져요.</p>';
+      v = shell('guides', '제보함', html, { back: '#/guides' });
+      v.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-act]');
+        if (!b) return;
+        var id = b.getAttribute('data-id');
+        var act = b.getAttribute('data-act');
+        if (act === 'rdone' || act === 'rnew') api('POST', 'reports/' + id, { status: act === 'rdone' ? 'done' : 'new' }).then(viewReports).catch(function (er) { toast(er.message, 'err'); });
+        if (act === 'rdel' && confirm('이 제보를 지울까요?')) api('DELETE', 'reports/' + id).then(viewReports).catch(function (er) { toast(er.message, 'err'); });
+      });
+    }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
+  }
+
   // ───────── 길 찾기 ─────────
-  function dirty() { return (E && E.dirty && /^#\/edit\//.test(lastHash)) || (LE && LE.dirty && /^#\/list\//.test(lastHash)); }
+  function dirty() { return (E && E.dirty && /^#\/edit\//.test(lastHash)) || (LE && LE.dirty && /^#\/list\//.test(lastHash)) || (GE && GE.dirty && /^#\/guide\//.test(lastHash)); }
   function route() {
     var h = location.hash || '#/';
     if (dirty() && h !== lastHash && !confirm('저장하지 않은 내용이 있어요. 나갈까요?')) {
@@ -1125,6 +1325,7 @@
     }
     if (E && h !== lastHash && !/^#\/edit\//.test(h)) E = null;
     if (LE && h !== lastHash && !/^#\/list\//.test(h)) LE = null;
+    if (GE && h !== lastHash && !/^#\/guide\//.test(h)) GE = null;
     lastHash = h;
     if (!token()) { viewLogin(); return; }
     if (!L) {
@@ -1138,6 +1339,9 @@
     if (h === '#/login') { location.hash = '#/'; return; }
     if ((m = h.match(/^#\/edit\/new\/(review|diary)$/))) return viewEditor('new', m[1]);
     if ((m = h.match(/^#\/edit\/(\d+)$/))) return viewEditor(m[1]);
+    if (h === '#/guides') return viewGuides();
+    if ((m = h.match(/^#\/guide\/(new|\d+)$/))) return viewGuideEdit(m[1]);
+    if (h === '#/reports') return viewReports();
     if (h === '#/due') return viewDue();
     if (h === '#/lists') return viewLists();
     if ((m = h.match(/^#\/list\/(new|\d+)$/))) return viewListEdit(m[1]);

@@ -11,6 +11,7 @@ import { kpi } from './track.js';
 import { translate, translationStatus, dropTranslations, translationReady } from './translate.js';
 import { pingIndexNow, pathsForPost, indexNowKey } from './seo.js';
 import { FOREIGN } from './i18n.js';
+import { listAdminGuides, getGuide, saveGuide, markChecked, deleteGuide, listReports, updateReport, deleteReport, photoList } from './admin-guides.js';
 import { CATS, ITEMS, PERIODS, VERDICTS, STAGES, IN_USE, MARKS, POINTS, CHECK_DEFAULTS, PRICE_BANDS, LIST_STATES } from './labels.js';
 
 const IMG_ID = /^[A-Za-z0-9_-]{8,40}$/;
@@ -381,7 +382,7 @@ async function runTranslate(request, env) {
 // ───────── 상태, 백업 ─────────
 async function status(env) {
   const counts = {};
-  for (const t of ['posts', 'products', 'followups', 'lists', 'images']) {
+  for (const t of ['posts', 'products', 'followups', 'lists', 'images', 'guides', 'reports']) {
     const r = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first();
     counts[t] = r ? r.n : 0;
   }
@@ -400,7 +401,7 @@ async function status(env) {
 }
 async function backup(env) {
   const out = { exported_at: nowIso(), note: '사진 파일은 빠져 있어요. 사진 원본은 휴대폰 사진첩에 있어요.' };
-  for (const t of ['posts', 'products', 'checks', 'followups', 'lists', 'list_items', 'clicks', 'tr', 'stat']) {
+  for (const t of ['posts', 'products', 'checks', 'followups', 'lists', 'list_items', 'clicks', 'tr', 'stat', 'guides', 'reports']) {
     const { results } = await env.DB.prepare(`SELECT * FROM ${t}`).all();
     out[t] = results;
   }
@@ -429,6 +430,19 @@ export async function admin(request, env, parts, url, context) {
     if (id && m === 'GET') return getPost(env, id);
     if (id && m === 'DELETE') return deletePost(env, id);
   }
+  if (a === 'guides') {
+    if (!b && m === 'GET') return listAdminGuides(env);
+    if (!b && m === 'POST') return saveGuide(request, env, context);
+    if (id && c === 'checked' && m === 'POST') return markChecked(env, id);
+    if (id && m === 'GET') return getGuide(env, id);
+    if (id && m === 'DELETE') return deleteGuide(env, id);
+  }
+  if (a === 'photos' && m === 'GET') return photoList();
+  if (a === 'reports') {
+    if (!b && m === 'GET') return listReports(env);
+    if (id && m === 'POST') return updateReport(request, env, id);
+    if (id && m === 'DELETE') return deleteReport(env, id);
+  }
   if (a === 'preview' && m === 'POST') return preview(request, env);
   if (a === 'images' && m === 'POST') return uploadImage(request, env);
   if (a === 'due' && m === 'GET') return dueList(env);
@@ -449,7 +463,7 @@ export async function admin(request, env, parts, url, context) {
   if (a === 'kpi' && m === 'GET') return kpi(env, url);
   if (a === 'translate' && m === 'POST') return runTranslate(request, env);
   if (a === 'translations' && m === 'GET') return json({ ok: true, ...(await translationStatus(env)) });
-  if (a === 'indexnow' && m === 'POST') { await indexNowKey(env); await pingIndexNow(request, env, ['/', '/review', '/diary', '/list', '/en', '/zh', '/ja']); return json({ ok: true }); }
+  if (a === 'indexnow' && m === 'POST') { await indexNowKey(env); await pingIndexNow(request, env, ['/', '/benefits', '/life', '/forms', '/review', '/diary', '/list', '/en', '/zh', '/ja']); return json({ ok: true }); }
   if (a === 'samples' && m === 'POST') { await insertSamples(env); await bumpVersion(env); return json({ ok: true }); }
   if (a === 'backup' && m === 'GET') return backup(env);
   return fail('없는 기능이에요.', 404);

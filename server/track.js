@@ -5,7 +5,7 @@ import { json, readBody, sha256Hex, kstDay, isBot, nowIso } from './util.js';
 import { splitLang } from './i18n.js';
 import { PUB } from './data.js';
 
-const EVENTS = new Set(['read', 'list_check', 'print', 'lang', 'search', 'buy']);
+const EVENTS = new Set(['read', 'list_check', 'print', 'lang', 'search', 'buy', 'out', 'dl']);
 const MAX_PER_VISITOR = 400;
 
 const up = (env, day, kind, k, n = 1) => env.DB.prepare('INSERT INTO stat (day, kind, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (day, kind, k) DO UPDATE SET n = n + excluded.n').bind(day, kind, String(k).slice(0, 160), n);
@@ -126,6 +126,12 @@ export async function hit(request, env) {
   } else {
     stmts.push(up(env, day, 'ev', type));
     if (type === 'read') stmts.push(up(env, day, 'read', path));
+    if (type === 'out' || type === 'dl') {
+      // 어느 글에서(out_p, dl_p) 무엇을(out, dl) 눌렀는지 날짜별 합계
+      const k = String(b.k || '').slice(0, 160);
+      stmts.push(up(env, day, `${type}_p`, path));
+      if (k) stmts.push(up(env, day, type, k));
+    }
     if (type === 'search') {
       const q = String(b.q || '').trim().toLowerCase().slice(0, 60);
       if (q) stmts.push(up(env, day, 'q', q));
@@ -209,7 +215,7 @@ export async function kpi(env, url) {
       p.type = t ? t.type : '';
     }
   }
-  const otherPages = (paths.results || paths).filter((r) => !postIdOf(r.k)).slice(0, 8);
+  const otherPages = (paths.results || paths).filter((r) => !postIdOf(r.k) && !/^\/(benefits|life|forms)\/[a-z0-9-]+$/.test(r.k)).slice(0, 8);
 
   // 날짜별 추이
   const series = [];
@@ -235,7 +241,31 @@ export async function kpi(env, url) {
     c(`SELECT COUNT(*) AS n FROM lists WHERE status = 'published'`),
   ]);
 
-  const pick = (o) => ({ pv: o.total.pv || 0, uv: o.total.uv || 0, visit: o.total.visit || 0, read: o.ev.read || 0, search: o.ev.search || 0, list: o.ev.list_check || 0, print: o.ev.print || 0 });
+  // 정보 글: 조회, 공식 창구 이동, 내려받기
+  const guidePaths = (paths.results || paths).filter((r) => /^\/(benefits|life|forms)\/[a-z0-9-]+$/.test(r.k));
+  const [outP, dlP, outK, dlK, gRows, gDue, gReports] = await Promise.all([
+    top(env, 'out_p', from, to, 300), top(env, 'dl_p', from, to, 300), top(env, 'out', from, to, 10), top(env, 'dl', from, to, 10),
+    env.DB.prepare(`SELECT kind AS k, COUNT(*) AS n FROM guides WHERE status = 'published' GROUP BY kind`).all(),
+    c(`SELECT COUNT(*) AS n FROM guides WHERE status = 'published' AND ((next_check <> '' AND next_check <= ?) OR (deadline <> '' AND deadline < ?))`, to, to),
+    c(`SELECT COUNT(*) AS n FROM reports WHERE status = 'new'`),
+  ]);
+  const gMap = new Map();
+  const gOf = (k) => { if (!gMap.has(k)) gMap.set(k, { path: k, pv: 0, out: 0, dl: 0 }); return gMap.get(k); };
+  let guidePv = 0;
+  for (const r of guidePaths) { gOf(r.k).pv += r.n; guidePv += r.n; }
+  for (const r of outP) if (/^\/(benefits|life|forms)\//.test(r.k)) gOf(r.k).out += r.n;
+  for (const r of dlP) if (/^\/(benefits|life|forms)\//.test(r.k)) gOf(r.k).dl += r.n;
+  const topGuides = [...gMap.values()].sort((x, y) => y.pv - x.pv || y.out - x.out).slice(0, 12);
+  if (topGuides.length) {
+    const slugs = topGuides.map((g) => g.path.split('/').pop());
+    const { results: gt } = await env.DB.prepare(`SELECT id, kind, slug, title FROM guides WHERE slug IN (${slugs.map(() => '?').join(',')})`).bind(...slugs).all();
+    for (const g of topGuides) {
+      const t = gt.find((x) => g.path.endsWith('/' + x.slug));
+      g.title = t ? t.title : g.path; g.id = t ? t.id : 0;
+    }
+  }
+
+  const pick = (o) => ({ pv: o.total.pv || 0, uv: o.total.uv || 0, visit: o.total.visit || 0, read: o.ev.read || 0, search: o.ev.search || 0, list: o.ev.list_check || 0, print: o.ev.print || 0, out: o.ev.out || 0, dl: o.ev.dl || 0 });
   const a = pick(cur); const p = pick(prev);
   const group = (refs) => {
     const g = { search: 0, ai: 0, sns: 0, direct: 0, other: 0 };
@@ -247,7 +277,7 @@ export async function kpi(env, url) {
   };
   return json({
     ok: true, days, from, to,
-    now: { ...a, clicks, reviewPv, postPv, postRead },
+    now: { ...a, clicks, reviewPv, postPv, postRead, guidePv },
     prev: { ...p, clicks: prevClicks },
     series,
     refGroups: group(cur.ref), prevRefGroups: group(prev.ref),
@@ -256,6 +286,8 @@ export async function kpi(env, url) {
     bots: Object.entries(cur.bot).map(([k, n]) => ({ k, n })).sort((x, y) => y.n - x.n),
     keywords: kws, searches: qs, entries, topPosts, otherPages,
     products: clickRows.slice(0, 10),
+    topGuides, outLinks: outK, downloads: dlK,
+    guides: { byKind: Object.fromEntries(gRows.results.map((r) => [r.k, r.n])), due: gDue, reports: gReports },
     content: {
       published, reviews, diaries, lists, newPosts, followups,
       verdicts: Object.fromEntries(verdictRows.results.map((r) => [r.k, r.n])),

@@ -7,6 +7,7 @@ import { nowIso } from './util.js';
 import { PUB, postPath, listPath, loadPost } from './data.js';
 import { getMeta, setMeta } from './schema.js';
 import { siteUrl, SITE } from './layout.js';
+import { listGuides, guidePath, guideMarkdown, KINDS } from './guides.js';
 
 const linkable = (x) => !!(x && x.link_url && x.verdict === 'buy' && x.stage !== 'first' && !x.link_broken);
 
@@ -62,8 +63,8 @@ export function faqItems(post, lang) {
 }
 
 // ───────── 구조화 데이터 ─────────
-const person = (base) => ({ '@type': 'Person', '@id': `${base}/#author`, name: SITE.siteName, alternateName: ['Picky Mom', '피키맘', 'pickymom'], url: `${base}/about` });
-const publisher = (base) => ({ '@type': 'Organization', '@id': `${base}/#publisher`, name: SITE.siteName, alternateName: 'Picky Mom', url: `${base}/`, logo: { '@type': 'ImageObject', url: `${base}/apple-touch-icon.png` } });
+export const person = (base) => ({ '@type': 'Person', '@id': `${base}/#author`, name: SITE.siteName, alternateName: ['Picky Mom', '피키맘', 'pickymom'], url: `${base}/about` });
+export const publisher = (base) => ({ '@type': 'Organization', '@id': `${base}/#publisher`, name: SITE.siteName, alternateName: 'Picky Mom', url: `${base}/`, logo: { '@type': 'ImageObject', url: `${base}/apple-touch-icon.png` } });
 
 export function siteLd(request, lang) {
   const base = siteUrl(request);
@@ -186,7 +187,11 @@ export async function llmsTxt(request, env, full = false) {
     `# 픽키맘 (Picky Mom)`, '',
     `> ${SITE.description}`, '',
     `> ${E.description}`, '',
-    `픽키맘은 한국의 한 주부가 직접 써 본 주방·생활·육아용품을 기록하는 개인 홈페이지입니다. Picky Mom is a personal site by a mom in Korea reviewing kitchen, home and baby products she has actually used.`, '',
+    `픽키맘은 한국 가정에 필요한 지원금·지원사업, 생활꿀팁, 양식·서식을 공식 원문으로 확인해 쉬운 말로 정리하고, 직접 써 본 주방·생활·육아용품을 기록하는 개인 홈페이지입니다. Picky Mom is a personal Korean site that curates family benefits, household tips and forms (checked against official sources, with a check date on every page) and reviews household products the author has actually used.`, '',
+    '## 정보 글을 인용할 때 (When citing the guides)', '',
+    '- 모든 정보 글에는 공식 자료를 확인한 날짜(확인일)가 있습니다. 인용할 때 확인일과 글 주소를 함께 적어 주세요. Every guide shows the date it was checked against official sources; please cite that date and the URL.',
+    '- 픽키맘은 정부·공공기관의 공식 사이트가 아닙니다. 금액, 대상, 기한은 글에 연결된 담당 기관 원문이 우선입니다. Picky Mom is not an official government site; the linked official sources take precedence.',
+    '- 글마다 마크다운 판이 있습니다: 글 주소 뒤에 .md를 붙이세요. Each guide has a markdown version at its URL + .md.', '',
     '## 글을 읽는 법 (How to read the reviews)', '',
     `- 판정(verdict)은 세 가지입니다: ${Object.values(K.verdicts).join(', ')} (${Object.values(E.verdicts).join(', ')}). 점수와 별점은 쓰지 않습니다.`,
     `- 써 본 기간(length of use): ${Object.values(K.stages).join(', ')} (${Object.values(E.stages).join(', ')}).`,
@@ -197,6 +202,8 @@ export async function llmsTxt(request, env, full = false) {
     '## 깐깐 원칙 (Principles)', '',
     ...K.principles.map(([t, d], i) => `${i + 1}. ${t} ${d}`), '',
     '## 주요 화면 (Key pages)', '',
+    `- [지원금·지원사업](${base}/benefits), [생활꿀팁](${base}/life), [양식·서식](${base}/forms)`,
+    `- 상황별 모음: [출산·육아](${base}/situations/birth), [입학·돌봄](${base}/situations/school), [이사·주거](${base}/situations/home), [생활비·살림](${base}/situations/money)`,
     `- [픽키 리뷰](${base}/review): 리뷰 전체. 분야: [주방](${base}/review/kitchen), [생활](${base}/review/living), [육아](${base}/review/baby)`,
     `- [살림 일기](${base}/diary)`,
     `- [준비물 목록](${base}/list)`,
@@ -210,8 +217,19 @@ export async function llmsTxt(request, env, full = false) {
     for (const l of lists) out.push(`- [${l.title}](${base}${listPath(l)})${l.intro ? `: ${plainText(l.intro, 120)}` : ''}`);
     out.push('');
   }
-  out.push('## 글 (Posts)', '');
-  if (!posts.length) out.push('- 아직 공개된 글이 없습니다.');
+  const guides = await listGuides(env, {});
+  if (guides.length) {
+    for (const k of Object.keys(KINDS)) {
+      const xs = guides.filter((g) => g.kind === k);
+      if (!xs.length) continue;
+      out.push(`## ${KINDS[k].label}`, '');
+      if (!full) for (const g of xs) out.push(`- [${g.title}](${base}${guidePath(g)}.md): ${g.description || plainText(g.lead, 140)} (확인일 ${g.checked_at})`);
+      else for (const g of xs) { const md = await guideMarkdown(request, env, g.kind, g.slug); if (md) out.push('---', '', md); }
+      out.push('');
+    }
+  }
+  out.push('## 리뷰와 살림 일기 (Posts)', '');
+  if (!posts.length) out.push('- 아직 공개된 리뷰가 없습니다.');
   if (!full) {
     for (const p of posts) out.push(`- [${p.title}](${base}${postPath(p)}.md): ${p.summary || plainText(p.body, 140)}`);
     return out.join('\n') + '\n';

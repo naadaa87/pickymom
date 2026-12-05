@@ -1,7 +1,9 @@
 // 데이터베이스(D1) 표
 // 처음 요청이 들어올 때 저절로 만들어져요. SQL을 따로 실행하지 않아도 돼요.
 
-const SCHEMA_VERSION = '2';
+import { GUIDES_SEED, GUIDES_SEED_VER } from './guides-seed.js';
+
+const SCHEMA_VERSION = '3';
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
@@ -136,6 +138,44 @@ const STATEMENTS = [
     PRIMARY KEY (kind, ref_id, lang, field)
   )`,
   `CREATE INDEX IF NOT EXISTS tr_lang ON tr (lang, kind, field)`,
+  // 정보 글: 지원금·지원사업(benefit), 생활꿀팁(life), 양식·서식(form)
+  `CREATE TABLE IF NOT EXISTS guides (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL DEFAULT 'benefit',
+    slug TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL DEFAULT '',
+    lead TEXT NOT NULL DEFAULT '',
+    scope TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    photo TEXT NOT NULL DEFAULT '',
+    situations TEXT NOT NULL DEFAULT '',
+    keywords TEXT NOT NULL DEFAULT '',
+    deadline TEXT NOT NULL DEFAULT '',
+    checked_at TEXT NOT NULL DEFAULT '',
+    next_check TEXT NOT NULL DEFAULT '',
+    cta TEXT NOT NULL DEFAULT '',
+    links TEXT NOT NULL DEFAULT '[]',
+    related TEXT NOT NULL DEFAULT '',
+    files TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'published',
+    sort INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT ''
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS guides_code ON guides (code)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS guides_slug ON guides (kind, slug)`,
+  // 독자가 보낸 '틀린 곳 알려 주기'
+  `CREATE TABLE IF NOT EXISTS reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    path TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL DEFAULT '',
+    message TEXT NOT NULL DEFAULT '',
+    contact TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new',
+    created_at TEXT NOT NULL DEFAULT ''
+  )`,
   // 로그인 실패 같은 기록 (이틀 뒤 지워요)
   `CREATE TABLE IF NOT EXISTS actions (k TEXT, act TEXT, created_at TEXT)`,
   `CREATE INDEX IF NOT EXISTS actions_k ON actions (k, act, created_at)`,
@@ -163,8 +203,25 @@ export async function ensureSchema(env) {
   }
   await env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('schema', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`).bind(SCHEMA_VERSION).run();
   await env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('ver', '1') ON CONFLICT (k) DO NOTHING`).run();
+  await seedGuides(env);
   ready = true;
   return true;
+}
+
+// 정보 글 첫 묶음을 한 번만 넣어요. 관리 화면에서 지우거나 고친 글은 다시 덮어쓰지 않아요.
+async function seedGuides(env) {
+  const done = await getMeta(env, 'guides_seed');
+  if (done === GUIDES_SEED_VER) return;
+  const now = new Date().toISOString();
+  const stmts = GUIDES_SEED.map((g) => env.DB.prepare(`INSERT OR IGNORE INTO guides
+    (code, kind, slug, title, lead, scope, body, description, photo, situations, keywords, deadline, checked_at, next_check, cta, links, related, files, status, sort, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?)`).bind(
+    g.code, g.kind, g.slug, g.title, g.lead, g.scope || '', g.body, g.description || '', g.photo || '', g.situations || '', g.keywords || '',
+    g.deadline || '', g.checked_at || '', g.next_check || '', g.cta ? JSON.stringify(g.cta) : '', JSON.stringify(g.links || []),
+    (g.related || []).join(' '), JSON.stringify(g.files || []), g.sort || 0, `${g.checked_at || now.slice(0, 10)}T00:00:00.000Z`, now));
+  for (let i = 0; i < stmts.length; i += 20) await env.DB.batch(stmts.slice(i, i + 20));
+  await setMeta(env, 'guides_seed', GUIDES_SEED_VER);
+  await bumpVersion(env);
 }
 
 // 글을 고칠 때마다 올려요. 공개 화면 캐시가 이 숫자로 새로 만들어져요.

@@ -1,5 +1,6 @@
 // 본문 쓰기 규칙 (간단한 마크다운)
-//   ## 소제목, ### 작은 제목
+//   ## 소제목, ### 작은 제목, #### 더 작은 제목
+//   | 표 | 칸 | (둘째 줄에 |---|---|)
 //   - 목록, 1. 번호 목록
 //   > 인용
 //   **굵게**, [글자](주소), ![사진 설명](/img/사진번호)
@@ -28,7 +29,7 @@ function inline(text) {
     const href = safeHref(url);
     if (!href) return m;
     const ext = href.startsWith('http');
-    return keep(`<a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener nofollow"' : ''}>${esc(label)}</a>`);
+    return keep(`<a href="${esc(href)}"${ext ? ' class="ext" target="_blank" rel="noopener"' : ''}>${esc(label)}${ext ? '<span class="ex" aria-hidden="true">&#8288;↗</span>' : ''}</a>`);
   });
   s = esc(s);
   s = s.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
@@ -36,12 +37,26 @@ function inline(text) {
   return s;
 }
 
+const splitRow = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+const isSep = (line) => /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line.trim());
+
+function renderTable(rows) {
+  const head = splitRow(rows[0]);
+  const body = rows.slice(2).map(splitRow);
+  const blank = (c) => !c || /^_+$/.test(c.replace(/[\s/일]/g, '')) ;
+  return `<div class="tbl tbl-c${Math.min(head.length, 4)}"><table><thead><tr>${head.map((c) => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${head.map((h, i) => {
+    const c = r[i] || '';
+    return i === 0 ? `<th scope="row">${inline(c)}</th>` : `<td${blank(c) ? ' class="fill"' : ''} data-h="${esc(h.replace(/\*\*/g, ''))}">${inline(c)}</td>`;
+  }).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
 export function renderMarkdown(src) {
   const lines = String(src || '').replace(/\r\n?/g, '\n').split('\n');
   const out = [];
   let para = [];
-  let list = null; // { tag, items }
+  let list = null; // { tag, items, start }
   let quote = [];
+  let gap = false; // 목록 안의 빈 줄
 
   const flushPara = () => {
     if (para.length) {
@@ -51,41 +66,55 @@ export function renderMarkdown(src) {
     }
   };
   const flushList = () => {
-    if (list) { out.push(`<${list.tag}>${list.items.map((t) => `<li>${inline(t)}</li>`).join('')}</${list.tag}>`); list = null; }
+    if (list) {
+      const start = list.tag === 'ol' && list.start > 1 ? ` start="${list.start}"` : '';
+      out.push(`<${list.tag}${start}>${list.items.map((t) => `<li>${inline(t)}</li>`).join('')}</${list.tag}>`);
+      list = null;
+    }
   };
   const flushQuote = () => {
     if (quote.length) { out.push(`<blockquote><p>${quote.map(inline).join('<br>')}</p></blockquote>`); quote = []; }
   };
   const flushAll = () => { flushPara(); flushList(); flushQuote(); };
 
-  for (const raw of lines) {
-    const line = raw.replace(/\s+$/, '');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].replace(/\s+$/, '');
     let m;
-    if (!line.trim()) { flushAll(); continue; }
-    if ((m = line.match(/^(#{2,3})\s+(.+)$/))) {
-      flushAll();
-      const tag = m[1].length === 2 ? 'h2' : 'h3';
+    if (!line.trim()) { flushPara(); flushQuote(); if (list) gap = true; continue; }
+    // 표: | 로 시작하는 줄 + 둘째 줄이 구분선
+    if (line.trim().startsWith('|') && lines[i + 1] && isSep(lines[i + 1])) {
+      flushAll(); gap = false;
+      const rows = [line, lines[i + 1]];
+      i += 2;
+      while (i < lines.length && lines[i].trim().startsWith('|')) { rows.push(lines[i]); i++; }
+      i--;
+      out.push(renderTable(rows));
+      continue;
+    }
+    if ((m = line.match(/^(#{2,4})\s+(.+)$/))) {
+      flushAll(); gap = false;
+      const tag = `h${m[1].length}`;
       out.push(`<${tag}>${inline(m[2])}</${tag}>`);
       continue;
     }
     if ((m = line.match(/^\s*[-*]\s+(.+)$/))) {
       flushPara(); flushQuote();
       if (!list || list.tag !== 'ul') { flushList(); list = { tag: 'ul', items: [] }; }
-      list.items.push(m[1]);
+      list.items.push(m[1]); gap = false;
       continue;
     }
-    if ((m = line.match(/^\s*\d+[.)]\s+(.+)$/))) {
+    if ((m = line.match(/^\s*(\d+)[.)]\s+(.+)$/))) {
       flushPara(); flushQuote();
-      if (!list || list.tag !== 'ol') { flushList(); list = { tag: 'ol', items: [] }; }
-      list.items.push(m[1]);
+      if (!list || list.tag !== 'ol') { flushList(); list = { tag: 'ol', items: [], start: Number(m[1]) || 1 }; }
+      list.items.push(m[2]); gap = false;
       continue;
     }
     if ((m = line.match(/^>\s?(.*)$/))) {
-      flushPara(); flushList();
+      flushPara(); flushList(); gap = false;
       quote.push(m[1]);
       continue;
     }
-    flushList(); flushQuote();
+    flushList(); flushQuote(); gap = false;
     para.push(line);
   }
   flushAll();
@@ -98,6 +127,8 @@ export function plainText(src, n = 160) {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\|?\s*:?-{2,}.*$/gm, ' ')
+    .replace(/\|/g, ' ')
     .replace(/^\s*([-*>]|\d+[.)])\s+/gm, '')
     .replace(/\*\*/g, '')
     .replace(/\s+/g, ' ')

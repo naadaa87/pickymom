@@ -10,3 +10,10 @@
 /admin/*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
+
+/photos/*
+  Cache-Control: public, max-age=2592000
+
+/files/*
+  Cache-Control: public, max-age=86400
+  X-Robots-Tag: noindex

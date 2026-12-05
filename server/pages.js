@@ -7,6 +7,7 @@ import { translatedLangs } from './translate.js';
 import { tr, lp, fmtDateL, fmtDayL, fmtMonthL, LANG_META } from './i18n.js';
 import { summaryLines, faqItems, siteLd, postLd, crumbLd, faqLd, itemListLd } from './seo.js';
 import { MARKS } from './labels.js';
+import { homeKo, searchGuides, guideCard } from './guides.js';
 
 const PER_PAGE = 12;
 
@@ -114,6 +115,13 @@ export async function homePage(request, env, lang) {
       <div class="sec-hd"><h2>${esc(T.keywords)}</h2></div>
       <div class="chips">${tagChips(tags.slice(0, 24).map((t) => t.tag), lang)}</div>
     </section>` : '';
+  if (lang === 'ko') {
+    const extra = [latest.posts.length ? `<section class="sec">
+      <div class="sec-hd"><h2>픽키 리뷰와 살림 일기</h2><a href="/review">${esc(T.allReviews)}</a></div>
+      <ul class="rows">${latest.posts.map((p) => postRow(T, p, lang)).join('')}</ul>
+    </section>` : '', rebuyHtml, listHtml].join('');
+    return homeKo(request, env, extra);
+  }
   const body = `
   <section class="hero">
     <div class="wrap">
@@ -455,11 +463,13 @@ export async function tagPage(request, env, lang, tag) {
 export async function searchPage(request, env, lang) {
   const T = tr(lang);
   const q = (new URL(request.url).searchParams.get('q') || '').trim().slice(0, 60);
-  const [posts, tags] = await Promise.all([q ? searchPosts(env, q, lang) : [], allTags(env, lang)]);
+  const [posts, tags, guides] = await Promise.all([q ? searchPosts(env, q, lang) : [], allTags(env, lang), q && lang === 'ko' ? searchGuides(env, q) : []]);
+  const total = posts.length + guides.length;
   const body = `<div class="wrap" data-search="${esc(q)}">
-    <header class="pg-hd"><h1>${esc(T.searchTitle)}</h1><p>${esc(q ? (posts.length ? T.searchResult(q, posts.length) : T.searchEmpty(q)) : T.searchHint)}</p></header>
+    <header class="pg-hd"><h1>${esc(T.searchTitle)}</h1><p>${esc(q ? (total ? T.searchResult(q, total) : T.searchEmpty(q)) : (lang === 'ko' ? '지원금, 생활꿀팁, 서식, 리뷰를 한 번에 찾아요.' : T.searchHint))}</p></header>
     ${searchForm(T, lang, q)}
-    ${posts.length ? `<div class="grid">${posts.map((p) => postCard(T, p, lang)).join('')}</div>` : ''}
+    ${guides.length ? `<section class="sec"><div class="sec-hd"><h2>정보 글 ${guides.length}편</h2></div><div class="ggrid">${guides.map((g) => guideCard(g)).join('')}</div></section>` : ''}
+    ${posts.length ? `${guides.length ? `<section class="sec"><div class="sec-hd"><h2>리뷰와 일기 ${posts.length}편</h2></div>` : ''}<div class="grid">${posts.map((p) => postCard(T, p, lang)).join('')}</div>${guides.length ? '</section>' : ''}` : ''}
     ${tags.length ? `<section class="sec"><div class="sec-hd"><h2>${esc(T.keywords)}</h2></div><div class="chips">${tagChips(tags.slice(0, 30).map((t) => t.tag), lang)}</div></section>` : ''}
   </div>`;
   return page(request, { lang, title: T.searchTitle, path: '/search', body, noindex: true });
@@ -492,6 +502,17 @@ export function aboutPage(request, lang) {
       </ul>
       <h2>${esc(A.h_checks)}</h2>
       <p>${esc(A.checks)}</p>
+      ${lang === 'ko' ? `<h2>지원금·생활꿀팁·서식 글은 이렇게 써요</h2>
+      <ol class="rules rules-lg">
+        <li><b>공식 원문으로 확인해요.</b> 기관 공고, 법령, 서비스 안내를 보고 써요. 블로그나 카페 글은 출처로 쓰지 않아요.</li>
+        <li><b>확인한 날짜를 적어요.</b> 모든 글에 확인일을 붙이고, 정해 둔 날이 되면 다시 확인해요.</li>
+        <li><b>단정하지 않아요.</b> '누구나', '무조건' 같은 말 대신 어떤 조건을 확인해야 하는지 적어요.</li>
+        <li><b>바뀌면 고쳐요.</b> 틀린 곳을 알려 주시면 확인해서 바로 고쳐요.</li>
+        <li><b>신청은 공식 창구에서 해요.</b> 픽키맘은 신청을 대신하지 않고, 개인정보나 인증번호를 묻지 않아요.</li>
+      </ol>
+      <p>픽키맘은 정부·지자체·공공기관의 공식 사이트가 아니에요. 받을 수 있는지와 금액, 기한은 담당 기관에서 최종 확인해 주세요.</p>
+      <h2>사진에 대해</h2>
+      <p>정보 글과 첫 화면의 사진은 글의 분위기와 상황을 보여 주려고 AI로 연출한 이미지예요. 실제 인물이나 실제 서류가 아니에요. 리뷰의 제품 사진은 직접 찍은 사진만 써요.</p>` : ''}
       <h2>${esc(A.h_disc)}</h2>
       <p>${esc(A.disc)} <a href="${lp(lang, '/disclosure')}">${esc(A.discLink)}</a></p>
       <h2>${esc(A.h_not)}</h2>
