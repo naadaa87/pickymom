@@ -1001,9 +1001,15 @@
         '<h3 class="h3">사이트 안에서 찾은 낱말</h3>' + bars(d.searches) + '</section>' +
         '</div>' +
         '<section class="card"><div class="card-hd"><b>많이 본 정보 글</b><span class="muted small">공개 ' + num(gb.benefit) + '·' + num(gb.life) + '·' + num(gb.form) + '편 (지원금·꿀팁·서식)</span></div>' +
-        (d.topGuides && d.topGuides.length ? '<table class="tbl"><thead><tr><th>글</th><th>조회</th><th>공식 창구</th><th>내려받기</th></tr></thead><tbody>' + d.topGuides.map(function (x) {
-          return '<tr><td>' + (x.id ? '<a href="#/guide/' + x.id + '">' + esc(x.title) + '</a>' : esc(x.title)) + '</td><td>' + num(x.pv) + '</td><td>' + num(x.out) + '</td><td>' + num(x.dl) + '</td></tr>';
+        (d.topGuides && d.topGuides.length ? '<table class="tbl"><thead><tr><th>글</th><th>조회</th><th>공식 창구</th><th>내려받기</th><th>함께 볼 글</th></tr></thead><tbody>' + d.topGuides.map(function (x) {
+          return '<tr><td>' + (x.id ? '<a href="#/guide/' + x.id + '">' + esc(x.title) + '</a>' : esc(x.title)) + '</td><td>' + num(x.pv) + '</td><td>' + num(x.out) + '</td><td>' + num(x.dl) + '</td><td>' + num(x.rel || 0) + '</td></tr>';
         }).join('') + '</tbody></table>' : '<p class="muted small">아직 숫자가 없어요.</p>') +
+        (function () {
+          var R = (d.guides && d.guides.rates) || {};
+          var row = function (name, r, key, what) { r = r || { pv: 0 }; return '<tr><td>' + name + '</td><td>' + what + '</td><td>' + num(r.pv) + '</td><td>' + num(r[key] || 0) + '</td><td><b>' + pct(r[key] || 0, r.pv) + '</b></td></tr>'; };
+          return '<h3 class="h3">글 종류별로 보는 숫자</h3><table class="tbl"><thead><tr><th>종류</th><th>보는 것</th><th>조회</th><th>횟수</th><th>비율</th></tr></thead><tbody>' +
+            row('지원금', R.benefits, 'out', '공식 창구 이동') + row('생활꿀팁', R.life, 'rel', '함께 볼 글 이동') + row('서식', R.forms, 'dl', '내려받기') + '</tbody></table>';
+        })() +
         '<div class="kcols"><div><h3 class="h3">많이 누른 공식 링크</h3>' + bars(d.outLinks || [], function (k) { return k.replace(/^https?:\/\//, '').slice(0, 48); }) + '</div>' +
         '<div><h3 class="h3">많이 받은 파일</h3>' + bars(d.downloads || [], function (k) { return k.replace(/^\/files\//, ''); }) + '</div></div>' +
         ((d.guides && (d.guides.due || d.guides.reports)) ? '<p class="hint"><a href="#/guides">다시 확인할 글 ' + num(d.guides.due) + '편 · 새 제보 ' + num(d.guides.reports) + '건 →</a></p>' : '') +
@@ -1195,7 +1201,8 @@
       g.sits = g.sits || String(g.situations || '').split(/\s+/).filter(Boolean);
       GE = { g: g, all: r[0].all || [], dirty: false, pick: false,
         linksText: linesOf(g.links, function (l) { return l.label + ' | ' + l.url; }),
-        filesText: linesOf(g.files, function (f) { return [f.label, f.href, f.name, f.type].join(' | '); }) };
+        filesText: linesOf(g.files, function (f) { return [f.label, f.href, f.name, f.type, f.desc || ''].join(' | ').replace(/ \| $/, ''); }),
+        log: r[0].log || [] };
       renderGuideEdit();
     }).catch(function (e) { toast(e.message, 'err'); location.hash = '#/guides'; });
   }
@@ -1219,7 +1226,7 @@
       '<label class="fl">문장<input data-gc="text" value="' + esc(cta.text) + '" maxlength="300" placeholder="예: 출생신고가 끝났다면 행복출산을 열고 신청할 항목을 표시해 보세요."></label>' +
       '<div class="two"><label class="fl">단추 이름<input data-gc="label" value="' + esc(cta.label) + '" maxlength="40" placeholder="예: 행복출산 신청 열기"></label><label class="fl">공식 주소<input data-gc="url" value="' + esc(cta.url) + '" maxlength="500" placeholder="https://"></label></div>' +
       '<label class="fl">공식 안내 링크<textarea data-gx="links" rows="3" placeholder="한 줄에 하나: 이름 | https://주소">' + esc(GE.linksText) + '</textarea><span class="hint">기관 누리집 주소만 넣어 주세요. 단축 주소는 쓰지 않아요.</span></label>' +
-      '<label class="fl">내려받기 파일 (서식)<textarea data-gx="files" rows="2" placeholder="단추 이름 | /files/파일이름.xlsx | 받을 때 이름.xlsx | 엑셀">' + esc(GE.filesText) + '</textarea><span class="hint">새 파일은 GitHub 저장소의 public/files 폴더에 올린 뒤 주소를 적어요. 형식: PDF, 엑셀, 워드, 한글</span></label>' +
+      '<label class="fl">내려받기 파일 (서식)<textarea data-gx="files" rows="2" placeholder="단추 이름 | /files/파일이름.xlsx | 받을 때 이름.xlsx | 엑셀 | 쓰임 한 줄">' + esc(GE.filesText) + '</textarea><span class="hint">한 줄에 파일 하나. 새 파일은 GitHub 저장소의 public/files 폴더에 올린 뒤 주소를 적어요. 형식: PDF, 엑셀, 워드, 한글. 마지막 칸에 \'출생일을 넣으면 60일째가 계산돼요\'처럼 쓰임을 적어 두면 단추 아래에 보여요.</span></label>' +
       '<label class="fl">함께 볼 글 (번호를 띄어 쓰기로)<input data-gf="related" value="' + esc((g.related || []).join(' ')) + '" placeholder="예: S03 F08 S05"></label>' +
       '<details class="more"><summary>글 번호 보기</summary><ul class="codes">' + GE.all.map(function (x) { return '<li><b>' + esc(x.code) + '</b> ' + esc(x.title) + '</li>'; }).join('') + '</ul></details>' +
       '<label class="fl">검색 설명<input data-gf="description" value="' + esc(g.description) + '" maxlength="200" placeholder="비워 두면 첫 문단을 써요"></label>' +
@@ -1227,6 +1234,10 @@
       '<div class="two"><label class="fl">공식 자료 확인일<input type="date" data-gf="checked_at" value="' + esc(g.checked_at) + '"></label><label class="fl">다음 확인일<input type="date" data-gf="next_check" value="' + esc(g.next_check) + '"><span class="hint">비워 두면 지원금 한 달, 서식 석 달, 꿀팁 여섯 달 뒤</span></label></div>' +
       '<label class="fl">신청 마감일 (있으면)<input type="date" data-gf="deadline" value="' + esc(g.deadline) + '"><span class="hint">첫 화면 \'지금 챙길 것\'에 남은 날과 함께 보여요.</span></label>' +
       '<div class="fl">공개' + seg('data-gf="status"', [['published', '공개'], ['hidden', '숨김']], g.status) + '</div>' +
+      (g.id ? '<h2 class="h2">바꾼 기록</h2>' + (GE.log.length ? '<ul class="glog">' + GE.log.map(function (l) {
+        var diff = l.before ? Math.round((l.after - l.before) / l.before * 100) : null;
+        return '<li><b>' + esc(fmtDay(l.day)) + '</b> ' + esc(l.what) + ' 바꿈<span class="muted small">조회 ' + l.before + ' → ' + l.after + (l.full ? '' : ' (집계 중)') + (l.full && diff !== null ? ' · ' + (diff >= 0 ? '+' : '') + diff + '%' : '') + '</span></li>';
+      }).join('') + '</ul><p class="hint">바꾸기 전 7일과 바꾼 날부터 7일의 조회예요. 조회가 늘었는데 공식 창구 이동이나 내려받기가 그대로면 단추 이름과 위치부터 다시 봐요.</p>' : '<p class="hint">제목, 검색 설명, 신청 단추·파일 단추 이름을 바꾸면 날짜가 남고, 전후 7일 조회를 비교해 보여 줘요.</p>') : '') +
       (g.id ? '<div class="danger-zone"><button type="button" class="linkbtn danger" data-act="gdel">이 글 지우기</button></div>' : '') +
       '<div class="bar"><a class="btn btn-line" href="' + (g.id && g.status === 'published' ? GPATH[g.kind] + esc(g.slug) : '#') + '" target="_blank" rel="noopener"' + (g.id && g.status === 'published' ? '' : ' aria-disabled="true"') + '>공개 화면</a>' +
       (g.id ? '<button type="button" class="btn btn-line" data-act="gcheck">오늘 확인함</button>' : '<span></span>') +
@@ -1272,7 +1283,7 @@
         var body = {
           id: g.id, kind: g.kind, slug: g.slug, title: g.title, lead: g.lead, scope: g.scope, body: g.body, description: g.description,
           photo: g.photo, situations: g.sits.join(' '), keywords: g.keywords, deadline: g.deadline, checked_at: g.checked_at, next_check: g.next_check,
-          cta: g.cta, links: parseLines(GE.linksText, ['label', 'url']), files: parseLines(GE.filesText, ['label', 'href', 'name', 'type']),
+          cta: g.cta, links: parseLines(GE.linksText, ['label', 'url']), files: parseLines(GE.filesText, ['label', 'href', 'name', 'type', 'desc']),
           related: Array.isArray(g.related) ? g.related.join(' ') : g.related, status: g.status,
         };
         var bar = document.querySelector('.bar'); bar.classList.add('busy');

@@ -25,7 +25,20 @@ export async function getGuide(env, id) {
   const g = decorate(await env.DB.prepare('SELECT * FROM guides WHERE id = ?').bind(id).first());
   if (!g) return fail('글을 찾지 못했어요.', 404);
   const { results: all } = await env.DB.prepare('SELECT code, kind, title FROM guides ORDER BY sort DESC, id DESC').all();
-  return json({ ok: true, guide: g, all, path: guidePath(g) });
+  // 바꾼 기록: 바꾼 날 앞 7일과 그날부터 7일의 조회를 나란히
+  const path = guidePath(g);
+  const { results: logs } = await env.DB.prepare('SELECT day, what FROM guide_log WHERE guide_id = ? ORDER BY id DESC LIMIT 20').bind(id).all();
+  const pvBetween = async (from, to) => {
+    const r = await env.DB.prepare(`SELECT COALESCE(SUM(n), 0) AS n FROM stat WHERE kind = 'pv' AND k = ? AND day >= ? AND day <= ?`).bind(path, from, to).first();
+    return r ? r.n : 0;
+  };
+  const today = kstDay();
+  const log = [];
+  for (const l of logs) {
+    const after = addDays(l.day, 6);
+    log.push({ ...l, before: await pvBetween(addDays(l.day, -7), addDays(l.day, -1)), after: await pvBetween(l.day, after), full: after < today });
+  }
+  return json({ ok: true, guide: g, all, path, log });
 }
 
 export function photoList() {
@@ -39,6 +52,7 @@ function normalize(b) {
   const files = (Array.isArray(b.files) ? b.files : []).map((f) => ({
     label: clip(f && f.label, 60).trim(), href: fileHref(f && f.href), name: clip(f && f.name, 120).trim(),
     type: ['PDF', '엑셀', '워드', '한글', '이미지'].includes(f && f.type) ? f.type : '파일',
+    desc: clip(f && f.desc, 160).trim(),
   })).filter((f) => f.label && f.href).slice(0, 6);
   let cta = null;
   if (b.cta && (b.cta.text || b.cta.url)) {
@@ -84,9 +98,18 @@ export async function saveGuide(request, env, context) {
   const vals = [g.kind, g.slug, g.title, g.lead, g.scope, g.body, g.description, g.photo, g.situations, g.keywords, g.deadline, g.checked_at, g.next_check,
     g.cta ? JSON.stringify(g.cta) : '', JSON.stringify(g.links), g.related, JSON.stringify(g.files), g.status];
   let newId = id;
+  let changed = [];
   if (id) {
+    const old = decorate(await env.DB.prepare('SELECT title, description, cta, files FROM guides WHERE id = ?').bind(id).first());
+    if (old) {
+      if (old.title !== g.title) changed.push('제목');
+      if ((old.description || '') !== g.description) changed.push('검색 설명');
+      if (((old.cta && old.cta.label) || '') !== ((g.cta && g.cta.label) || '')) changed.push('신청 단추 이름');
+      if ((old.files || []).map((f) => f.label).join('|') !== g.files.map((f) => f.label).join('|')) changed.push('파일 단추 이름');
+    }
     const res = await env.DB.prepare(`UPDATE guides SET kind = ?, slug = ?, title = ?, lead = ?, scope = ?, body = ?, description = ?, photo = ?, situations = ?, keywords = ?, deadline = ?, checked_at = ?, next_check = ?, cta = ?, links = ?, related = ?, files = ?, status = ?, updated_at = ? WHERE id = ?`).bind(...vals, now, id).run();
     if (!res.meta || !res.meta.changes) return fail('글을 찾지 못했어요.', 404);
+    if (changed.length) await env.DB.prepare('INSERT INTO guide_log (guide_id, day, what, created_at) VALUES (?, ?, ?, ?)').bind(id, kstDay(), changed.join(', '), now).run();
   } else {
     const prefix = { benefit: 'S', life: 'H', form: 'F' }[g.kind];
     const top = await env.DB.prepare(`SELECT MAX(sort) AS s FROM guides`).first();
@@ -117,6 +140,7 @@ export async function markChecked(env, id) {
 
 export async function deleteGuide(env, id) {
   await env.DB.prepare('DELETE FROM guides WHERE id = ?').bind(id).run();
+  await env.DB.prepare('DELETE FROM guide_log WHERE guide_id = ?').bind(id).run();
   await bumpVersion(env);
   return json({ ok: true });
 }

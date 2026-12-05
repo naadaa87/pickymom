@@ -101,11 +101,11 @@ export function deadlineState(g, today = kstDay()) {
 
 const kindBadge = (kind) => `<span class="kb kb-${kind}">${esc(KINDS[kind].label)}</span>`;
 
-export function guideCard(g, { compact = false } = {}) {
+export function guideCard(g, { compact = false, ev = '' } = {}) {
   const dl = deadlineState(g);
   const files = g.files && g.files.length ? `<span class="gc-file">${esc([...new Set(g.files.map((f) => f.type))].join('·'))} 내려받기</span>` : '';
   return `<article class="gc${compact ? ' gc-c' : ''}">
-    <a href="${esc(guidePath(g))}">
+    <a href="${esc(guidePath(g))}"${ev ? ` data-ev="${ev}" data-k="${esc(guidePath(g))}"` : ''}>
       <div class="gc-ph">${photoImg(g.photo, '', { sizes: '(max-width: 700px) 50vw, 33vw' })}${dl ? `<span class="dl ${dl.cls}">${esc(dl.text)}</span>` : ''}</div>
       <div class="gc-tx">
         <div class="gc-k">${kindBadge(g.kind)}${files}</div>
@@ -309,11 +309,19 @@ export async function guidePage(request, env, kind, slug) {
   const dl = deadlineState(g);
   const stale = g.kind === 'benefit' ? ago(g.checked_at) > 60 : ago(g.checked_at) > 180;
   const faq = faqOf(g.body);
+  // 지원금 글은 신청 기한·대상과 함께 공식 창구를 글머리에 먼저 보여 줘요.
+  const go = g.kind === 'benefit'
+    ? (g.cta && g.cta.url ? { url: g.cta.url, label: g.cta.label || '공식 안내 열기' } : (g.links[0] ? { url: g.links[0].url, label: g.links[0].label } : null))
+    : null;
   const scope = g.scope ? g.scope.replace(/\s*\/\s*\d{4}년 \d{1,2}월 \d{1,2}일 확인$/, '') : '';
 
   const filesBox = g.files.length ? `<section class="files" aria-label="내려받기">
     <h2 class="files-h">바로 쓰는 서식</h2>
-    <div class="files-btns">${g.files.map((f) => `<a class="btn file-btn" href="${esc(f.href)}" download="${esc(f.name || '')}" data-ev="dl" data-k="${esc(f.href)}"><span class="fty">${esc(f.type)}</span>${esc(f.label)}</a>`).join('')}</div>
+    <ul class="frows">${g.files.map((f) => `<li><a class="frow" href="${esc(f.href)}" download="${esc(f.name || '')}" data-ev="dl" data-k="${esc(f.href)}">
+      <span class="fic fic-${f.type === 'PDF' ? 'pdf' : 'xls'}" aria-hidden="true">${f.type === 'PDF' ? 'PDF' : f.type === '엑셀' ? 'XLS' : esc(f.type)}</span>
+      <span class="ftx"><b>${esc(f.label)}</b>${f.desc ? `<span>${esc(f.desc)}</span>` : ''}</span>
+      <span class="fgo"><span class="fgo-t">받기</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a></li>`).join('')}</ul>
     <p class="files-note">로그인 없이 무료로 받을 수 있어요. 집에서 쓰는 기록용 양식이며, 기관에 내는 공식 서식을 대신하지 않아요.</p>
   </section>` : '';
   const ctaBox = g.cta && (g.cta.text || g.cta.url) ? `<aside class="todo">
@@ -338,6 +346,7 @@ export async function guidePage(request, env, kind, slug) {
         ${scope ? `<span class="g-scope">${esc(scope)}</span>` : ''}
         ${dl ? `<span class="dl ${dl.cls}">${dl.days < 0 ? '신청 기간 지남' : `${esc(fmtDot(g.deadline))}까지 · ${esc(dl.text)}`}</span>` : ''}
       </div>
+      ${go ? `<a class="g-go" href="${esc(go.url)}" target="_blank" rel="noopener" data-ev="out" data-k="${esc(go.url)}"><span class="g-go-l">공식 창구</span><b>${esc(go.label)}</b><span aria-hidden="true">↗</span></a>` : ''}
       ${stale ? '<p class="g-stale">확인한 지 시간이 지난 글이에요. 금액과 기간은 꼭 공식 안내에서 다시 확인해 주세요.</p>' : ''}
     </header>
     ${g.photo ? `<figure class="g-ph">${photoImg(g.photo, '', { eager: true, sizes: '(max-width: 760px) 100vw, 720px' })}<figcaption>AI로 연출한 이미지</figcaption></figure>` : ''}
@@ -360,7 +369,7 @@ export async function guidePage(request, env, kind, slug) {
       </form>
     </details>
   </article>
-  ${related.length ? `<section class="sec rel"><div class="sec-hd"><h2>함께 보면 좋은 글</h2></div><div class="ggrid">${related.map((r) => guideCard(r, { compact: true })).join('')}</div></section>` : ''}
+  ${related.length ? `<section class="sec rel"><div class="sec-hd"><h2>함께 보면 좋은 글</h2></div><div class="ggrid">${related.map((r) => guideCard(r, { compact: true, ev: 'rel' })).join('')}</div></section>` : ''}
   </div>`;
 
   const image = g.photo ? `/photos/og/${g.photo}.jpg` : '';
@@ -404,7 +413,7 @@ export async function guideMarkdown(request, env, kind, slug) {
     g.body, '',
     g.cta && g.cta.text ? `## ${g.cta.head || '지금 할 일'}\n\n${g.cta.text}${g.cta.url ? ` [${g.cta.label || '공식 안내'}](${g.cta.url})` : ''}\n` : '',
     g.links.length ? `## 공식 안내\n\n${g.links.map((l) => `- [${l.label}](${l.url})`).join('\n')}\n` : '',
-    g.files.length ? `## 내려받기\n\n${g.files.map((f) => `- [${f.label}](${base}${f.href})`).join('\n')}\n` : '',
+    g.files.length ? `## 내려받기\n\n${g.files.map((f) => `- [${f.label}](${base}${f.href})${f.desc ? `: ${f.desc}` : ''}`).join('\n')}\n` : '',
   ].filter((x) => x !== '');
   return out.join('\n') + '\n';
 }

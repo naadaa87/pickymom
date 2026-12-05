@@ -3,7 +3,7 @@ import config from '../site.config.json';
 import { esc } from './util.js';
 import { tr, lp, LANGS, LANG_META } from './i18n.js';
 
-export const ASSET_VER = '20261205';
+export const ASSET_VER = '20261206';
 export const SITE = config;
 
 export function siteUrl(request) {

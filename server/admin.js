@@ -401,7 +401,7 @@ async function status(env) {
 }
 async function backup(env) {
   const out = { exported_at: nowIso(), note: '사진 파일은 빠져 있어요. 사진 원본은 휴대폰 사진첩에 있어요.' };
-  for (const t of ['posts', 'products', 'checks', 'followups', 'lists', 'list_items', 'clicks', 'tr', 'stat', 'guides', 'reports']) {
+  for (const t of ['posts', 'products', 'checks', 'followups', 'lists', 'list_items', 'clicks', 'tr', 'stat', 'guides', 'reports', 'guide_log']) {
     const { results } = await env.DB.prepare(`SELECT * FROM ${t}`).all();
     out[t] = results;
   }

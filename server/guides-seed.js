@@ -1,6 +1,8 @@
 // 픽키맘 정보 글 첫 묶음 (원고 1~6차, 2026년 12월 5일 공식 자료 확인)
 // 처음 실행할 때 D1의 guides 표에 한 번만 넣어요. 그 뒤로는 관리 화면에서 고쳐요.
-export const GUIDES_SEED_VER = '1';
+export const GUIDES_SEED_VER = '2';
+// 2판: 서식 파일 단추 이름과 쓰임 설명, 함께 볼 글 연결을 원고 2차 기획에 맞춤
+export const GUIDES_PATCH_FIELDS = ['related', 'files'];
 export const GUIDES_SEED = [
  {
   "code": "S01",
@@ -53,9 +55,9 @@ export const GUIDES_SEED = [
   },
   "links": [],
   "related": [
-   "F01",
    "S28",
-   "H03"
+   "H03",
+   "F01"
   ],
   "files": [],
   "sort": 1
@@ -77,16 +79,17 @@ export const GUIDES_SEED = [
   "cta": null,
   "links": [],
   "related": [
-   "H01",
    "H11",
-   "F05"
+   "F05",
+   "H01"
   ],
   "files": [
    {
-    "label": "월급날 가계부 엑셀 받기",
+    "label": "픽키맘 월급날 가계부 엑셀",
     "href": "/files/pickymom-payday-budget.xlsx",
     "name": "픽키맘_월급날_가계부.xlsx",
-    "type": "엑셀"
+    "type": "엑셀",
+    "desc": "월급날부터 다음 월급 전날까지를 한 회차로 묶어 수입과 지출 합계를 계산해요. 작성 예시 탭이 함께 있어요."
    }
   ],
   "sort": 2
@@ -113,9 +116,9 @@ export const GUIDES_SEED = [
   },
   "links": [],
   "related": [
-   "F18",
    "F08",
-   "S01"
+   "S05",
+   "F18"
   ],
   "files": [],
   "sort": 3
@@ -254,16 +257,18 @@ export const GUIDES_SEED = [
   ],
   "files": [
    {
-    "label": "인쇄용 PDF 받기",
+    "label": "출산 후 체크리스트 인쇄용 PDF",
     "href": "/files/pickymom-after-birth-checklist.pdf",
     "name": "픽키맘_출산후_신청_체크리스트.pdf",
-    "type": "PDF"
+    "type": "PDF",
+    "desc": "A4 한 장이에요. 인쇄해서 챙길 날과 진행 상태를 손으로 적어요."
    },
    {
-    "label": "엑셀 받기",
+    "label": "출산 후 체크리스트 엑셀",
     "href": "/files/pickymom-after-birth-checklist.xlsx",
     "name": "픽키맘_출산후_신청_체크리스트.xlsx",
-    "type": "엑셀"
+    "type": "엑셀",
+    "desc": "출생일을 넣으면 달력상 60일째가 계산되고, 항목마다 진행 상태를 골라 적어요. 작성 예시 탭이 함께 있어요."
    }
   ],
   "sort": 8
@@ -349,10 +354,11 @@ export const GUIDES_SEED = [
   ],
   "files": [
    {
-    "label": "구독료 정리 엑셀 받기",
+    "label": "픽키맘 구독료 정리 엑셀",
     "href": "/files/pickymom-subscription-tracker.xlsx",
     "name": "픽키맘_구독료_정리표.xlsx",
-    "type": "엑셀"
+    "type": "엑셀",
+    "desc": "기준일을 넣으면 월 환산 합계, 다음 결제 예정액, 최근 결제액이 따로 계산돼요. 작성 예시 탭이 함께 있어요."
    }
   ],
   "sort": 11
@@ -451,10 +457,11 @@ export const GUIDES_SEED = [
   ],
   "files": [
    {
-    "label": "가족 증빙 체크표 엑셀 받기",
+    "label": "맞벌이 연말정산 가족 증빙 체크표",
     "href": "/files/pickymom-year-end-tax-family-checklist.xlsx",
     "name": "픽키맘_맞벌이_연말정산_가족증빙_체크표.xlsx",
-    "type": "엑셀"
+    "type": "엑셀",
+    "desc": "증빙마다 실제 지출자와 제출 예정자, 자료 위치, 회사 마감일을 나눠 적어요. 작성 예시 탭이 함께 있어요."
    }
   ],
   "sort": 14

@@ -5,7 +5,7 @@ import { json, readBody, sha256Hex, kstDay, isBot, nowIso } from './util.js';
 import { splitLang } from './i18n.js';
 import { PUB } from './data.js';
 
-const EVENTS = new Set(['read', 'list_check', 'print', 'lang', 'search', 'buy', 'out', 'dl']);
+const EVENTS = new Set(['read', 'list_check', 'print', 'lang', 'search', 'buy', 'out', 'dl', 'rel']);
 const MAX_PER_VISITOR = 400;
 
 const up = (env, day, kind, k, n = 1) => env.DB.prepare('INSERT INTO stat (day, kind, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (day, kind, k) DO UPDATE SET n = n + excluded.n').bind(day, kind, String(k).slice(0, 160), n);
@@ -126,8 +126,8 @@ export async function hit(request, env) {
   } else {
     stmts.push(up(env, day, 'ev', type));
     if (type === 'read') stmts.push(up(env, day, 'read', path));
-    if (type === 'out' || type === 'dl') {
-      // 어느 글에서(out_p, dl_p) 무엇을(out, dl) 눌렀는지 날짜별 합계
+    if (type === 'out' || type === 'dl' || type === 'rel') {
+      // 어느 글에서(out_p, dl_p, rel_p) 무엇을(공식 링크, 파일, 함께 볼 글) 눌렀는지 날짜별 합계
       const k = String(b.k || '').slice(0, 160);
       stmts.push(up(env, day, `${type}_p`, path));
       if (k) stmts.push(up(env, day, type, k));
@@ -243,18 +243,22 @@ export async function kpi(env, url) {
 
   // 정보 글: 조회, 공식 창구 이동, 내려받기
   const guidePaths = (paths.results || paths).filter((r) => /^\/(benefits|life|forms)\/[a-z0-9-]+$/.test(r.k));
-  const [outP, dlP, outK, dlK, gRows, gDue, gReports] = await Promise.all([
-    top(env, 'out_p', from, to, 300), top(env, 'dl_p', from, to, 300), top(env, 'out', from, to, 10), top(env, 'dl', from, to, 10),
+  const [outP, dlP, relP, outK, dlK, gRows, gDue, gReports] = await Promise.all([
+    top(env, 'out_p', from, to, 300), top(env, 'dl_p', from, to, 300), top(env, 'rel_p', from, to, 300), top(env, 'out', from, to, 10), top(env, 'dl', from, to, 10),
     env.DB.prepare(`SELECT kind AS k, COUNT(*) AS n FROM guides WHERE status = 'published' GROUP BY kind`).all(),
     c(`SELECT COUNT(*) AS n FROM guides WHERE status = 'published' AND ((next_check <> '' AND next_check <= ?) OR (deadline <> '' AND deadline < ?))`, to, to),
     c(`SELECT COUNT(*) AS n FROM reports WHERE status = 'new'`),
   ]);
   const gMap = new Map();
-  const gOf = (k) => { if (!gMap.has(k)) gMap.set(k, { path: k, pv: 0, out: 0, dl: 0 }); return gMap.get(k); };
+  const gOf = (k) => { if (!gMap.has(k)) gMap.set(k, { path: k, pv: 0, out: 0, dl: 0, rel: 0 }); return gMap.get(k); };
   let guidePv = 0;
   for (const r of guidePaths) { gOf(r.k).pv += r.n; guidePv += r.n; }
   for (const r of outP) if (/^\/(benefits|life|forms)\//.test(r.k)) gOf(r.k).out += r.n;
   for (const r of dlP) if (/^\/(benefits|life|forms)\//.test(r.k)) gOf(r.k).dl += r.n;
+  for (const r of relP) if (/^\/(benefits|life|forms)\//.test(r.k)) gOf(r.k).rel += r.n;
+  // 글 종류마다 보는 숫자가 달라요: 지원금은 공식 창구 이동, 생활꿀팁은 함께 볼 글 이동, 서식은 내려받기
+  const byKind = { benefits: { pv: 0, out: 0, dl: 0, rel: 0 }, life: { pv: 0, out: 0, dl: 0, rel: 0 }, forms: { pv: 0, out: 0, dl: 0, rel: 0 } };
+  for (const g of gMap.values()) { const b = byKind[g.path.split('/')[1]]; if (b) { b.pv += g.pv; b.out += g.out; b.dl += g.dl; b.rel += g.rel; } }
   const topGuides = [...gMap.values()].sort((x, y) => y.pv - x.pv || y.out - x.out).slice(0, 12);
   if (topGuides.length) {
     const slugs = topGuides.map((g) => g.path.split('/').pop());
@@ -265,7 +269,7 @@ export async function kpi(env, url) {
     }
   }
 
-  const pick = (o) => ({ pv: o.total.pv || 0, uv: o.total.uv || 0, visit: o.total.visit || 0, read: o.ev.read || 0, search: o.ev.search || 0, list: o.ev.list_check || 0, print: o.ev.print || 0, out: o.ev.out || 0, dl: o.ev.dl || 0 });
+  const pick = (o) => ({ pv: o.total.pv || 0, uv: o.total.uv || 0, visit: o.total.visit || 0, read: o.ev.read || 0, search: o.ev.search || 0, list: o.ev.list_check || 0, print: o.ev.print || 0, out: o.ev.out || 0, dl: o.ev.dl || 0, rel: o.ev.rel || 0 });
   const a = pick(cur); const p = pick(prev);
   const group = (refs) => {
     const g = { search: 0, ai: 0, sns: 0, direct: 0, other: 0 };
@@ -287,7 +291,7 @@ export async function kpi(env, url) {
     keywords: kws, searches: qs, entries, topPosts, otherPages,
     products: clickRows.slice(0, 10),
     topGuides, outLinks: outK, downloads: dlK,
-    guides: { byKind: Object.fromEntries(gRows.results.map((r) => [r.k, r.n])), due: gDue, reports: gReports },
+    guides: { byKind: Object.fromEntries(gRows.results.map((r) => [r.k, r.n])), due: gDue, reports: gReports, rates: byKind },
     content: {
       published, reviews, diaries, lists, newPosts, followups,
       verdicts: Object.fromEntries(verdictRows.results.map((r) => [r.k, r.n])),
