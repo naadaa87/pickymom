@@ -141,4 +141,103 @@
       }).catch(function () { msg.textContent = '보내지 못했어요. 잠시 뒤에 다시 해 주세요.'; btn.disabled = false; });
     });
   }
+
+  // ───────── 편의 기능 (이 기기에만 저장해요) ─────────
+  var J = {
+    get: function (k, fb) { try { var v = JSON.parse(store.get(k)); return v == null ? fb : v; } catch (e) { return fb; } },
+    set: function (k, v) { store.set(k, JSON.stringify(v)); },
+  };
+  function toast(msg) {
+    var t = document.querySelector('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(toast.tm); toast.tm = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+  // 글자 크게
+  var big = document.querySelector('.hd-big');
+  if (big) {
+    var paintBig = function () { var on = document.documentElement.classList.contains('big'); big.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+    paintBig();
+    big.addEventListener('click', function () {
+      var on = document.documentElement.classList.toggle('big');
+      store.set('pm-big', on ? '1' : '0'); paintBig();
+      toast(on ? '글자를 크게 보여 드려요.' : '글자 크기를 원래대로 돌렸어요.');
+    });
+  }
+  // 저장한 글 수
+  function paintCount() {
+    var n = J.get('pm-saved', []).length, c = document.querySelector('.hd-cnt');
+    if (c) { c.textContent = n > 99 ? '99+' : String(n); c.hidden = !n; }
+  }
+  paintCount();
+  // 글 저장(♡)
+  document.querySelectorAll('[data-save]').forEach(function (b) {
+    var p = b.getAttribute('data-save');
+    var paint = function () {
+      var on = J.get('pm-saved', []).indexOf(p) >= 0;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var h = b.querySelector('.hrt'); if (h) h.textContent = on ? '♥' : '♡';
+      var t = b.querySelector('.g-save-t'); if (t) t.textContent = on ? '저장함' : '저장';
+    };
+    paint();
+    b.addEventListener('click', function () {
+      var l = J.get('pm-saved', []), i = l.indexOf(p);
+      if (i >= 0) { l.splice(i, 1); toast('저장을 뺐어요.'); } else { l.unshift(p); toast('내 목록에 저장했어요. 위쪽 ♡에서 다시 볼 수 있어요.'); hit('save', { k: p }); }
+      J.set('pm-saved', l.slice(0, 300)); paint(); paintCount();
+    });
+  });
+  // 최근 본 글
+  if (/^\/(benefits|life|forms)\/[a-z0-9-]+$/.test(path)) {
+    var rec = J.get('pm-recent', []).filter(function (x) { return x !== path; });
+    rec.unshift(path); J.set('pm-recent', rec.slice(0, 20));
+  }
+  // 공유: 휴대전화에서는 카카오톡·문자 같은 공유 창을 띄우고, 컴퓨터에서는 링크를 복사해요.
+  function shareUrl() { return location.href.replace(/[?&]utm_[^&#]*/g, ''); }
+  function shareTitle() { var h = document.querySelector('h1'); return (h ? h.textContent.trim() + ' | ' : '') + '픽키맘'; }
+  function copy(text, done) {
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { window.prompt('이 주소를 복사하세요', text); });
+    else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { window.prompt('이 주소를 복사하세요', text); } ta.remove(); }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-sh]');
+    if (!b) return;
+    var how = b.getAttribute('data-sh'), url = shareUrl(), title = shareTitle();
+    if (how === 'print') { hit('print'); window.print(); return; }
+    if (how === 'sms') { hit('share', { k: 'sms' }); location.href = 'sms:?&body=' + encodeURIComponent(title + '\n' + url); return; }
+    if (how === 'native' && navigator.share) {
+      navigator.share({ title: title, url: url }).then(function () { hit('share', { k: 'native' }); }).catch(function () {});
+      return;
+    }
+    copy(url, function () { hit('share', { k: 'copy' }); toast('링크를 복사했어요. 카카오톡이나 문자에 붙여 넣어 보내세요.'); });
+  });
+  // 목록 안에서 찾기
+  var lf = document.querySelector('[data-filter]');
+  if (lf) {
+    var grid = document.querySelector(lf.getAttribute('data-filter'));
+    var cards = grid ? grid.querySelectorAll('[data-q]') : [];
+    var cnt = document.querySelector('.lf-n'), none = document.querySelector('.lf-empty');
+    lf.addEventListener('input', function () {
+      var words = lf.value.trim().toLowerCase().split(/\s+/).filter(Boolean), n = 0;
+      cards.forEach(function (c) {
+        var q = c.getAttribute('data-q'), show = words.every(function (w) { return q.indexOf(w) >= 0; });
+        c.hidden = !show; if (show) n++;
+      });
+      if (cnt) cnt.textContent = n + '편';
+      if (none) none.hidden = n > 0;
+    });
+  }
+  // 체크표를 눌러 확인한 줄 표시 (이 기기에만)
+  var gbody = document.querySelector('.g-body');
+  if (gbody) {
+    var ck = J.get('pm-rows:' + path, {});
+    gbody.querySelectorAll('.tbl tbody tr').forEach(function (tr, i) {
+      tr.classList.add('rowck'); tr.tabIndex = 0;
+      if (ck[i]) tr.classList.add('is-done');
+      var tog = function () { tr.classList.toggle('is-done'); var c = J.get('pm-rows:' + path, {}); if (tr.classList.contains('is-done')) c[i] = 1; else delete c[i]; J.set('pm-rows:' + path, c); };
+      tr.addEventListener('click', function (e) { if (!e.target.closest('a')) tog(); });
+      tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
+    });
+    var firstTbl = gbody.querySelector('.tbl');
+    if (firstTbl) { var hint = document.createElement('p'); hint.className = 'rowck-hint'; hint.textContent = '표의 줄을 누르면 확인한 항목으로 표시돼요.'; firstTbl.parentNode.insertBefore(hint, firstTbl); }
+  }
 })();

@@ -20,7 +20,8 @@ import { hit, botName, countBot } from '../server/track.js';
 import { llmsTxt, postMarkdown } from '../server/seo.js';
 import { loadPost, postPath } from '../server/data.js';
 import { translationReady } from '../server/translate.js';
-import { guideListPage, guidePage, guideMarkdown, situationPage, KINDS, SITUATIONS } from '../server/guides.js';
+import { guideListPage, guidePage, guideMarkdown, guideIcs, situationPage, KINDS, SITUATIONS } from '../server/guides.js';
+import { toolsHub, toolPage, myPage, TOOLS } from '../server/tools.js';
 import { clip, sameOrigin, tooMany, logAction, ipHashOf, nowIso } from '../server/util.js';
 
 const KIND_BY_PATH = { benefits: 'benefit', life: 'life', forms: 'form' };
@@ -144,6 +145,17 @@ async function route(context, lang, p) {
   }
   if (p === '/search') return asHtml(await searchPage(request, env, lang));
   // 정보 글 (한국어만)
+  // 계산기와 내 목록 (한국어만)
+  if ((m = p.match(/^\/(tools|my)(?:\/([a-z-]{1,40}))?$/))) {
+    if (lang !== 'ko') return Response.redirect(new URL(request.url).origin + p, 302);
+    if (m[1] === 'my') return m[2] ? null : asHtml(await myPage(request, env));
+    if (!m[2]) return asHtml(await toolsHub(request, env));
+    return TOOLS[m[2]] ? asHtml(await toolPage(request, env, m[2])) : null;
+  }
+  if ((m = p.match(/^\/(benefits|life|forms)\/([a-z0-9-]{1,60})\.ics$/)) && lang === 'ko') {
+    const ics = await guideIcs(request, env, KIND_BY_PATH[m[1]], m[2]);
+    return ics ? new Response(ics, { headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': `attachment; filename="pickymom-${m[2]}.ics"`, 'x-robots-tag': 'noindex' } }) : null;
+  }
   if ((m = p.match(/^\/(benefits|life|forms|situations)(?:\/([a-z0-9-]{1,60}))?(\.md)?$/))) {
     if (lang !== 'ko') return Response.redirect(new URL(request.url).origin + p, 302);
     if (m[1] === 'situations') return m[2] && SITUATIONS[m[2]] && !m[3] ? asHtml(await situationPage(request, env, m[2])) : null;

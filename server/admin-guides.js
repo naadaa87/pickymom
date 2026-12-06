@@ -76,8 +76,13 @@ function normalize(b) {
     related: String(b.related || '').toUpperCase().split(/[\s,]+/).filter((c) => /^[A-Z]{1,3}\d{1,4}$/.test(c)).slice(0, 6).join(' '),
     files,
     status: b.status === 'hidden' ? 'hidden' : 'published',
+    tags: String(b.tags || '').toLowerCase().split(/[\s,]+/).filter((t) => FINDER_TAGS.has(t)).join(' '),
+    income: Math.max(0, Math.min(300, Math.round(Number(b.income) || 0))),
+    region: ['', 'seoul', 'gyeonggi', 'seoul,gyeonggi', 'local'].includes(b.region) ? b.region : '',
+    topic: clip(b.topic, 30).trim(),
   };
 }
+export const FINDER_TAGS = new Set(['all', 'preg', 'baby', 'kid', 'elem', 'teen', 'univ', 'rent', 'move', 'dual', 'jobless', 'multi', 'single', 'parents', 'disab', 'multicul', 'lowinc', 'youth']);
 
 export async function saveGuide(request, env, context) {
   const b = await readBody(request, 200000);
@@ -96,7 +101,7 @@ export async function saveGuide(request, env, context) {
   if (!g.next_check) g.next_check = addDays(g.checked_at, RECHECK_DAYS[g.kind]);
   const now = nowIso();
   const vals = [g.kind, g.slug, g.title, g.lead, g.scope, g.body, g.description, g.photo, g.situations, g.keywords, g.deadline, g.checked_at, g.next_check,
-    g.cta ? JSON.stringify(g.cta) : '', JSON.stringify(g.links), g.related, JSON.stringify(g.files), g.status];
+    g.cta ? JSON.stringify(g.cta) : '', JSON.stringify(g.links), g.related, JSON.stringify(g.files), g.status, g.tags, g.income, g.region, g.topic];
   let newId = id;
   let changed = [];
   if (id) {
@@ -107,7 +112,7 @@ export async function saveGuide(request, env, context) {
       if (((old.cta && old.cta.label) || '') !== ((g.cta && g.cta.label) || '')) changed.push('신청 단추 이름');
       if ((old.files || []).map((f) => f.label).join('|') !== g.files.map((f) => f.label).join('|')) changed.push('파일 단추 이름');
     }
-    const res = await env.DB.prepare(`UPDATE guides SET kind = ?, slug = ?, title = ?, lead = ?, scope = ?, body = ?, description = ?, photo = ?, situations = ?, keywords = ?, deadline = ?, checked_at = ?, next_check = ?, cta = ?, links = ?, related = ?, files = ?, status = ?, updated_at = ? WHERE id = ?`).bind(...vals, now, id).run();
+    const res = await env.DB.prepare(`UPDATE guides SET kind = ?, slug = ?, title = ?, lead = ?, scope = ?, body = ?, description = ?, photo = ?, situations = ?, keywords = ?, deadline = ?, checked_at = ?, next_check = ?, cta = ?, links = ?, related = ?, files = ?, status = ?, tags = ?, income = ?, region = ?, topic = ?, updated_at = ? WHERE id = ?`).bind(...vals, now, id).run();
     if (!res.meta || !res.meta.changes) return fail('글을 찾지 못했어요.', 404);
     if (changed.length) await env.DB.prepare('INSERT INTO guide_log (guide_id, day, what, created_at) VALUES (?, ?, ?, ?)').bind(id, kstDay(), changed.join(', '), now).run();
   } else {
@@ -116,7 +121,7 @@ export async function saveGuide(request, env, context) {
     // 새 글 번호: 종류 글자 + 100번대부터 (원고 번호와 겹치지 않게)
     const last = await env.DB.prepare(`SELECT code FROM guides WHERE code LIKE ? ORDER BY CAST(substr(code, 2) AS INTEGER) DESC LIMIT 1`).bind(`${prefix}%`).first();
     const n = Math.max(100, last ? Number(String(last.code).slice(1)) + 1 : 100);
-    const r = await env.DB.prepare(`INSERT INTO guides (kind, slug, title, lead, scope, body, description, photo, situations, keywords, deadline, checked_at, next_check, cta, links, related, files, status, code, sort, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
+    const r = await env.DB.prepare(`INSERT INTO guides (kind, slug, title, lead, scope, body, description, photo, situations, keywords, deadline, checked_at, next_check, cta, links, related, files, status, tags, income, region, topic, code, sort, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
       .bind(...vals, `${prefix}${n}`, ((top && top.s) || 0) + 1, now, now).first();
     newId = r.id;
   }

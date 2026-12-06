@@ -5,7 +5,7 @@ import { json, readBody, sha256Hex, kstDay, isBot, nowIso } from './util.js';
 import { splitLang } from './i18n.js';
 import { PUB } from './data.js';
 
-const EVENTS = new Set(['read', 'list_check', 'print', 'lang', 'search', 'buy', 'out', 'dl', 'rel']);
+const EVENTS = new Set(['read', 'list_check', 'print', 'lang', 'search', 'buy', 'out', 'dl', 'rel', 'share', 'save', 'ics', 'tool']);
 const MAX_PER_VISITOR = 400;
 
 const up = (env, day, kind, k, n = 1) => env.DB.prepare('INSERT INTO stat (day, kind, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (day, kind, k) DO UPDATE SET n = n + excluded.n').bind(day, kind, String(k).slice(0, 160), n);
@@ -126,7 +126,7 @@ export async function hit(request, env) {
   } else {
     stmts.push(up(env, day, 'ev', type));
     if (type === 'read') stmts.push(up(env, day, 'read', path));
-    if (type === 'out' || type === 'dl' || type === 'rel') {
+    if (type === 'out' || type === 'dl' || type === 'rel' || type === 'share' || type === 'save' || type === 'ics' || type === 'tool') {
       // 어느 글에서(out_p, dl_p, rel_p) 무엇을(공식 링크, 파일, 함께 볼 글) 눌렀는지 날짜별 합계
       const k = String(b.k || '').slice(0, 160);
       stmts.push(up(env, day, `${type}_p`, path));
@@ -269,7 +269,7 @@ export async function kpi(env, url) {
     }
   }
 
-  const pick = (o) => ({ pv: o.total.pv || 0, uv: o.total.uv || 0, visit: o.total.visit || 0, read: o.ev.read || 0, search: o.ev.search || 0, list: o.ev.list_check || 0, print: o.ev.print || 0, out: o.ev.out || 0, dl: o.ev.dl || 0, rel: o.ev.rel || 0 });
+  const pick = (o) => ({ pv: o.total.pv || 0, uv: o.total.uv || 0, visit: o.total.visit || 0, read: o.ev.read || 0, search: o.ev.search || 0, list: o.ev.list_check || 0, print: o.ev.print || 0, out: o.ev.out || 0, dl: o.ev.dl || 0, rel: o.ev.rel || 0, share: o.ev.share || 0, save: o.ev.save || 0, ics: o.ev.ics || 0, tool: o.ev.tool || 0 });
   const a = pick(cur); const p = pick(prev);
   const group = (refs) => {
     const g = { search: 0, ai: 0, sns: 0, direct: 0, other: 0 };

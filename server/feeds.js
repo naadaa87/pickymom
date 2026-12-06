@@ -5,6 +5,7 @@ import { PUB, postPath, listPath, allTags, tagPath } from './data.js';
 import { plainText } from './md.js';
 import { LANGS, FOREIGN, LANG_META, lp } from './i18n.js';
 import { listGuides, guidePath, KINDS, SITUATION_KEYS } from './guides.js';
+import { TOOL_KEYS } from './tools.js';
 
 const CATS = ['kitchen', 'living', 'baby'];
 
@@ -32,6 +33,8 @@ export async function sitemap(request, env) {
     ...tagsKo.filter((t) => t.n >= 2).slice(0, 300).map((t) => entry(tagPath(t.tag), ['ko'])),
     ...Object.values(KINDS).map((K) => entry(K.path, ['ko'], guides.length ? day(guides.map((g) => g.checked_at).sort().pop()) : '')),
     ...SITUATION_KEYS.map((k) => entry(`/situations/${k}`, ['ko'])),
+    entry('/tools', ['ko']),
+    ...TOOL_KEYS.map((k) => entry(`/tools/${k}`, ['ko'])),
     ...guides.map((g) => entry(guidePath(g), ['ko'], day(g.checked_at), g.photo ? `/photos/${g.photo}.webp` : '')),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

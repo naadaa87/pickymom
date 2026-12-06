@@ -4,6 +4,7 @@ import { renderMarkdown, plainText } from './md.js';
 import { page, siteUrl, SITE } from './layout.js';
 import { PHOTO_MAP } from './photos.js';
 import { crumbLd, faqLd, person, publisher, siteLd } from './seo.js';
+import { TOOLS, TOOL_KEYS, TOOL_FOR_GUIDE, toolCard, shareBar } from './tools.js';
 
 export const KINDS = {
   benefit: {
@@ -25,17 +26,24 @@ export const KINDS = {
 export const KIND_KEYS = Object.keys(KINDS);
 
 export const SITUATIONS = {
-  birth: { label: '출산·육아', photo: '48', line: '출생신고부터 부모급여, 돌봄 신청과 기록표까지', intro: '출생신고와 행복출산 신청, 부모급여와 어린이집 전환, 돌봄 서비스처럼 아이가 태어난 뒤 챙길 일을 모았어요.' },
-  school: { label: '입학·돌봄', photo: '51', line: '취학통지서, 학교 돌봄, 입학 준비물', intro: '유치원·초등학교 입학을 앞두고 챙길 서류와 돌봄 신청, 준비물을 모았어요.' },
-  home: { label: '이사·주거', photo: '47', line: '전월세 신고, 겨울 집 점검, 이웃과의 문제', intro: '이사와 전월세 서류, 겨울철 집 점검, 층간소음처럼 집에서 생기는 일을 모았어요.' },
-  money: { label: '생활비·살림', photo: '62', line: '난방비, 고정비, 가계부와 구독료', intro: '난방비 고지서, 카드 고정비, 구독료와 가계부처럼 매달 나가는 돈을 살피는 글을 모았어요.' },
+  birth: { label: '임신·출산·육아', photo: '48', line: '임신 확인부터 부모급여, 돌봄 신청까지', intro: '임신 확인과 진료비, 출생신고와 행복출산 신청, 부모급여와 어린이집 전환, 돌봄 서비스처럼 아이를 맞고 키우며 챙길 일을 모았어요.' },
+  school: { label: '입학·학교생활', photo: '51', line: '취학통지서, 방과후 돌봄, 교육비와 장학금', intro: '유치원·초등학교 입학부터 학교 서류, 방과후 돌봄, 교육급여와 장학금처럼 학교생활에서 챙길 일을 모았어요.' },
+  home: { label: '이사·주거·집 관리', photo: '49', line: '전월세 계약과 갱신, 이사, 겨울 집 점검', intro: '전월세 계약과 보증, 이사 전후 행정, 주거 지원, 계절별 집 점검과 분리배출처럼 집에서 생기는 일을 모았어요.' },
+  money: { label: '생활비·살림', photo: '62', line: '고정비와 장보기, 장려금, 가계부', intro: '고정비와 구독료, 장보기와 단위가격, 근로·자녀장려금과 지역 지원금처럼 매달 나가고 들어오는 돈을 살피는 글을 모았어요.' },
+  care: { label: '건강·부모님 돌봄', photo: '77', line: '병원비 지원, 장기요양, 부모님 돌봄', intro: '병원비와 의료비 지원, 장기요양과 돌봄 서비스, 부모님 병원 동행과 휴대전화처럼 가족 건강과 돌봄에 필요한 일을 모았어요.' },
+  work: { label: '일·휴직·재취업', photo: '53', line: '육아휴직, 출산휴가, 재취업과 훈련', intro: '출산휴가와 육아휴직, 근로시간 단축, 재취업과 직업훈련, 회사에 낼 서류처럼 일과 돌봄을 함께 꾸리는 데 필요한 글을 모았어요.' },
+  trip: { label: '여행·나들이', photo: '93', line: '아이와 외출, 가족여행, 분실물', intro: '아이와 외출할 때 챙길 곳, 가족여행 예약과 짐, 여권과 분실물처럼 집 밖에서 필요한 정보를 모았어요.' },
 };
 export const SITUATION_KEYS = Object.keys(SITUATIONS);
 
 // 첫 화면에 먼저 보여 줄 글
 const HOME_PICKS = { benefit: ['S03', 'S28', 'S06'], life: ['H50', 'H01', 'H04'], form: ['F08', 'F01', 'F37'] };
-const SEASON = ['F37', 'S28', 'H50', 'H01', 'F30'];
+const SEASON = ['F37', 'S40', 'S39', 'S28', 'F30', 'H50', 'H01', 'H52'];
 
+const SHARE_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6.5h14V13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const LINK_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const CAL_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const PRINT_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const CHECK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="currentColor"/><path d="M6.6 12.4l3.6 3.6 7.2-7.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ARROW = '<span class="arr" aria-hidden="true">→</span>';
 
@@ -49,14 +57,15 @@ export function decorate(g) {
   g.cta = parseJson(g.cta, null);
   g.related = String(g.related || '').split(/[\s,]+/).filter(Boolean);
   g.sits = String(g.situations || '').split(/[\s,]+/).filter((s) => SITUATIONS[s]);
+  g.tagList = String(g.tags || '').split(/[\s,]+/).filter(Boolean);
   return g;
 }
 
 export const guidePath = (g) => `${KINDS[g.kind] ? KINDS[g.kind].path : '/benefits'}/${g.slug}`;
 
-const COLS = 'id, code, kind, slug, title, lead, description, photo, situations, deadline, checked_at, files, sort, created_at, updated_at';
+const COLS = 'id, code, kind, slug, title, lead, description, photo, situations, deadline, checked_at, files, sort, created_at, updated_at, tags, income, region, topic, keywords';
 
-export async function listGuides(env, { kind = '', sit = '', limit = 300, codes = null } = {}) {
+export async function listGuides(env, { kind = '', sit = '', limit = 1000, codes = null } = {}) {
   const where = [`status = 'published'`];
   const args = [];
   if (kind) { where.push('kind = ?'); args.push(kind); }
@@ -104,7 +113,8 @@ const kindBadge = (kind) => `<span class="kb kb-${kind}">${esc(KINDS[kind].label
 export function guideCard(g, { compact = false, ev = '' } = {}) {
   const dl = deadlineState(g);
   const files = g.files && g.files.length ? `<span class="gc-file">${esc([...new Set(g.files.map((f) => f.type))].join('·'))} 내려받기</span>` : '';
-  return `<article class="gc${compact ? ' gc-c' : ''}">
+  const q = compact ? '' : ` data-q="${esc([g.title, g.topic, g.keywords, g.description].filter(Boolean).join(' ').toLowerCase())}"`;
+  return `<article class="gc${compact ? ' gc-c' : ''}"${q}>
     <a href="${esc(guidePath(g))}"${ev ? ` data-ev="${ev}" data-k="${esc(guidePath(g))}"` : ''}>
       <div class="gc-ph">${photoImg(g.photo, '', { sizes: '(max-width: 700px) 50vw, 33vw' })}${dl ? `<span class="dl ${dl.cls}">${esc(dl.text)}</span>` : ''}</div>
       <div class="gc-tx">
@@ -147,7 +157,8 @@ export async function homeKo(request, env, extra) {
   const due = all.filter((g) => { const d = deadlineState(g, today); return d && d.days >= 0; }).sort((a, b) => a.deadline.localeCompare(b.deadline));
   const season = SEASON.map((c) => by[c]).filter((g) => g && !due.includes(g) && !(g.deadline && g.deadline < today));
   const now = [...due, ...season].slice(0, 5);
-  const files = all.filter((g) => g.files.length).slice(0, 6);
+  const seenFile = new Set();
+  const files = all.filter((g) => g.kind === 'form' && g.files.length && !seenFile.has(g.files[0].href) && seenFile.add(g.files[0].href)).slice(0, 8);
   const counts = Object.fromEntries(KIND_KEYS.map((k) => [k, all.filter((g) => g.kind === k).length]));
 
   const kindSec = (kind) => {
@@ -167,8 +178,9 @@ export async function homeKo(request, env, extra) {
       <div class="hero2-tx">
         <p class="hero2-k">픽키맘의 깐깐한 생활정보</p>
         <h1>우리 집에 맞는 정보만<br>골라 보기</h1>
-        <p class="hero2-sub">받을 수 있는 지원부터 오늘 해 볼 살림 팁, 작성할 서식까지. 필요한 항목과 확인할 곳을 함께 담았어요.</p>
+        <p class="hero2-sub">받을 수 있는 지원 ${counts.benefit}가지, 오늘 해 볼 살림 팁 ${counts.life}가지, 바로 쓰는 서식 ${counts.form}가지. 필요한 항목과 확인할 곳을 함께 담았어요.</p>
         ${searchBox('', true)}
+        <a class="hero2-find" href="/tools/benefit-finder"><span class="hf-ic" aria-hidden="true">찾</span><span><b>우리 집 혜택 찾기</b><em>아이 나이와 집 상황만 고르면 확인할 지원을 골라 줘요</em></span><span class="arr" aria-hidden="true">→</span></a>
         <div class="hero2-sit"><span>상황으로 찾기</span>${sitChips()}</div>
       </div>
       <figure class="hero2-ph">${photoImg('45', '식탁에서 아이와 함께 생활 정보를 살펴보는 장면', { eager: true, sizes: '(max-width: 860px) 100vw, 46vw' })}<figcaption>AI로 연출한 이미지</figcaption></figure>
@@ -186,6 +198,13 @@ export async function homeKo(request, env, extra) {
     </section>` : ''}
 
     ${kindSec('benefit')}
+
+    <section class="sec tools-sec">
+      <div class="sec-hd"><h2>계산해 보기</h2><a href="/tools">계산기 모두 보기${ARROW}</a></div>
+      <p class="sec-sub">받을 수 있는 지원을 고르고, 신청 날짜와 생활비를 어림해 보세요. 넣은 값은 서버로 보내지 않아요.</p>
+      <div class="tools">${TOOL_KEYS.map((k) => toolCard(k)).join('')}</div>
+    </section>
+
     ${kindSec('life')}
     ${kindSec('form')}
 
@@ -195,7 +214,7 @@ export async function homeKo(request, env, extra) {
         const S = SITUATIONS[k];
         const n = all.filter((g) => g.sits.includes(k)).length;
         return `<a class="sit" href="/situations/${k}"><div class="sit-ph">${photoImg(S.photo, '', { sizes: '(max-width: 700px) 50vw, 25vw' })}</div><div class="sit-tx"><b>${esc(S.label)}</b><span>${esc(S.line)}</span><em>${n}편</em></div></a>`;
-      }).join('')}</div>
+      }).join('')}<a class="sit sit-find" href="/tools/benefit-finder"><div class="sit-tx"><b>잘 모르겠다면</b><span>우리 집 상황을 고르면 확인해 볼 지원을 골라 줘요</span><em>혜택 찾기 →</em></div></a></div>
     </section>
 
     ${files.length ? `<section class="sec">
@@ -221,7 +240,7 @@ export async function homeKo(request, env, extra) {
   return page(request, {
     lang: 'ko', path: '/', body, bodyClass: 'home-ko',
     title: '',
-    description: '지원금·지원사업, 생활꿀팁, 양식·서식을 공식 원문으로 확인해 쉬운 말로 정리했어요. 출산·육아, 입학·돌봄, 이사·주거, 생활비까지 우리 집 상황에 맞게 찾아보세요.',
+    description: `지원금·지원사업 ${counts.benefit}가지, 생활꿀팁 ${counts.life}가지, 양식·서식 ${counts.form}가지를 공식 원문으로 확인해 쉬운 말로 정리했어요. 우리 집 혜택 찾기와 계산기로 상황에 맞게 골라 보세요.`,
     image: '/photos/og/45.jpg',
     jsonld: siteLd(request, 'ko'),
     nav: '/',
@@ -241,7 +260,9 @@ export async function guideListPage(request, env, kind) {
       <div class="pg-ph">${photoImg(K.photo, '', { eager: true, sizes: '(max-width: 700px) 100vw, 40vw' })}</div>
     </header>
     ${sitChips(sit, K.path)}
-    ${list.length ? `<div class="ggrid ggrid-list">${list.map((g) => guideCard(g)).join('')}</div>` : '<div class="empty"><p>이 상황에 맞는 글을 준비하고 있어요.</p></div>'}
+    <div class="lf"><input type="search" class="lf-in" placeholder="이 목록에서 찾기 (예: ${kind === 'benefit' ? '임신, 월세, 부모님' : kind === 'life' ? '세탁, 이사, 겨울' : '학교, 전세, 여행'})" aria-label="이 목록에서 찾기" data-filter=".ggrid-list"><span class="lf-n" aria-live="polite">${list.length}편</span></div>
+    ${kind === 'benefit' ? `<a class="find-cta" href="/tools/benefit-finder"><b>어떤 지원부터 볼지 모르겠다면</b><span>아이 나이와 집 상황을 고르면 확인해 볼 지원만 골라 줘요</span><em>우리 집 혜택 찾기 →</em></a>` : ''}
+    ${list.length ? `<div class="ggrid ggrid-list">${list.map((g) => guideCard(g)).join('')}</div><p class="lf-empty" hidden>찾는 글이 없어요. 다른 낱말로 찾아보거나 <a href="/search">전체 검색</a>을 써 보세요.</p>` : '<div class="empty"><p>이 상황에 맞는 글을 준비하고 있어요.</p></div>'}
     <p class="note-ai">글 속 사진은 내용을 보여 주려고 AI로 연출한 이미지예요.</p>
   </div>`;
   return page(request, {
@@ -329,6 +350,9 @@ export async function guidePage(request, env, kind, slug) {
     <p class="todo-t">${esc(g.cta.text || '')}</p>
     ${g.cta.url ? `<a class="btn" href="${esc(g.cta.url)}" target="_blank" rel="noopener" data-ev="out" data-k="${esc(g.cta.url)}">${esc(g.cta.label || '공식 안내 열기')} ↗</a>` : ''}
   </aside>` : '';
+  const incomeBox = Number(g.income) ? `<aside class="inc-box"><p><b>소득 기준</b> 기준중위소득 ${Number(g.income)}% 이하가 안내 기준이에요. 우리 집이 몇 %쯤인지 먼저 어림해 보세요.</p><a class="btn btn-sm" href="/tools/median-income">기준중위소득 계산기 →</a></aside>` : '';
+  const tk = TOOL_FOR_GUIDE[g.code];
+  const toolBox = tk ? `<aside class="tool-box"><p class="tool-box-h">이 글과 함께 쓰는 계산기</p>${toolCard(tk)}</aside>` : '';
   const linksBox = g.links.length ? `<aside class="links">
     <p class="links-h">공식 안내</p>
     <ul>${g.links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener" data-ev="out" data-k="${esc(l.url)}">${esc(l.label)} <span aria-hidden="true">↗</span></a></li>`).join('')}</ul>
@@ -347,17 +371,27 @@ export async function guidePage(request, env, kind, slug) {
         ${dl ? `<span class="dl ${dl.cls}">${dl.days < 0 ? '신청 기간 지남' : `${esc(fmtDot(g.deadline))}까지 · ${esc(dl.text)}`}</span>` : ''}
       </div>
       ${go ? `<a class="g-go" href="${esc(go.url)}" target="_blank" rel="noopener" data-ev="out" data-k="${esc(go.url)}"><span class="g-go-l">공식 창구</span><b>${esc(go.label)}</b><span aria-hidden="true">↗</span></a>` : ''}
+      <div class="g-acts">
+        <button type="button" class="g-save" data-save="${esc(path)}" aria-pressed="false"><span class="hrt" aria-hidden="true">♡</span><span class="g-save-t">저장</span></button>
+        <button type="button" class="g-act" data-sh="native">${SHARE_ICON}<span>공유</span></button>
+        <button type="button" class="g-act" data-sh="copy">${LINK_ICON}<span>링크 복사</span></button>
+        ${dl && dl.days >= 0 ? `<a class="g-act" href="${esc(path)}.ics" data-ev="ics" data-k="${esc(path)}">${CAL_ICON}<span>마감일 달력에</span></a>` : ''}
+        <button type="button" class="g-act" data-sh="print">${PRINT_ICON}<span>인쇄</span></button>
+      </div>
       ${stale ? '<p class="g-stale">확인한 지 시간이 지난 글이에요. 금액과 기간은 꼭 공식 안내에서 다시 확인해 주세요.</p>' : ''}
     </header>
     ${g.photo ? `<figure class="g-ph">${photoImg(g.photo, '', { eager: true, sizes: '(max-width: 760px) 100vw, 720px' })}<figcaption>AI로 연출한 이미지</figcaption></figure>` : ''}
+    ${incomeBox}
     ${filesBox}
     <div class="prose g-body">${renderMarkdown(g.body)}</div>
+    ${toolBox}
     ${ctaBox}
     ${linksBox}
     <aside class="g-note">
       <p><b>픽키맘은 공식 기관이 아니에요.</b> 이 글은 ${esc(fmtKo(g.checked_at))}에 공식 자료로 확인해 쉬운 말로 정리한 것이에요. 받을 수 있는지와 금액, 기한은 담당 기관의 원문과 창구에서 최종 확인해 주세요.</p>
       <p>픽키맘은 신청을 대신하지 않고, 주민등록번호·계좌번호·인증번호를 묻지 않아요.</p>
     </aside>
+    ${shareBar('이 글 공유하기')}
     <details class="report">
       <summary>틀린 곳이나 바뀐 내용이 있나요?</summary>
       <form class="report-f" data-path="${esc(path)}" data-title="${esc(g.title)}">
@@ -397,10 +431,31 @@ export async function guidePage(request, env, kind, slug) {
   });
 }
 
+// 마감일을 달력에 넣는 파일 (.ics). 사흘 전에 알림이 와요.
+export async function guideIcs(request, env, kind, slug) {
+  const g = await loadGuide(env, kind, slug);
+  if (!g || !g.deadline) return null;
+  const base = siteUrl(request);
+  const ymd = g.deadline.replace(/-/g, '');
+  const next = new Date(Date.parse(g.deadline + 'T00:00:00Z') + 86400e3).toISOString().slice(0, 10).replace(/-/g, '');
+  const e = (s) => String(s).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//pickymom//ko', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${g.code}-${ymd}@pickymom`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd}`, `DTEND;VALUE=DATE:${next}`,
+    `SUMMARY:${e('[마감] ' + g.title)}`, `DESCRIPTION:${e(`${fmtKo(g.checked_at)} 확인 기준이에요. 실제 기한은 공식 안내에서 확인해 주세요. ${base}${guidePath(g)}`)}`,
+    `URL:${base}${guidePath(g)}`, 'BEGIN:VALARM', 'TRIGGER:-P3D', 'ACTION:DISPLAY', `DESCRIPTION:${e(g.title)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+}
+
 // 글의 마크다운 판 (AI 답변 엔진이 읽기 쉬운 글)
 export async function guideMarkdown(request, env, kind, slug) {
   const g = await loadGuide(env, kind, slug);
-  if (!g) return null;
+  return g ? guideMarkdownOf(request, g) : null;
+}
+export async function allGuidesFull(env) {
+  const { results } = await env.DB.prepare(`SELECT * FROM guides WHERE status = 'published' ORDER BY kind, sort DESC, id DESC`).all();
+  return results.map(decorate);
+}
+export function guideMarkdownOf(request, g) {
   const base = siteUrl(request);
   const out = [
     `# ${g.title}`, '',

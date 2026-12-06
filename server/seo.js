@@ -7,7 +7,8 @@ import { nowIso } from './util.js';
 import { PUB, postPath, listPath, loadPost } from './data.js';
 import { getMeta, setMeta } from './schema.js';
 import { siteUrl, SITE } from './layout.js';
-import { listGuides, guidePath, guideMarkdown, KINDS } from './guides.js';
+import { listGuides, guidePath, guideMarkdownOf, allGuidesFull, KINDS, SITUATIONS } from './guides.js';
+import { TOOLS, TOOL_KEYS } from './tools.js';
 
 const linkable = (x) => !!(x && x.link_url && x.verdict === 'buy' && x.stage !== 'first' && !x.link_broken);
 
@@ -203,7 +204,8 @@ export async function llmsTxt(request, env, full = false) {
     ...K.principles.map(([t, d], i) => `${i + 1}. ${t} ${d}`), '',
     '## 주요 화면 (Key pages)', '',
     `- [지원금·지원사업](${base}/benefits), [생활꿀팁](${base}/life), [양식·서식](${base}/forms)`,
-    `- 상황별 모음: [출산·육아](${base}/situations/birth), [입학·돌봄](${base}/situations/school), [이사·주거](${base}/situations/home), [생활비·살림](${base}/situations/money)`,
+    `- 상황별 모음: ${Object.keys(SITUATIONS).map((k) => `[${SITUATIONS[k].label}](${base}/situations/${k})`).join(', ')}`,
+    `- 계산기: ${TOOL_KEYS.map((k) => `[${TOOLS[k].title}](${base}/tools/${k})`).join(', ')} — 입력값은 브라우저 안에서만 계산합니다.`,
     `- [픽키 리뷰](${base}/review): 리뷰 전체. 분야: [주방](${base}/review/kitchen), [생활](${base}/review/living), [육아](${base}/review/baby)`,
     `- [살림 일기](${base}/diary)`,
     `- [준비물 목록](${base}/list)`,
@@ -217,14 +219,14 @@ export async function llmsTxt(request, env, full = false) {
     for (const l of lists) out.push(`- [${l.title}](${base}${listPath(l)})${l.intro ? `: ${plainText(l.intro, 120)}` : ''}`);
     out.push('');
   }
-  const guides = await listGuides(env, {});
+  const guides = full ? await allGuidesFull(env) : await listGuides(env, { limit: 1000 });
   if (guides.length) {
     for (const k of Object.keys(KINDS)) {
       const xs = guides.filter((g) => g.kind === k);
       if (!xs.length) continue;
       out.push(`## ${KINDS[k].label}`, '');
       if (!full) for (const g of xs) out.push(`- [${g.title}](${base}${guidePath(g)}.md): ${g.description || plainText(g.lead, 140)} (확인일 ${g.checked_at})`);
-      else for (const g of xs) { const md = await guideMarkdown(request, env, g.kind, g.slug); if (md) out.push('---', '', md); }
+      else for (const g of xs) out.push('---', '', guideMarkdownOf(request, g));
       out.push('');
     }
   }

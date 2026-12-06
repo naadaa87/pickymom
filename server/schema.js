@@ -3,7 +3,7 @@
 
 import { GUIDES_SEED, GUIDES_SEED_VER, GUIDES_PATCH_FIELDS } from './guides-seed.js';
 
-const SCHEMA_VERSION = '4';
+const SCHEMA_VERSION = '5';
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
@@ -162,7 +162,11 @@ const STATEMENTS = [
     status TEXT NOT NULL DEFAULT 'published',
     sort INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT '',
-    updated_at TEXT NOT NULL DEFAULT ''
+    updated_at TEXT NOT NULL DEFAULT '',
+    tags TEXT NOT NULL DEFAULT '',
+    income INTEGER NOT NULL DEFAULT 0,
+    region TEXT NOT NULL DEFAULT '',
+    topic TEXT NOT NULL DEFAULT ''
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS guides_code ON guides (code)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS guides_slug ON guides (kind, slug)`,
@@ -191,6 +195,11 @@ const STATEMENTS = [
 ];
 
 const ADDED_COLUMNS = [
+  // 우리 집 혜택 찾기에 쓰는 칸 (2026-12-06)
+  "guides ADD COLUMN tags TEXT NOT NULL DEFAULT ''",
+  'guides ADD COLUMN income INTEGER NOT NULL DEFAULT 0',
+  "guides ADD COLUMN region TEXT NOT NULL DEFAULT ''",
+  "guides ADD COLUMN topic TEXT NOT NULL DEFAULT ''",
   `posts ADD COLUMN keywords TEXT NOT NULL DEFAULT ''`,
   `posts ADD COLUMN tldr TEXT NOT NULL DEFAULT ''`,
   `posts ADD COLUMN faq TEXT NOT NULL DEFAULT ''`,
@@ -217,30 +226,44 @@ export async function ensureSchema(env) {
   return true;
 }
 
-// 정보 글 첫 묶음을 한 번만 넣어요. 관리 화면에서 지우거나 고친 글은 다시 덮어쓰지 않아요.
+// 정보 글 묶음을 넣어요. 관리 화면에서 지우거나 고친 글은 다시 덮어쓰지 않아요.
+// 글마다 v(처음 들어간 묶음 판)가 있어서, 판이 오르면 새로 생긴 글만 더하고(지운 글은 되살리지 않음)
+// 손대지 않은 글은 정해진 칸만 새 값으로 맞춰요.
+const SEED_COLS = ['code', 'kind', 'slug', 'title', 'lead', 'scope', 'body', 'description', 'photo', 'situations', 'keywords', 'deadline',
+  'checked_at', 'next_check', 'cta', 'links', 'related', 'files', 'sort', 'tags', 'income', 'region', 'topic'];
+function seedVal(g, f) {
+  if (f === 'related') return (g.related || []).join(' ');
+  if (f === 'links' || f === 'files') return JSON.stringify(g[f] || []);
+  if (f === 'cta') return g.cta ? JSON.stringify(g.cta) : '';
+  if (f === 'sort' || f === 'income') return Number(g[f]) || 0;
+  return g[f] == null ? '' : String(g[f]);
+}
+function insertStmt(env, g, created, updated) {
+  return env.DB.prepare(`INSERT OR IGNORE INTO guides (${SEED_COLS.join(', ')}, status, created_at, updated_at)
+    VALUES (${SEED_COLS.map(() => '?').join(', ')}, 'published', ?, ?)`).bind(...SEED_COLS.map((f) => seedVal(g, f)), created, updated);
+}
 async function seedGuides(env) {
   const done = await getMeta(env, 'guides_seed');
   if (done === GUIDES_SEED_VER) return;
   const now = new Date().toISOString();
+  const created = (g) => `${g.checked_at || now.slice(0, 10)}T00:00:00.000Z`;
+  let stmts = [];
   if (done) {
-    // 이미 넣은 적이 있으면 새 글은 넣지 않고(지운 글이 되살아나지 않게), 손대지 않은 글의 정해진 칸만 고쳐요.
     // 손대지 않은 글 = 처음 넣을 때 찍힌 updated_at이 그대로인 글
     const base = await env.DB.prepare('SELECT updated_at AS u, COUNT(*) AS n FROM guides GROUP BY updated_at ORDER BY n DESC LIMIT 1').first();
-    if (base && base.n > 1) {
-      const val = (g, f) => (f === 'related' ? (g.related || []).join(' ') : JSON.stringify(g[f] || []));
-      const stmts = GUIDES_SEED.map((g) => env.DB.prepare(`UPDATE guides SET ${GUIDES_PATCH_FIELDS.map((f) => `${f} = ?`).join(', ')} WHERE code = ? AND updated_at = ?`)
-        .bind(...GUIDES_PATCH_FIELDS.map((f) => val(g, f)), g.code, base.u));
-      for (let i = 0; i < stmts.length; i += 20) await env.DB.batch(stmts.slice(i, i + 20));
+    const stamp = base && base.n > 1 ? base.u : now;
+    const prev = Number(done) || 1;
+    for (const g of GUIDES_SEED) {
+      if ((g.v || 1) > prev) stmts.push(insertStmt(env, g, created(g), stamp));
+      else if (base && base.n > 1) {
+        stmts.push(env.DB.prepare(`UPDATE guides SET ${GUIDES_PATCH_FIELDS.map((f) => `${f} = ?`).join(', ')} WHERE code = ? AND updated_at = ?`)
+          .bind(...GUIDES_PATCH_FIELDS.map((f) => seedVal(g, f)), g.code, stamp));
+      }
     }
   } else {
-    const stmts = GUIDES_SEED.map((g) => env.DB.prepare(`INSERT OR IGNORE INTO guides
-    (code, kind, slug, title, lead, scope, body, description, photo, situations, keywords, deadline, checked_at, next_check, cta, links, related, files, status, sort, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?)`).bind(
-      g.code, g.kind, g.slug, g.title, g.lead, g.scope || '', g.body, g.description || '', g.photo || '', g.situations || '', g.keywords || '',
-      g.deadline || '', g.checked_at || '', g.next_check || '', g.cta ? JSON.stringify(g.cta) : '', JSON.stringify(g.links || []),
-      (g.related || []).join(' '), JSON.stringify(g.files || []), g.sort || 0, `${g.checked_at || now.slice(0, 10)}T00:00:00.000Z`, now));
-    for (let i = 0; i < stmts.length; i += 20) await env.DB.batch(stmts.slice(i, i + 20));
+    stmts = GUIDES_SEED.map((g) => insertStmt(env, g, created(g), now));
   }
+  for (let i = 0; i < stmts.length; i += 25) await env.DB.batch(stmts.slice(i, i + 25));
   await setMeta(env, 'guides_seed', GUIDES_SEED_VER);
   await bumpVersion(env);
 }

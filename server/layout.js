@@ -3,7 +3,7 @@ import config from '../site.config.json';
 import { esc } from './util.js';
 import { tr, lp, LANGS, LANG_META } from './i18n.js';
 
-export const ASSET_VER = '20261206';
+export const ASSET_VER = '20261206b';
 export const SITE = config;
 
 export function siteUrl(request) {
@@ -13,6 +13,7 @@ export function siteUrl(request) {
 }
 
 export const CHECK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#C73E4A"/><path d="M6.6 12.4l3.6 3.6 7.2-7.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const HEART_SVG = '<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const SEARCH_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>';
 
 // 한국어 화면의 이름과 설명은 site.config.json을 따라요.
@@ -46,7 +47,7 @@ export function page(request, opts) {
   const alts = noindex ? '' : alternates.filter((l) => LANGS.includes(l)).map((l) => `<link rel="alternate" hreflang="${LANG_META[l].hreflang}" href="${esc(base + lp(l, path) + query)}">`).join('\n')
     + (alternates.includes('ko') ? `\n<link rel="alternate" hreflang="x-default" href="${esc(base + path + query)}">` : '');
   const NAV = lang === 'ko'
-    ? [['/benefits', '지원금'], ['/life', '생활꿀팁'], ['/forms', '서식'], ['/review', '리뷰'], ['/about', '소개']]
+    ? [['/benefits', '지원금'], ['/life', '생활꿀팁'], ['/forms', '서식'], ['/tools', '계산기'], ['/review', '리뷰']]
     : [['/review', T.nav.review], ['/diary', T.nav.diary], ['/list', T.nav.list], ['/about', T.nav.about]];
   const navHtml = NAV.map(([href, label]) => `<a href="${lp(lang, href)}"${nav === href ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('');
   const langHtml = `<details class="lang"><summary aria-label="${esc(T.language)}">${esc(LANG_META[lang].short)}</summary><div class="lang-menu">${LANGS.map((l) => {
@@ -89,6 +90,7 @@ ${articleMeta}
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(ogImage)}">
 <meta name="theme-color" content="#ffffff">
+<script>try{if(localStorage.getItem('pm-big')==='1')document.documentElement.classList.add('big')}catch(e){}</script>
 ${verify}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -104,7 +106,7 @@ ${lds}
   <div class="wrap hd-in">
     <a class="logo" href="${lp(lang, '/')}" aria-label="${esc(X.name)}">${esc(lang === 'ko' ? config.siteName : T.brand)}<span class="logo-chk">${CHECK_SVG}</span></a>
     <nav class="nav" aria-label="${esc(T.menu)}">${navHtml}</nav>
-    <div class="hd-tools"><a class="hd-search" href="${lp(lang, '/search')}" aria-label="${esc(T.searchTitle)}">${SEARCH_SVG}</a>${langHtml}</div>
+    <div class="hd-tools"><a class="hd-search" href="${lp(lang, '/search')}" aria-label="${esc(T.searchTitle)}">${SEARCH_SVG}</a>${lang === 'ko' ? `<a class="hd-my" href="/my" aria-label="내 목록 (저장한 글)"${nav === '/my' ? ' aria-current="page"' : ''}>${HEART_SVG}<i class="hd-cnt" hidden></i></a><button type="button" class="hd-big" aria-pressed="false" aria-label="글자 크게 보기" title="글자 크게">가<small>+</small></button>` : ''}${langHtml}</div>
   </div>
 </header>
 <main id="main">
@@ -115,7 +117,7 @@ ${body}
     <p class="ft-brand"><b>${esc(lang === 'ko' ? config.siteName : T.brand)}</b><span>${esc(X.tagline)}</span></p>
     <p class="ft-note">${esc(T.ftNote)}</p>
     ${lang === 'ko' ? '<p class="ft-note">픽키맘은 정부·공공기관의 공식 사이트가 아니에요. 지원금과 서류 정보는 확인일 기준이며, 최종 확인은 담당 기관에서 해 주세요. 사진은 AI로 연출한 이미지예요.</p>' : ''}
-    ${lang === 'ko' ? '<p class="ft-links ft-menu"><a href="/benefits">지원금·지원사업</a><a href="/life">생활꿀팁</a><a href="/forms">양식·서식</a><a href="/review">픽키 리뷰</a><a href="/diary">살림 일기</a><a href="/list">준비물 목록</a></p>' : ''}
+    ${lang === 'ko' ? '<p class="ft-links ft-menu"><a href="/benefits">지원금·지원사업</a><a href="/life">생활꿀팁</a><a href="/forms">양식·서식</a><a href="/tools">계산기</a><a href="/tools/benefit-finder">우리 집 혜택 찾기</a><a href="/my">내 목록</a><a href="/review">픽키 리뷰</a><a href="/diary">살림 일기</a><a href="/list">준비물 목록</a></p>' : ''}
     <p class="ft-links"><a href="${lp(lang, '/about')}">${esc(T.ftAbout)}</a><a href="${lp(lang, '/disclosure')}">${esc(T.ftDisclosure)}</a><a href="${lp(lang, '/privacy')}">${esc(T.ftPrivacy)}</a></p>
     <p class="ft-langs">${LANGS.map((l) => `<a href="${lp(l, '/')}" hreflang="${LANG_META[l].hreflang}" lang="${LANG_META[l].html}">${esc(LANG_META[l].name)}</a>`).join('')}</p>
     ${contact ? `<p class="ft-contact">${contact}</p>` : ''}

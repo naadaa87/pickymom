@@ -988,6 +988,8 @@
         card('정보 글 조회', num(n.guidePv), '', '지원금·생활꿀팁·서식') +
         card('공식 창구 이동', num(n.out), delta(n.out, p.out), '정보 글 조회 대비 ' + pct(n.out, n.guidePv)) +
         card('서식 내려받기', num(n.dl), delta(n.dl, p.dl), '') +
+        card('계산기 사용', num(n.tool || 0), delta(n.tool || 0, p.tool || 0), '혜택 찾기·계산기 결과를 본 횟수') +
+        card('공유·저장', num((n.share || 0) + (n.save || 0)), '', '공유 ' + num(n.share || 0) + ' · 저장 ' + num(n.save || 0) + ' · 달력 ' + num(n.ics || 0)) +
         card('구매 링크 클릭', num(n.clicks), delta(n.clicks, p.clicks), '리뷰 조회 대비 ' + pct(n.clicks, n.reviewPv)) +
         card('사이트 안 검색', num(n.search), delta(n.search, p.search), '') +
         card('준비물 체크 사용', num(n.list), delta(n.list, p.list), '인쇄 ' + num(n.print) + '번') +
@@ -1138,7 +1140,8 @@
 
   // ───────── 정보 글 (지원금·생활꿀팁·서식) ─────────
   var GK = { benefit: '지원금·지원사업', life: '생활꿀팁', form: '양식·서식' };
-  var GS = { birth: '출산·육아', school: '입학·돌봄', home: '이사·주거', money: '생활비·살림' };
+  var GS = { birth: '임신·출산·육아', school: '입학·학교생활', home: '이사·주거·집 관리', money: '생활비·살림', care: '건강·부모님 돌봄', work: '일·휴직·재취업', trip: '여행·나들이' };
+  var FT = { all: '누구나', preg: '임신', baby: '0~2세', kid: '3~6세', elem: '초등', teen: '중고등', univ: '대학생', rent: '월세·전세', move: '이사', dual: '맞벌이·직장', jobless: '구직·쉬는 중', multi: '다자녀', single: '한부모', parents: '부모님 65+', disab: '장애', multicul: '다문화', lowinc: '저소득·소득 감소', youth: '청년' };
   var GPATH = { benefit: '/benefits/', life: '/life/', form: '/forms/' };
   var guideFilter = 'all';
   function gDue(g, t) { return (g.next_check && g.next_check <= t) || (g.deadline && g.deadline < t); }
@@ -1193,12 +1196,13 @@
   function viewGuideEdit(id) {
     shell('guides', '정보 글', '<p class="muted pad">불러오는 중…</p>', { back: '#/guides', noTabs: true });
     var load = id === 'new'
-      ? api('GET', 'guides').then(function (d) { return { guide: { id: 0, kind: 'benefit', slug: '', title: '', lead: '', scope: '', body: '## 이 순서대로 확인합니다\n\n1. \n\n2. \n\n## 한눈에 보는 체크표\n\n| 항목 | 확인할 것 |\n|---|---|\n|  |  |\n\n## 자주 묻는 질문\n\n### 질문\n\n답', description: '', photo: '', situations: '', keywords: '', deadline: '', checked_at: today(), next_check: '', cta: null, links: [], related: [], files: [], status: 'published' }, all: d.guides }; })
+      ? api('GET', 'guides').then(function (d) { return { guide: { id: 0, tags: '', income: 0, region: '', topic: '', kind: 'benefit', slug: '', title: '', lead: '', scope: '', body: '## 이 순서대로 확인합니다\n\n1. \n\n2. \n\n## 한눈에 보는 체크표\n\n| 항목 | 확인할 것 |\n|---|---|\n|  |  |\n\n## 자주 묻는 질문\n\n### 질문\n\n답', description: '', photo: '', situations: '', keywords: '', deadline: '', checked_at: today(), next_check: '', cta: null, links: [], related: [], files: [], status: 'published' }, all: d.guides }; })
       : api('GET', 'guides/' + id);
     Promise.all([load, PHOTOS ? Promise.resolve({ photos: PHOTOS }) : api('GET', 'photos')]).then(function (r) {
       PHOTOS = r[1].photos;
       var g = r[0].guide;
       g.sits = g.sits || String(g.situations || '').split(/\s+/).filter(Boolean);
+      g.tagList = g.tagList || String(g.tags || '').split(/\s+/).filter(Boolean);
       GE = { g: g, all: r[0].all || [], dirty: false, pick: false,
         linksText: linesOf(g.links, function (l) { return l.label + ' | ' + l.url; }),
         filesText: linesOf(g.files, function (f) { return [f.label, f.href, f.name, f.type, f.desc || ''].join(' | ').replace(/ \| $/, ''); }),
@@ -1219,6 +1223,9 @@
       '<label class="fl">첫 문단<textarea data-gf="lead" rows="3" maxlength="600" placeholder="누가, 지금 무엇을 하면 되는지 두세 문장으로">' + esc(g.lead) + '</textarea></label>' +
       '<label class="fl">범위 한 줄 (선택)<input data-gf="scope" value="' + esc(g.scope) + '" maxlength="120" placeholder="예: 전국 공통 / 2026년 기준"></label>' +
       '<div class="fl">상황<div class="ckrow">' + Object.keys(GS).map(function (k) { return '<label class="ck"><input type="checkbox" data-gsit="' + k + '"' + (g.sits.indexOf(k) >= 0 ? ' checked' : '') + '> ' + GS[k] + '</label>'; }).join('') + '</div></div>' +
+      '<div class="fl">우리 집 혜택 찾기에 보일 대상<div class="ckrow">' + Object.keys(FT).map(function (k) { return '<label class="ck"><input type="checkbox" data-gtag="' + k + '"' + (g.tagList.indexOf(k) >= 0 ? ' checked' : '') + '> ' + FT[k] + '</label>'; }).join('') + '</div></div>' +
+      '<div class="two"><label class="fl">소득 기준 (기준중위소득 %, 없으면 0)<input type="number" data-gf="income" value="' + esc(g.income || 0) + '" min="0" max="300"></label>' +
+      '<label class="fl">지역<select data-gf="region">' + [['', '전국'], ['seoul', '서울'], ['gyeonggi', '경기'], ['seoul,gyeonggi', '서울·경기'], ['local', '지자체마다 다름']].map(function (o) { return '<option value="' + o[0] + '"' + ((g.region || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
       '<div class="fl">대표 사진<div class="gphoto">' + (photo ? '<img src="/photos/' + esc(photo.id) + '-s.webp" alt=""><span>' + esc(photo.id + ' · ' + photo.title) + '</span>' : '<span class="muted">사진 없음</span>') + '<button type="button" class="btn btn-line btn-sm" data-act="gpick">' + (GE.pick ? '닫기' : '사진 고르기') + '</button></div>' +
       (GE.pick ? '<div class="pgrid">' + PHOTOS.filter(function (p) { return !/^m/.test(p.id); }).map(function (p) { return '<button type="button" data-act="gphoto" data-v="' + p.id + '" class="' + (p.id === g.photo ? 'on' : '') + '" title="' + esc(p.title) + '"><img src="/photos/' + p.id + '-s.webp" alt="" loading="lazy"><span>' + p.id + '</span></button>'; }).join('') + '<button type="button" data-act="gphoto" data-v="" class="none">사진 빼기</button></div>' : '') + '</div>' +
       '<label class="fl">본문<textarea data-gf="body" rows="18" class="mono">' + esc(g.body) + '</textarea><span class="hint">## 소제목 · ### 작은 제목 · 1. 순서 · - 목록 · **굵게** · [이름](https://주소) · 표는 | 항목 | 확인할 것 | 다음 줄에 |---|---|</span></label>' +
@@ -1266,6 +1273,13 @@
         if (tg.checked) g.sits.push(k);
         GE.dirty = true;
       }
+      if (tg.hasAttribute('data-gtag')) {
+        var t2 = tg.getAttribute('data-gtag');
+        g.tagList = g.tagList.filter(function (x) { return x !== t2; });
+        if (tg.checked) g.tagList.push(t2);
+        GE.dirty = true;
+      }
+      if (tg.tagName === 'SELECT' && tg.hasAttribute('data-gf')) { g[tg.getAttribute('data-gf')] = tg.value; GE.dirty = true; }
     });
     v.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]');
@@ -1285,6 +1299,7 @@
           photo: g.photo, situations: g.sits.join(' '), keywords: g.keywords, deadline: g.deadline, checked_at: g.checked_at, next_check: g.next_check,
           cta: g.cta, links: parseLines(GE.linksText, ['label', 'url']), files: parseLines(GE.filesText, ['label', 'href', 'name', 'type', 'desc']),
           related: Array.isArray(g.related) ? g.related.join(' ') : g.related, status: g.status,
+          tags: g.tagList.join(' '), income: g.income, region: g.region, topic: g.topic,
         };
         var bar = document.querySelector('.bar'); bar.classList.add('busy');
         api('POST', 'guides', body).then(function (r) {
