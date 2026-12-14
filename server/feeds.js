@@ -85,7 +85,9 @@ const WELCOME_MORE = ['DuckDuckBot', 'DuckAssistBot', 'MistralAI-User', 'YouBot'
 export function robots(request) {
   const base = siteUrl(request);
   const rules = 'Allow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /search\nDisallow: /*/search\nDisallow: /my';
-  const daum = RT.v.daum ? `\n${RT.v.daum}\n` : '';
+  // 관리 화면 값이 먼저, 없으면 site.config.json의 daumWebmasterPin
+  const pin = RT.v.daum || SITE.daumWebmasterPin || '';
+  const daum = /^#DaumWebMasterTool:/.test(pin) ? `\n${pin}\n` : '';
   const body = `User-agent: *\n${rules}\n\n${[...WELCOME, ...WELCOME_MORE].map((b) => `User-agent: ${b}`).join('\n')}\n${rules}\n\nSitemap: ${base}/sitemap.xml\n${daum}\n# AI가 읽기 쉬운 안내: ${base}/llms.txt\n# 전체 글 목록(JSON): ${base}/feed.json\n`;
   return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }
