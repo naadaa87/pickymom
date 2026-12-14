@@ -242,7 +242,7 @@ export async function toolPage(request, env, key) {
     ${key === 'median-income' || key === 'benefit-finder' ? jsonScript('median', MEDIAN) : ''}
     ${key === 'benefit-finder' ? jsonScript('tag-labels', TAG_LABELS) : ''}
   </div>
-  <script src="/assets/tools.js?v=20261206b" defer></script>`;
+  <script src="/assets/tools.js?v=20261215" defer></script>`;
   const graph = [
     { '@type': 'WebApplication', name: T.title, url: `${base}/tools/${key}`, description: T.desc, applicationCategory: 'FinanceApplication', operatingSystem: 'Any', inLanguage: 'ko-KR', offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' } },
     crumbLd(base, [['픽키맘', '/'], ['계산기', '/tools'], [T.title, `/tools/${key}`]]),
@@ -282,7 +282,7 @@ export async function myPage(request, env) {
     </div>
     ${jsonScript('guide-index', index)}
   </div>
-  <script src="/assets/tools.js?v=20261206b" defer></script>`;
+  <script src="/assets/tools.js?v=20261215" defer></script>`;
   return page(request, {
     lang: 'ko', path: '/my', alternates: ['ko'], noindex: true, nav: '/my', title: '내 목록',
     description: '저장한 글과 최근 본 글, 저장한 계산 결과를 모아 봐요.', body,

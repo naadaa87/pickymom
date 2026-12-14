@@ -59,13 +59,19 @@ export function faqItems(post, lang) {
   if (xs.length === 1 && xs[0].bought_at) items.push({ q: T.faqHowLongQ, a: T.faqHowLongA(fmtMonthL(xs[0].bought_at, lang), xs[0].stage) });
   const down = plainText(post.downside, 220);
   if (down) items.push({ q: T.faqDownQ, a: down });
-  if (xs.length) items.push({ q: T.faqPaidQ, a: post.acquired === 'gift' ? T.faqPaidGift : `${T.faqPaidOwn}${xs.some(linkable) ? T.faqPaidFee : ''}` });
+  if (xs.length) items.push({ q: T.faqPaidQ, a: post.acquired === 'paid' ? T.faqPaidPaid : post.acquired === 'gift' ? T.faqPaidGift : `${T.faqPaidOwn}${xs.some(linkable) ? T.faqPaidFee : ''}` });
   return items.slice(0, 10);
 }
 
 // ───────── 구조화 데이터 ─────────
 export const person = (base) => ({ '@type': 'Person', '@id': `${base}/#author`, name: SITE.siteName, alternateName: ['Picky Mom', '피키맘', 'pickymom'], url: `${base}/about` });
-export const publisher = (base) => ({ '@type': 'Organization', '@id': `${base}/#publisher`, name: SITE.siteName, alternateName: 'Picky Mom', url: `${base}/`, logo: { '@type': 'ImageObject', url: `${base}/apple-touch-icon.png` } });
+export const publisher = (base) => ({
+  '@type': 'Organization', '@id': `${base}/#publisher`, name: SITE.siteName, alternateName: ['Picky Mom', '피키맘', 'pickymom'], url: `${base}/`,
+  logo: { '@type': 'ImageObject', url: `${base}/apple-touch-icon.png` }, slogan: SITE.tagline, description: SITE.description,
+  knowsAbout: ['정부 지원금', '출산·육아 지원', '생활꿀팁', '가정 서식과 체크리스트', '생활용품 리뷰'],
+  contactPoint: [{ '@type': 'ContactPoint', contactType: '협찬·리뷰·제휴 문의', url: `${base}/partnership`, availableLanguage: ['ko', 'en'] }],
+  ...(SITE.instagram ? { sameAs: [`https://www.instagram.com/${String(SITE.instagram).replace(/^@/, '')}/`] } : {}),
+});
 
 export function siteLd(request, lang) {
   const base = siteUrl(request);
@@ -150,7 +156,7 @@ export function postMarkdown(request, post, lang) {
   out.push(`- ${T.brand}${lang === 'ko' ? '' : ' (픽키맘)'} · ${fmtDayL(String(post.publish_at).slice(0, 10), lang)}`);
   out.push(`- URL: ${base}${lp(lang, postPath(post))}`);
   if (post.type === 'review') {
-    out.push(`- ${post.acquired === 'gift' ? T.giftSentence : T.ownSentence}`);
+    out.push(`- ${post.acquired === 'paid' ? T.paidSentence : post.acquired === 'gift' ? T.giftSentence : T.ownSentence}${post.acquired !== 'own' && post.sponsor ? ` (${T.sponsorBy(post.sponsor)})` : ''}`);
     if (xs.some(linkable)) out.push(`- ${T.coupangSentence}`);
   }
   if (lang !== 'ko' && T.mtNotice) out.push(`- ${T.mtNotice}`);
@@ -205,8 +211,11 @@ export async function llmsTxt(request, env, full = false) {
     '## 주요 화면 (Key pages)', '',
     `- [지원금·지원사업](${base}/benefits), [생활꿀팁](${base}/life), [양식·서식](${base}/forms)`,
     `- 상황별 모음: ${Object.keys(SITUATIONS).map((k) => `[${SITUATIONS[k].label}](${base}/situations/${k})`).join(', ')}`,
+    `- [자주 묻는 질문 모음](${base}/faq): 글마다 있는 질문과 짧은 답을 한곳에 모은 화면. 종류별: [지원금](${base}/faq/benefits), [생활꿀팁](${base}/faq/life), [서식](${base}/faq/forms)`,
+    `- [전체 글 목록 JSON](${base}/feed.json): 정보 글 전체의 제목, 요약, 확인일, 마크다운 주소 (JSON Feed 1.1)`,
+    `- [협찬·리뷰·제휴 문의](${base}/partnership): 브랜드·기관의 제품 협찬 리뷰, 콘텐츠 제휴, 기관 협업 제안을 받는 곳. 협찬 글은 제목 아래에 '협찬' 또는 '광고'로 표시합니다.`,
     `- 계산기: ${TOOL_KEYS.map((k) => `[${TOOLS[k].title}](${base}/tools/${k})`).join(', ')} — 입력값은 브라우저 안에서만 계산합니다.`,
-    `- [픽키 리뷰](${base}/review): 리뷰 전체. 분야: [주방](${base}/review/kitchen), [생활](${base}/review/living), [육아](${base}/review/baby)`,
+    `- [픽키 리뷰](${base}/review): 리뷰 전체. 분야: [주방](${base}/review/kitchen), [생활](${base}/review/living), [육아](${base}/review/baby) 외 식품, 가전·디지털, 뷰티·위생, 교육·놀이, 여행·체험, 반려동물, 앱·서비스`,
     `- [살림 일기](${base}/diary)`,
     `- [준비물 목록](${base}/list)`,
     `- [픽키맘 소개](${base}/about): 원칙과 판정을 읽는 법`,
@@ -259,7 +268,7 @@ export async function pingIndexNow(request, env, paths) {
     const host = new URL(base).host;
     if (/localhost|127\.0\.0\.1/.test(host) || !paths.length) return;
     const key = await indexNowKey(env);
-    const urlList = [...new Set(paths)].slice(0, 200).map((p) => base + p);
+    const urlList = [...new Set(paths)].slice(0, 2000).map((p) => base + p);
     const res = await fetch('https://api.indexnow.org/indexnow', {
       method: 'POST',
       headers: { 'content-type': 'application/json; charset=utf-8' },

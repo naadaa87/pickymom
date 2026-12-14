@@ -12,6 +12,10 @@ import { translate, translationStatus, dropTranslations, translationReady } from
 import { pingIndexNow, pathsForPost, indexNowKey } from './seo.js';
 import { FOREIGN } from './i18n.js';
 import { listAdminGuides, getGuide, saveGuide, markChecked, deleteGuide, listReports, updateReport, deleteReport, photoList } from './admin-guides.js';
+import { listInquiries, updateInquiry, deleteInquiry, inquiryCount, cleanVerify } from './partner.js';
+import { allPaths } from './feeds.js';
+import { loadRuntime, VERIFY_KEYS, CANON, RT } from './runtime.js';
+import { setMeta } from './schema.js';
 import { CATS, ITEMS, PERIODS, VERDICTS, STAGES, IN_USE, MARKS, POINTS, CHECK_DEFAULTS, PRICE_BANDS, LIST_STATES } from './labels.js';
 
 const IMG_ID = /^[A-Za-z0-9_-]{8,40}$/;
@@ -32,7 +36,8 @@ function normalizePost(b) {
     category: type === 'review' ? pick(b.category, Object.keys(CATS), '') : '',
     item: type === 'review' ? oneLine(b.item, 30) : '',
     period: pick(b.period, PERIODS, ''),
-    acquired: pick(b.acquired, ['own', 'gift'], 'own'),
+    acquired: pick(b.acquired, ['own', 'gift', 'paid'], 'own'),
+    sponsor: oneLine(b.sponsor, 60).trim(),
     cover_id: IMG_ID.test(b.cover_id || '') ? b.cover_id : '',
     keywords: splitTags(clip(b.keywords, 400)).join(', '),
     tldr: clip(b.tldr, 800),
@@ -119,13 +124,13 @@ async function savePost(request, env, context) {
     publishAt = '';
   }
 
-  const cols = [post.type, post.slug, post.title, post.summary, post.body, post.downside, post.category, post.item, post.period, post.acquired, post.cover_id, post.keywords, post.tldr, post.faq, status, publishAt, publishing ? 1 : 0, now];
+  const cols = [post.type, post.slug, post.title, post.summary, post.body, post.downside, post.category, post.item, post.period, post.acquired, post.sponsor, post.cover_id, post.keywords, post.tldr, post.faq, status, publishAt, publishing ? 1 : 0, now];
   let id = post.id;
   if (id) {
-    await env.DB.prepare(`UPDATE posts SET type = ?, slug = ?, title = ?, summary = ?, body = ?, downside = ?, category = ?, item = ?, period = ?, acquired = ?, cover_id = ?, keywords = ?, tldr = ?, faq = ?, status = ?, publish_at = ?, checklist_ok = ?, updated_at = ? WHERE id = ?`)
+    await env.DB.prepare(`UPDATE posts SET type = ?, slug = ?, title = ?, summary = ?, body = ?, downside = ?, category = ?, item = ?, period = ?, acquired = ?, sponsor = ?, cover_id = ?, keywords = ?, tldr = ?, faq = ?, status = ?, publish_at = ?, checklist_ok = ?, updated_at = ? WHERE id = ?`)
       .bind(...cols, id).run();
   } else {
-    const r = await env.DB.prepare(`INSERT INTO posts (type, slug, title, summary, body, downside, category, item, period, acquired, cover_id, keywords, tldr, faq, status, publish_at, checklist_ok, updated_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    const r = await env.DB.prepare(`INSERT INTO posts (type, slug, title, summary, body, downside, category, item, period, acquired, sponsor, cover_id, keywords, tldr, faq, status, publish_at, checklist_ok, updated_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(...cols, now).run();
     id = r.meta.last_row_id;
   }
@@ -382,7 +387,7 @@ async function runTranslate(request, env) {
 // ───────── 상태, 백업 ─────────
 async function status(env) {
   const counts = {};
-  for (const t of ['posts', 'products', 'followups', 'lists', 'images', 'guides', 'reports']) {
+  for (const t of ['posts', 'products', 'followups', 'lists', 'images', 'guides', 'reports', 'inquiries']) {
     const r = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first();
     counts[t] = r ? r.n : 0;
   }
@@ -394,6 +399,10 @@ async function status(env) {
     images: env.IMAGES ? 'r2' : 'd1',
     translate: translationReady(env),
     indexnow,
+    newInquiries: ((await env.DB.prepare(`SELECT COUNT(*) AS n FROM inquiries WHERE status = 'new'`).first()) || { n: 0 }).n,
+    domain: { canon: CANON, live: RT.live },
+    verify: { ...RT.v },
+    notify: !!env.NOTIFY_WEBHOOK,
     counts,
     labels: { CATS, ITEMS, PERIODS, VERDICTS, STAGES, IN_USE, MARKS, POINTS, CHECK_DEFAULTS, PRICE_BANDS, LIST_STATES },
     today: kstDay(),
@@ -401,7 +410,7 @@ async function status(env) {
 }
 async function backup(env) {
   const out = { exported_at: nowIso(), note: '사진 파일은 빠져 있어요. 사진 원본은 휴대폰 사진첩에 있어요.' };
-  for (const t of ['posts', 'products', 'checks', 'followups', 'lists', 'list_items', 'clicks', 'tr', 'stat', 'guides', 'reports', 'guide_log']) {
+  for (const t of ['posts', 'products', 'checks', 'followups', 'lists', 'list_items', 'clicks', 'tr', 'stat', 'guides', 'reports', 'guide_log', 'inquiries']) {
     const { results } = await env.DB.prepare(`SELECT * FROM ${t}`).all();
     out[t] = results;
   }
@@ -443,6 +452,27 @@ export async function admin(request, env, parts, url, context) {
     if (id && m === 'POST') return updateReport(request, env, id);
     if (id && m === 'DELETE') return deleteReport(env, id);
   }
+  if (a === 'inquiries') {
+    if (!b && m === 'GET') return url.searchParams.get('count') ? inquiryCount(env) : listInquiries(env);
+    if (id && m === 'POST') return updateInquiry(request, env, id);
+    if (id && m === 'DELETE') return deleteInquiry(env, id);
+  }
+  if (a === 'verify' && m === 'POST') {
+    // 검색 등록 확인 값 저장 (네이버·구글·빙 메타 태그 값, 다음 웹마스터도구 PIN 줄)
+    const body = await readBody(request, 3000);
+    if (!body) return fail('내용을 읽지 못했어요.');
+    const saved = {};
+    for (const k of VERIFY_KEYS) {
+      if (!(k in body)) continue;
+      const v = cleanVerify(k, body[k]);
+      if (String(body[k] || '').trim() && !v) return fail(`${{ naver: '네이버', google: '구글', bing: '빙', daum: '다음' }[k]} 값의 모양이 맞지 않아요. 복사한 값을 다시 확인해 주세요.`);
+      await setMeta(env, `v_${k}`, v);
+      saved[k] = v;
+    }
+    await loadRuntime(env, true);
+    await bumpVersion(env);
+    return json({ ok: true, saved });
+  }
   if (a === 'preview' && m === 'POST') return preview(request, env);
   if (a === 'images' && m === 'POST') return uploadImage(request, env);
   if (a === 'due' && m === 'GET') return dueList(env);
@@ -463,7 +493,7 @@ export async function admin(request, env, parts, url, context) {
   if (a === 'kpi' && m === 'GET') return kpi(env, url);
   if (a === 'translate' && m === 'POST') return runTranslate(request, env);
   if (a === 'translations' && m === 'GET') return json({ ok: true, ...(await translationStatus(env)) });
-  if (a === 'indexnow' && m === 'POST') { await indexNowKey(env); await pingIndexNow(request, env, ['/', '/benefits', '/life', '/forms', '/review', '/diary', '/list', '/en', '/zh', '/ja']); return json({ ok: true }); }
+  if (a === 'indexnow' && m === 'POST') { await indexNowKey(env); await pingIndexNow(request, env, await allPaths(env)); return json({ ok: true }); }
   if (a === 'samples' && m === 'POST') { await insertSamples(env); await bumpVersion(env); return json({ ok: true }); }
   if (a === 'backup' && m === 'GET') return backup(env);
   return fail('없는 기능이에요.', 404);

@@ -5,6 +5,7 @@ import { page, siteUrl, SITE } from './layout.js';
 import { PHOTO_MAP } from './photos.js';
 import { crumbLd, faqLd, person, publisher, siteLd } from './seo.js';
 import { TOOLS, TOOL_KEYS, TOOL_FOR_GUIDE, toolCard, shareBar } from './tools.js';
+import { partnerBand } from './partner.js';
 
 export const KINDS = {
   benefit: {
@@ -230,11 +231,12 @@ export async function homeKo(request, env, extra) {
           <li><b>확인한 날짜를 적어요</b><span>모든 글에 확인일을 붙이고, 제도가 바뀌면 고친 날짜와 함께 바꿔요.</span></li>
           <li><b>신청은 공식 창구에서</b><span>픽키맘은 신청을 대신하지 않고, 개인정보나 인증번호를 묻지 않아요.</span></li>
         </ol>
-        <a class="btn btn-line" href="/about">픽키맘 소개 보기</a>
+        <a class="btn btn-line" href="/about">픽키맘 소개 보기</a> <a class="btn btn-line" href="/faq">자주 묻는 질문 모음</a>
       </div>
     </section>
 
     ${extra || ''}
+    ${partnerBand('home')}
   </div>`;
 
   return page(request, {
@@ -427,6 +429,7 @@ export async function guidePage(request, env, kind, slug) {
     title: g.title, description: g.description || plainText(g.lead, 150), image, body,
     keywords: [K.label, ...g.sits.map((s) => SITUATIONS[s].label), g.keywords].filter(Boolean).join(', '),
     article: { published: g.created_at, modified: `${g.checked_at}T00:00:00.000Z`, section: K.label, tags: g.sits.map((s) => SITUATIONS[s].label) },
+    head: `<link rel="alternate" type="text/markdown" href="${esc(path)}.md" title="마크다운 판">`,
     jsonld: { '@context': 'https://schema.org', '@graph': graph },
   });
 }
@@ -474,3 +477,60 @@ export function guideMarkdownOf(request, g) {
 }
 
 export { fmtKo, fmtDot };
+
+// ───────── 자주 묻는 질문 모음 (/faq, /faq/benefits …) ─────────
+// 글마다 있는 '자주 묻는 질문'을 한곳에 모아, 질문으로 찾는 사람과 AI 답변 엔진이 바로 답과 근거 글을 찾게 해요.
+const FAQ_PATHS = { benefits: 'benefit', life: 'life', forms: 'form' };
+export async function faqHubPage(request, env, sub = '') {
+  const kind = FAQ_PATHS[sub] || '';
+  if (sub && !kind) return null;
+  const base = siteUrl(request);
+  const all = await allGuidesFull(env);
+  const rows = [];
+  for (const g of all) for (const f of faqOf(g.body)) rows.push({ g, q: f.q, a: f.a });
+  const count = { benefit: 0, life: 0, form: 0 };
+  for (const r of rows) count[r.g.kind] += 1;
+  const path = kind ? `/faq/${sub}` : '/faq';
+  const tabs = `<nav class="chips faq-tabs" aria-label="종류"><a class="chip${kind ? '' : ' on'}" href="/faq">전체 ${rows.length}</a>${Object.entries(FAQ_PATHS).map(([p, k]) => `<a class="chip${k === kind ? ' on' : ''}" href="/faq/${p}">${esc(KINDS[k].short || KINDS[k].label)} ${count[k]}</a>`).join('')}</nav>`;
+  const item = (r) => `<article class="fq" data-q="${esc((r.q + ' ' + r.g.title + ' ' + (r.g.topic || '')).toLowerCase())}"><h3>${esc(r.q)}</h3><p>${esc(r.a.length > 260 ? r.a.slice(0, 258).replace(/\s+\S*$/, '') + '…' : r.a)}</p><a href="${esc(guidePath(r.g))}"><span class="kb kb-${r.g.kind}">${esc(KINDS[r.g.kind].short || KINDS[r.g.kind].label)}</span>${esc(r.g.title)}<span class="arr" aria-hidden="true">→</span></a></article>`;
+  let listHtml; let ldRows;
+  if (kind) {
+    const mine = rows.filter((r) => r.g.kind === kind);
+    ldRows = mine;
+    listHtml = `<div class="fqs">${mine.map(item).join('')}</div>`;
+  } else {
+    // 전체 화면은 상황별로 묶어서 몇 개씩 보여 주고, 종류별 화면에서 모두 보여 줘요.
+    ldRows = [];
+    listHtml = SITUATION_KEYS.map((k) => {
+      const mine = rows.filter((r) => r.g.sits[0] === k).slice(0, 8);
+      if (!mine.length) return '';
+      ldRows.push(...mine.slice(0, 4));
+      return `<section class="fq-sec"><div class="sec-hd"><h2>${esc(SITUATIONS[k].label)}</h2><a href="/situations/${k}">관련 글 보기${ARROW}</a></div><div class="fqs">${mine.map(item).join('')}</div></section>`;
+    }).join('');
+  }
+  const title = kind ? `${KINDS[kind].label} 자주 묻는 질문` : '자주 묻는 질문 모음';
+  const desc = kind
+    ? `${KINDS[kind].label} 글에서 독자가 자주 묻는 질문 ${count[kind]}가지와 짧은 답을 모았어요. 답마다 근거가 되는 글로 이어져요.`
+    : `지원금, 생활꿀팁, 서식에 대해 자주 묻는 질문 ${rows.length}가지와 짧은 답을 모았어요. 답마다 공식 자료로 확인한 글로 이어져요.`;
+  const body = `<div class="wrap">
+    <header class="pg-hd">
+      <p class="pg-k"><span class="kb kb-tool">질문으로 찾기</span></p>
+      <h1>${esc(title)}</h1>
+      <p>${esc(desc)} 답은 ${fmtKo(all.length ? all.map((g) => g.checked_at).sort().pop() : kstDay())} 확인 기준이에요.</p>
+    </header>
+    ${tabs}
+    <div class="lf"><input type="search" class="lf-in" placeholder="질문에서 찾기 (예: 60일, 세대주, 환불)" aria-label="질문에서 찾기" data-filter=".faq-list" data-unit="개"><span class="lf-n" aria-live="polite">${kind ? count[kind] : ''}${kind ? '개' : ''}</span></div>
+    <div class="faq-list">${listHtml}</div>
+    <p class="lf-empty" hidden>찾는 질문이 없어요. <a href="/search">전체 검색</a>을 써 보세요.</p>
+    <aside class="g-note"><p><b>픽키맘은 공식 기관이 아니에요.</b> 받을 수 있는지와 금액, 기한은 글마다 적힌 공식 창구에서 최종 확인해 주세요.</p></aside>
+  </div>`;
+  return page(request, {
+    lang: 'ko', path, alternates: ['ko'], title, description: desc, body,
+    keywords: '자주 묻는 질문, 지원금 질문, 부모급여 질문, 출생신고 질문, 전월세 서류 질문, 픽키맘',
+    jsonld: { '@context': 'https://schema.org', '@graph': [
+      { '@type': 'FAQPage', '@id': `${base}${path}#faq`, url: base + path, name: title, inLanguage: 'ko-KR', isPartOf: { '@id': `${base}/#website` },
+        mainEntity: ldRows.slice(0, 120).map((r) => ({ '@type': 'Question', name: r.q, acceptedAnswer: { '@type': 'Answer', text: r.a, url: base + guidePath(r.g) } })) },
+      crumbLd(base, [['픽키맘', '/'], ['자주 묻는 질문', '/faq'], ...(kind ? [[KINDS[kind].label, path]] : [])]),
+    ] },
+  });
+}

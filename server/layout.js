@@ -1,15 +1,18 @@
 // 모든 공개 화면의 틀 (머리, 바닥, 검색용 정보, 언어 고르기)
 import config from '../site.config.json';
+import { RT, CANON, CANON_HOST } from './runtime.js';
 import { esc } from './util.js';
 import { tr, lp, LANGS, LANG_META } from './i18n.js';
 
-export const ASSET_VER = '20261206b';
+export const ASSET_VER = '20261215';
 export const SITE = config;
 
 export function siteUrl(request) {
-  // site.config.json의 주소를 쓰되, 비어 있으면 지금 접속한 주소를 써요.
-  const base = String(config.siteUrl || '').replace(/\/+$/, '');
-  return base || new URL(request.url).origin;
+  // 대표 주소(site.config.json)로 들어온 요청이거나 대표 도메인이 연결된 뒤에는 대표 주소를 써요.
+  // 그 전에는 지금 접속한 주소를 그대로 써서, 도메인 연결 전에도 대표 주소가 어긋나지 않아요.
+  const u = new URL(request.url);
+  if (!CANON) return u.origin;
+  return u.hostname === CANON_HOST || RT.live ? CANON : u.origin;
 }
 
 export const CHECK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#C73E4A"/><path d="M6.6 12.4l3.6 3.6 7.2-7.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -27,7 +30,7 @@ export function page(request, opts) {
   const {
     lang = 'ko', title = '', description = '', path = '/', image = '', type = 'website',
     body = '', jsonld = null, noindex = false, nav = '', bodyClass = '', keywords = '',
-    alternates = LANGS, article = null, query = '',
+    alternates = LANGS, article = null, query = '', head = '',
   } = opts;
   const T = tr(lang);
   const X = texts(lang);
@@ -39,9 +42,10 @@ export function page(request, opts) {
   const lds = (Array.isArray(jsonld) ? jsonld : [jsonld]).filter(Boolean)
     .map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('\n');
   const verify = [
-    config.naverSiteVerification ? `<meta name="naver-site-verification" content="${esc(config.naverSiteVerification)}">` : '',
-    config.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(config.googleSiteVerification)}">` : '',
-    config.bingSiteVerification ? `<meta name="msvalidate.01" content="${esc(config.bingSiteVerification)}">` : '',
+    // 관리 화면 '검색 등록'에 넣은 값이 먼저, 없으면 site.config.json 값
+    (RT.v.naver || config.naverSiteVerification) ? `<meta name="naver-site-verification" content="${esc(RT.v.naver || config.naverSiteVerification)}">` : '',
+    (RT.v.google || config.googleSiteVerification) ? `<meta name="google-site-verification" content="${esc(RT.v.google || config.googleSiteVerification)}">` : '',
+    (RT.v.bing || config.bingSiteVerification) ? `<meta name="msvalidate.01" content="${esc(RT.v.bing || config.bingSiteVerification)}">` : '',
   ].join('');
   // 같은 글의 다른 언어 주소 (번역이 있는 언어만)
   const alts = noindex ? '' : alternates.filter((l) => LANGS.includes(l)).map((l) => `<link rel="alternate" hreflang="${LANG_META[l].hreflang}" href="${esc(base + lp(l, path) + query)}">`).join('\n')
@@ -95,6 +99,8 @@ ${verify}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="${esc(config.siteName)}" href="/feed.xml">
+<link rel="alternate" type="application/feed+json" title="${esc(config.siteName)} 정보 글" href="/feed.json">
+${head}
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/assets/site.css?v=${ASSET_VER}">
@@ -117,8 +123,8 @@ ${body}
     <p class="ft-brand"><b>${esc(lang === 'ko' ? config.siteName : T.brand)}</b><span>${esc(X.tagline)}</span></p>
     <p class="ft-note">${esc(T.ftNote)}</p>
     ${lang === 'ko' ? '<p class="ft-note">픽키맘은 정부·공공기관의 공식 사이트가 아니에요. 지원금과 서류 정보는 확인일 기준이며, 최종 확인은 담당 기관에서 해 주세요. 사진은 AI로 연출한 이미지예요.</p>' : ''}
-    ${lang === 'ko' ? '<p class="ft-links ft-menu"><a href="/benefits">지원금·지원사업</a><a href="/life">생활꿀팁</a><a href="/forms">양식·서식</a><a href="/tools">계산기</a><a href="/tools/benefit-finder">우리 집 혜택 찾기</a><a href="/my">내 목록</a><a href="/review">픽키 리뷰</a><a href="/diary">살림 일기</a><a href="/list">준비물 목록</a></p>' : ''}
-    <p class="ft-links"><a href="${lp(lang, '/about')}">${esc(T.ftAbout)}</a><a href="${lp(lang, '/disclosure')}">${esc(T.ftDisclosure)}</a><a href="${lp(lang, '/privacy')}">${esc(T.ftPrivacy)}</a></p>
+    ${lang === 'ko' ? '<p class="ft-links ft-menu"><a href="/benefits">지원금·지원사업</a><a href="/life">생활꿀팁</a><a href="/forms">양식·서식</a><a href="/tools">계산기</a><a href="/tools/benefit-finder">우리 집 혜택 찾기</a><a href="/faq">자주 묻는 질문</a><a href="/my">내 목록</a><a href="/review">픽키 리뷰</a><a href="/diary">살림 일기</a><a href="/list">준비물 목록</a></p>' : ''}
+    <p class="ft-links">${lang === 'ko' ? '<a class="ft-partner" href="/partnership">협찬·리뷰·제휴 문의</a>' : '<a class="ft-partner" href="/partnership" hreflang="ko">Partnerships (KR)</a>'}<a href="${lp(lang, '/about')}">${esc(T.ftAbout)}</a><a href="${lp(lang, '/disclosure')}">${esc(T.ftDisclosure)}</a><a href="${lp(lang, '/privacy')}">${esc(T.ftPrivacy)}</a></p>
     <p class="ft-langs">${LANGS.map((l) => `<a href="${lp(l, '/')}" hreflang="${LANG_META[l].hreflang}" lang="${LANG_META[l].html}">${esc(LANG_META[l].name)}</a>`).join('')}</p>
     ${contact ? `<p class="ft-contact">${contact}</p>` : ''}
     <p class="ft-copy">© ${new Date().getFullYear()} ${esc(config.siteName)}${lang === 'ko' ? '' : ' · Picky Mom'}</p>

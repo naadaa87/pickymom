@@ -222,7 +222,7 @@
         var q = c.getAttribute('data-q'), show = words.every(function (w) { return q.indexOf(w) >= 0; });
         c.hidden = !show; if (show) n++;
       });
-      if (cnt) cnt.textContent = n + '편';
+      if (cnt) cnt.textContent = n + (lf.getAttribute('data-unit') || '편');
       if (none) none.hidden = n > 0;
     });
   }
@@ -239,5 +239,53 @@
     });
     var firstTbl = gbody.querySelector('.tbl');
     if (firstTbl) { var hint = document.createElement('p'); hint.className = 'rowck-hint'; hint.textContent = '표의 줄을 누르면 확인한 항목으로 표시돼요.'; firstTbl.parentNode.insertBefore(hint, firstTbl); }
+  }
+
+  // ───────── 협찬·리뷰·제휴 문의 ─────────
+  var inq = document.querySelector('form[data-inquiry]');
+  if (inq) {
+    var err = inq.querySelector('.pt-err'), doneBox = document.querySelector('.pt-done');
+    // '이 내용으로 문의' 카드를 누르면 문의 종류가 골라져요.
+    document.querySelectorAll('[data-pick-type]').forEach(function (a) {
+      a.addEventListener('click', function () {
+        var r = inq.querySelector('input[name=type][value="' + a.getAttribute('data-pick-type') + '"]');
+        if (r) r.checked = true;
+      });
+    });
+    // 쓰던 내용은 이 기기에 잠깐 남겨 두었다가(연락처 제외) 보내면 지워요.
+    var DKEY = 'pm-inq-draft';
+    try { var d0 = JSON.parse(sessionStorage.getItem(DKEY) || 'null'); if (d0) ['company', 'product', 'timing', 'message'].forEach(function (k) { if (d0[k] && inq[k] && !inq[k].value) inq[k].value = d0[k]; }); } catch (e) { /* 없음 */ }
+    inq.addEventListener('input', function () {
+      try { sessionStorage.setItem(DKEY, JSON.stringify({ company: inq.company.value, product: inq.product.value, timing: inq.timing.value, message: inq.message.value })); } catch (e) { /* 저장 못 해도 괜찮아요 */ }
+    });
+    var busy = false;
+    inq.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (busy) return;
+      var need = [['company', '회사·브랜드 이름을 적어 주세요.'], ['name', '담당자 이름을 적어 주세요.'], ['email', '답장 받을 이메일을 적어 주세요.'], ['message', '문의 내용을 적어 주세요.']];
+      for (var i = 0; i < need.length; i++) {
+        var f = inq[need[i][0]];
+        if (!f.value.trim()) { err.textContent = need[i][1]; f.focus(); return; }
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(inq.email.value.trim())) { err.textContent = '이메일 주소를 확인해 주세요.'; inq.email.focus(); return; }
+      if (!inq.agree.checked) { err.textContent = '개인정보 수집·이용에 동의해 주세요.'; inq.agree.focus(); return; }
+      var body = {};
+      ['ref', 'website', 'company', 'name', 'email', 'phone', 'category', 'product', 'url', 'offer', 'timing', 'message'].forEach(function (k) { body[k] = inq[k].value; });
+      body.type = (inq.querySelector('input[name=type]:checked') || {}).value || 'etc';
+      body.agree = 1;
+      if (body.url && !/^https?:\/\//i.test(body.url)) body.url = 'https://' + body.url;
+      busy = true; err.textContent = '';
+      var btn = inq.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = '보내는 중…';
+      fetch('/api/inquiry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.message || '보내지 못했어요. 잠시 뒤에 다시 시도해 주세요.');
+          try { sessionStorage.removeItem(DKEY); } catch (e2) { /* 무시 */ }
+          inq.hidden = true; doneBox.hidden = false;
+          doneBox.querySelector('.pt-no-v').textContent = res.j.no;
+          doneBox.focus(); doneBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        })
+        .catch(function (ex) { err.textContent = ex.message; busy = false; btn.disabled = false; btn.textContent = '문의 보내기'; });
+    });
   }
 })();

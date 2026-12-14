@@ -9,28 +9,31 @@
 // 표는 처음 요청이 들어올 때 저절로 만들어져요.
 
 import { json, fail, html, readBody, isBot, kstDay } from '../server/util.js';
-import { ensureSchema, contentVersion, getMeta } from '../server/schema.js';
+import { ensureSchema, contentVersion, getMeta, setMeta } from '../server/schema.js';
+import { loadRuntime, CANON, CANON_HOST, isLocalHost } from '../server/runtime.js';
+import { partnershipPage, submitInquiry } from '../server/partner.js';
 import { adminLogin, adminAuthed } from '../server/auth.js';
 import { admin } from '../server/admin.js';
 import { serveImage } from '../server/images.js';
-import { sitemap, rss, robots } from '../server/feeds.js';
+import { sitemap, rss, robots, jsonFeed, allPaths } from '../server/feeds.js';
 import { page } from '../server/layout.js';
 import { splitLang } from '../server/i18n.js';
 import { hit, botName, countBot } from '../server/track.js';
-import { llmsTxt, postMarkdown } from '../server/seo.js';
+import { llmsTxt, postMarkdown, pingIndexNow, indexNowKey } from '../server/seo.js';
 import { loadPost, postPath } from '../server/data.js';
 import { translationReady } from '../server/translate.js';
-import { guideListPage, guidePage, guideMarkdown, guideIcs, situationPage, KINDS, SITUATIONS } from '../server/guides.js';
+import { guideListPage, guidePage, guideMarkdown, guideIcs, situationPage, faqHubPage, KINDS, SITUATIONS } from '../server/guides.js';
 import { toolsHub, toolPage, myPage, TOOLS } from '../server/tools.js';
 import { clip, sameOrigin, tooMany, logAction, ipHashOf, nowIso } from '../server/util.js';
 
+import { CATS as CAT_LABELS } from '../server/labels.js';
 const KIND_BY_PATH = { benefits: 'benefit', life: 'life', forms: 'form' };
 import {
   homePage, reviewListPage, postPage, diaryListPage, listIndexPage, listPage, tagPage, searchPage,
   aboutPage, disclosurePage, privacyPage, notFoundPage,
 } from '../server/pages.js';
 
-const CATS = new Set(['kitchen', 'living', 'baby']);
+const CATS = new Set(Object.keys(CAT_LABELS));
 
 // ───────── API ─────────
 async function api(context, parts, url) {
@@ -39,6 +42,7 @@ async function api(context, parts, url) {
   if (route === 'health') return json({ ok: true, db: !!env.DB, admin: !!env.ADMIN_PASSWORD, images: env.IMAGES ? 'r2' : 'd1', translate: translationReady(env) });
   if (!env.DB) return fail('저장 공간(D1)이 아직 연결되지 않았어요. README의 설정 순서를 확인해 주세요.', 503);
   await ensureSchema(env);
+  await loadRuntime(env);
 
   if (route === 'hit' && request.method === 'POST') {
     try { return await hit(request, env); } catch (e) { return new Response(null, { status: 204 }); }
@@ -56,6 +60,8 @@ async function api(context, parts, url) {
     }
     return new Response(null, { status: 204 });
   }
+
+  if (route === 'inquiry' && request.method === 'POST') return submitInquiry(request, env, context);
 
   if (route === 'report' && request.method === 'POST') {
     // 독자가 보내는 '틀린 곳 알려 주기'
@@ -145,6 +151,16 @@ async function route(context, lang, p) {
   }
   if (p === '/search') return asHtml(await searchPage(request, env, lang));
   // 정보 글 (한국어만)
+  // 협찬·리뷰·제휴 문의, 자주 묻는 질문 모음 (한국어만)
+  if (p === '/partnership' || p === '/contact' || p === '/sponsor') {
+    if (lang !== 'ko' || p !== '/partnership') return Response.redirect(new URL(request.url).origin + '/partnership', 302);
+    return asHtml(await partnershipPage(request, env));
+  }
+  if ((m = p.match(/^\/faq(?:\/([a-z]{1,12}))?$/))) {
+    if (lang !== 'ko') return Response.redirect(new URL(request.url).origin + p, 302);
+    const r = await faqHubPage(request, env, m[1] || '');
+    return r ? asHtml(r) : null;
+  }
   // 계산기와 내 목록 (한국어만)
   if ((m = p.match(/^\/(tools|my)(?:\/([a-z-]{1,40}))?$/))) {
     if (lang !== 'ko') return Response.redirect(new URL(request.url).origin + p, 302);
@@ -208,10 +224,25 @@ async function handle(context) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method Not Allowed', { status: 405 });
 
     if (path.length > 1 && path.endsWith('/')) return Response.redirect(url.origin + path.replace(/\/+$/, '') + url.search, 301);
-    if (path === '/robots.txt') return robots(request);
     if (path === '/favicon.ico') return Response.redirect(url.origin + '/favicon.svg', 301);
-    if (!env.DB) return setupPage(request);
+    if (!env.DB) return path === '/robots.txt' ? robots(request) : setupPage(request);
     await ensureSchema(env);
+
+    // 대표 도메인: 대표 주소로 첫 요청이 오면 그때부터 대표 주소를 쓰고, 다른 주소(pages.dev, www)는 대표 주소로 넘겨요.
+    const rt = await loadRuntime(env);
+    if (CANON_HOST && !isLocalHost(url.hostname)) {
+      if (url.hostname === CANON_HOST) {
+        if (!rt.live) {
+          await setMeta(env, 'domain_live', '1');
+          rt.live = true;
+          // 새 주소를 검색엔진(네이버·빙 등 IndexNow)에 한 번에 알려요.
+          context.waitUntil((async () => { await indexNowKey(env); await pingIndexNow(request, env, await allPaths(env)); })().catch(() => null));
+        }
+      } else if (rt.live) {
+        return Response.redirect(CANON + path + url.search, 301);
+      }
+    }
+    if (path === '/robots.txt') return robots(request);
 
     // 검색 로봇·AI 로봇이 다녀간 횟수 (날짜별 합계)
     const bot = botName(request);
@@ -220,6 +251,7 @@ async function handle(context) {
     if (path.startsWith('/img/')) return await serveImage(request, env, path.slice(5), context);
     if (path === '/sitemap.xml') return await sitemap(request, env);
     if (path === '/feed.xml' || path === '/rss.xml') return await rss(request, env);
+    if (path === '/feed.json' || path === '/guides.json') return await jsonFeed(request, env);
     if (path === '/llms.txt' || path === '/llms-full.txt') {
       return new Response(await llmsTxt(request, env, path === '/llms-full.txt'), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=1800' } });
     }
@@ -228,6 +260,14 @@ async function handle(context) {
       // IndexNow 소유 확인 파일
       const key = await getMeta(env, 'indexnow');
       return key && key === m[1] ? new Response(key, { headers: { 'content-type': 'text/plain; charset=utf-8' } }) : new Response('Not found', { status: 404 });
+    }
+
+    // 마크다운을 달라는 요청(Accept: text/markdown)에는 글의 마크다운 판을 줘요. AI 에이전트가 쓰기 좋아요.
+    const accept = request.headers.get('accept') || '';
+    if (/text\/markdown/i.test(accept) && !/text\/html/i.test(accept) && /^\/(?:(?:en|zh|ja)\/)?(benefits|life|forms|review|diary)\/[a-z0-9-]+$/.test(path)) {
+      const [l2, r2] = splitLang(path);
+      const md = await route(context, l2, r2 + '.md');
+      if (md) { const out = new Response(md.body, md); out.headers.set('vary', 'Accept'); return out; }
     }
 
     const [lang, rest] = splitLang(path);

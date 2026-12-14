@@ -4,10 +4,11 @@ import { siteUrl, SITE } from './layout.js';
 import { PUB, postPath, listPath, allTags, tagPath } from './data.js';
 import { plainText } from './md.js';
 import { LANGS, FOREIGN, LANG_META, lp } from './i18n.js';
-import { listGuides, guidePath, KINDS, SITUATION_KEYS } from './guides.js';
+import { listGuides, guidePath, KINDS, SITUATION_KEYS, SITUATIONS } from './guides.js';
 import { TOOL_KEYS } from './tools.js';
+import { RT } from './runtime.js';
 
-const CATS = ['kitchen', 'living', 'baby'];
+import { CATS as CAT_MAP } from './labels.js';
 
 export async function sitemap(request, env) {
   const base = siteUrl(request);
@@ -24,6 +25,8 @@ export async function sitemap(request, env) {
   const entry = (path, langs, lastmod = '', image = '') => langs.map((l) => `  <url><loc>${esc(base + lp(l, path))}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}${
     langs.length > 1 ? langs.map((a) => `<xhtml:link rel="alternate" hreflang="${LANG_META[a].hreflang}" href="${esc(base + lp(a, path))}"/>`).join('') + `<xhtml:link rel="alternate" hreflang="x-default" href="${esc(base + path)}"/>` : ''}${
     image ? `<image:image><image:loc>${esc(base + image)}</image:loc></image:image>` : ''}</url>`).join('\n');
+  const { results: usedCats } = await env.DB.prepare(`SELECT DISTINCT p.category AS c FROM posts p WHERE p.type = 'review' AND ${PUB}`).bind(now).all();
+  const CATS = usedCats.map((r) => r.c).filter((c) => CAT_MAP[c]);
   const fixed = ['/', '/review', ...CATS.map((k) => `/review/${k}`), '/diary', '/list', '/about', '/disclosure', '/privacy'];
   const latest = posts.length ? day([posts[0].refreshed_at, posts[0].updated_at, posts[0].publish_at].filter(Boolean).sort().pop()) : '';
   const parts = [
@@ -33,6 +36,8 @@ export async function sitemap(request, env) {
     ...tagsKo.filter((t) => t.n >= 2).slice(0, 300).map((t) => entry(tagPath(t.tag), ['ko'])),
     ...Object.values(KINDS).map((K) => entry(K.path, ['ko'], guides.length ? day(guides.map((g) => g.checked_at).sort().pop()) : '')),
     ...SITUATION_KEYS.map((k) => entry(`/situations/${k}`, ['ko'])),
+    entry('/partnership', ['ko']),
+    entry('/faq', ['ko']), entry('/faq/benefits', ['ko']), entry('/faq/life', ['ko']), entry('/faq/forms', ['ko']),
     entry('/tools', ['ko']),
     ...TOOL_KEYS.map((k) => entry(`/tools/${k}`, ['ko'])),
     ...guides.map((g) => entry(guidePath(g), ['ko'], day(g.checked_at), g.photo ? `/photos/${g.photo}.webp` : '')),
@@ -76,10 +81,48 @@ ${p.cats.map((t) => `    <category>${esc(t)}</category>`).join('\n')}
 
 // 검색 로봇과 AI 답변 엔진의 로봇을 모두 받아요. 관리 화면과 API만 막아요.
 const WELCOME = ['Googlebot', 'Yeti', 'Bingbot', 'Daumoa', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'Amazonbot', 'meta-externalagent', 'CCBot'];
+const WELCOME_MORE = ['DuckDuckBot', 'DuckAssistBot', 'MistralAI-User', 'YouBot', 'Google-CloudVertexBot', 'kakaotalk-scrap', 'facebookexternalhit'];
 export function robots(request) {
   const base = siteUrl(request);
-  const rules = 'Allow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /search\nDisallow: /*/search';
-  const body = `User-agent: *\n${rules}\n\n${WELCOME.map((b) => `User-agent: ${b}`).join('\n')}\n${rules}\n\nSitemap: ${base}/sitemap.xml\n\n# AI가 읽기 쉬운 안내: ${base}/llms.txt\n`;
-  return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+  const rules = 'Allow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /search\nDisallow: /*/search\nDisallow: /my';
+  const daum = RT.v.daum ? `\n${RT.v.daum}\n` : '';
+  const body = `User-agent: *\n${rules}\n\n${[...WELCOME, ...WELCOME_MORE].map((b) => `User-agent: ${b}`).join('\n')}\n${rules}\n\nSitemap: ${base}/sitemap.xml\n${daum}\n# AI가 읽기 쉬운 안내: ${base}/llms.txt\n# 전체 글 목록(JSON): ${base}/feed.json\n`;
+  return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }
 
+// 정보 글 전체를 기계가 읽기 쉬운 JSON Feed 1.1로 내보내요. AI 에이전트와 수집 도구가 한 번에 목록을 가져갈 수 있어요.
+export async function jsonFeed(request, env) {
+  const base = siteUrl(request);
+  const guides = await listGuides(env, { limit: 1000 });
+  const feed = {
+    version: 'https://jsonfeed.org/version/1.1',
+    title: `${SITE.siteName} 정보 글`,
+    home_page_url: `${base}/`,
+    feed_url: `${base}/feed.json`,
+    description: SITE.description,
+    language: 'ko-KR',
+    authors: [{ name: SITE.siteName, url: `${base}/about` }],
+    _about: '각 글은 url 뒤에 .md를 붙이면 마크다운으로 받을 수 있어요. 금액과 기한은 checked_at 날짜에 공식 자료로 확인한 내용이에요. 인용할 때는 확인일과 주소를 함께 적어 주세요.',
+    items: guides.map((g) => ({
+      id: base + guidePath(g),
+      url: base + guidePath(g),
+      title: g.title,
+      summary: g.description || g.lead,
+      image: g.photo ? `${base}/photos/${g.photo}.webp` : undefined,
+      date_published: g.created_at,
+      date_modified: `${g.checked_at}T00:00:00+09:00`,
+      tags: [KINDS[g.kind].label, ...g.sits.map((x) => SITUATIONS[x].label), g.topic].filter(Boolean),
+      _pickymom: { code: g.code, kind: g.kind, checked_at: g.checked_at, deadline: g.deadline || null, markdown_url: `${base}${guidePath(g)}.md`, downloads: g.files.map((f) => base + f.href) },
+    })),
+  };
+  return new Response(JSON.stringify(feed), { headers: { 'content-type': 'application/feed+json; charset=utf-8', 'cache-control': 'public, max-age=1800', 'access-control-allow-origin': '*' } });
+}
+
+// 검색엔진에 한꺼번에 알릴 주소들 (도메인을 처음 연결했을 때, 관리 화면의 '검색엔진에 알리기')
+export async function allPaths(env) {
+  const guides = await listGuides(env, { limit: 1000 });
+  const { results: posts } = await env.DB.prepare(`SELECT p.id, p.type, p.slug FROM posts p WHERE ${PUB} ORDER BY p.publish_at DESC LIMIT 500`).bind(nowIso()).all();
+  return ['/', '/benefits', '/life', '/forms', '/tools', ...TOOL_KEYS.map((k) => `/tools/${k}`), ...SITUATION_KEYS.map((k) => `/situations/${k}`),
+    '/faq', '/faq/benefits', '/faq/life', '/faq/forms', '/partnership', '/review', '/diary', '/list', '/about',
+    ...guides.map(guidePath), ...posts.map(postPath)];
+}

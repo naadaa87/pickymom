@@ -1,13 +1,14 @@
 // 공개 화면 (한국어, 영어, 중국어, 일본어)
-import { esc, addMonths, kstDay } from './util.js';
+import { esc, addMonths, kstDay, nowIso } from './util.js';
 import { renderMarkdown, plainText } from './md.js';
 import { page, siteUrl, SITE, texts } from './layout.js';
-import { loadPost, listPosts, rebuyProducts, publishedLists, loadList, postPath, listPath, allTags, postsByTag, searchPosts, splitTags, tagPath } from './data.js';
+import { loadPost, listPosts, rebuyProducts, publishedLists, loadList, postPath, listPath, allTags, postsByTag, searchPosts, splitTags, tagPath, PUB } from './data.js';
 import { translatedLangs } from './translate.js';
 import { tr, lp, fmtDateL, fmtDayL, fmtMonthL, LANG_META } from './i18n.js';
 import { summaryLines, faqItems, siteLd, postLd, crumbLd, faqLd, itemListLd } from './seo.js';
 import { MARKS } from './labels.js';
 import { homeKo, searchGuides, guideCard } from './guides.js';
+import { partnerBand } from './partner.js';
 
 const PER_PAGE = 12;
 
@@ -129,7 +130,7 @@ export async function homePage(request, env, lang) {
       <h1 class="hero-title">${T.heroTitle}</h1>
       <p class="hero-sub">${esc(T.heroSub)}</p>
       ${searchForm(T, lang, '', 'search-hero')}
-      <div class="chips">${Object.keys(T.cats).map((k) => `<a class="chip" href="${lp(lang, `/review/${k}`)}">${esc(T.cats[k])}</a>`).join('')}<a class="chip chip-line" href="${lp(lang, '/about')}">${esc(T.seeRules)}</a></div>
+      <div class="chips">${Object.keys(T.cats).slice(0, 3).map((k) => `<a class="chip" href="${lp(lang, `/review/${k}`)}">${esc(T.cats[k])}</a>`).join('')}<a class="chip chip-line" href="${lp(lang, '/about')}">${esc(T.seeRules)}</a></div>
     </div>
   </section>
   <div class="wrap">
@@ -163,7 +164,9 @@ export async function reviewListPage(request, env, lang, category = '') {
     const s = p.toString();
     return s ? `?${s}` : '';
   };
-  const catChips = [['', T.all], ...Object.entries(T.cats)].map(([k, name]) =>
+  const { results: usedCats } = await env.DB.prepare(`SELECT DISTINCT p.category AS c FROM posts p WHERE p.type = 'review' AND ${PUB}`).bind(nowIso()).all();
+  const hasCat = new Set(usedCats.map((r) => r.c));
+  const catChips = [['', T.all], ...Object.entries(T.cats).filter(([k]) => hasCat.has(k) || k === category)].map(([k, name]) =>
     `<a class="chip${k === category ? ' on' : ''}" href="${lp(lang, k ? `/review/${k}` : '/review')}${qs({})}">${esc(name)}</a>`).join('');
   const vChips = [['', T.allVerdicts], ...Object.entries(T.verdicts)].map(([k, name]) =>
     `<a class="chip chip-sm${k === v ? ' on' : ''}" href="${base}${qs({ v: k })}" rel="nofollow">${esc(name)}</a>`).join('');
@@ -182,6 +185,7 @@ export async function reviewListPage(request, env, lang, category = '') {
     </div>
     ${posts.length ? `<div class="grid">${posts.map((p) => postCard(T, p, lang)).join('')}</div>` : emptyBox(v || category ? T.emptyFilter : T.emptyReviews)}
     ${pager(T, base, pageNo, more, extra)}
+    ${lang === 'ko' ? partnerBand('review') : ''}
   </div>`;
   const b = siteUrl(request);
   return page(request, {
@@ -200,10 +204,12 @@ export async function reviewListPage(request, env, lang, category = '') {
 function disclosureBox(T, post, products) {
   if (post.type !== 'review') return '';
   const fee = products.some(linkable);
-  const gift = post.acquired === 'gift';
-  return `<aside class="disc">
-    <div class="disc-b">${badge('b-disc', gift ? T.disc.gift : T.disc.own)}${fee ? badge('b-disc', T.disc.fee) : ''}</div>
-    <p>${esc(gift ? T.giftSentence : T.ownSentence)}</p>
+  const how = post.acquired === 'paid' ? 'paid' : post.acquired === 'gift' ? 'gift' : 'own';
+  const sentence = how === 'paid' ? T.paidSentence : how === 'gift' ? T.giftSentence : T.ownSentence;
+  // 협찬·광고 글은 제목 바로 아래 첫 부분에 눈에 띄게 밝혀요 (공정위 추천·보증 심사지침).
+  return `<aside class="disc${how === 'own' ? '' : ' disc-ad'}"${how === 'own' ? '' : ' role="note"'}>
+    <div class="disc-b">${badge(how === 'own' ? 'b-disc' : 'b-disc b-ad', T.disc[how])}${fee ? badge('b-disc', T.disc.fee) : ''}</div>
+    <p>${how !== 'own' && post.sponsor ? `<b>${esc(T.sponsorBy(post.sponsor))}</b> ` : ''}${esc(sentence)}</p>
     ${fee ? `<p>${esc(T.coupangSentence)}</p>` : ''}
   </aside>`;
 }
@@ -326,6 +332,7 @@ export function reviewArticle(post, related = [], { preview = false, lang = 'ko'
     ${tags.length ? `<section class="tags"><h2 class="sr">${esc(T.tagsTitle)}</h2><div class="chips">${tagChips(tags, lang)}</div></section>` : ''}
     <div id="read-end" aria-hidden="true"></div>
     ${related.length ? `<section class="sec rel"><div class="sec-hd"><h2>${esc(post.type === 'review' ? T.related : T.relatedDiary)}</h2></div><ul class="rows">${related.map((p) => postRow(T, p, lang)).join('')}</ul></section>` : ''}
+    ${lang === 'ko' && post.type === 'review' && !preview ? partnerBand('post') : ''}
   </article>`;
 }
 
@@ -517,6 +524,7 @@ export function aboutPage(request, lang) {
       <p>${esc(A.disc)} <a href="${lp(lang, '/disclosure')}">${esc(A.discLink)}</a></p>
       <h2>${esc(A.h_not)}</h2>
       <p>${esc(A.not)}</p>
+      ${lang === 'ko' ? `<h2>협찬·리뷰·제휴 문의</h2><p>가정에서 쓰는 제품과 서비스의 협찬 리뷰, 콘텐츠 제휴, 기관 협업 제안을 받아요. 진행 순서와 표시 원칙은 <a href="/partnership?from=about">협찬·리뷰·제휴 문의</a>에 정리해 두었어요.</p>` : `<p><a href="/partnership" hreflang="ko">Brand partnership inquiries (Korean page; English messages welcome)</a></p>`}
       ${SITE.contactEmail ? `<h2>${esc(A.h_contact)}</h2><p><a href="mailto:${esc(SITE.contactEmail)}">${esc(SITE.contactEmail)}</a></p>` : ''}
     </div>
     ${faqSection(T, A.faq.map(([q, a]) => ({ q, a })))}

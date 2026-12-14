@@ -181,7 +181,7 @@
   function shell(active, title, inner, opts) {
     opts = opts || {};
     var tabs = TABS.map(function (t) {
-      return '<a href="' + t[0] + '"' + (t[2] === active ? ' aria-current="page"' : '') + '>' + t[1] + (t[2] === 'due' && shell.due ? '<i class="dot">' + shell.due + '</i>' : '') + (t[2] === 'guides' && shell.gdue ? '<i class="dot">' + shell.gdue + '</i>' : '') + '</a>';
+      return '<a href="' + t[0] + '"' + (t[2] === active ? ' aria-current="page"' : '') + '>' + t[1] + (t[2] === 'due' && shell.due ? '<i class="dot">' + shell.due + '</i>' : '') + (t[2] === 'guides' && shell.gdue ? '<i class="dot">' + shell.gdue + '</i>' : '') + (t[2] === 'more' && shell.inq ? '<i class="dot">' + shell.inq + '</i>' : '') + '</a>';
     }).join('');
     app.innerHTML =
       '<header class="top"><div class="top-in">' +
@@ -196,6 +196,7 @@
   }
   shell.due = 0;
   shell.gdue = 0;
+  shell.inq = 0;
 
   function seg(name, options, value, extra) {
     return '<div class="seg" role="radiogroup">' + options.map(function (o) {
@@ -303,7 +304,7 @@
   function newPost(type) {
     return {
       id: 0, type: type, title: '', slug: '', summary: '', body: '', downside: '', category: 'kitchen', item: '', period: '',
-      acquired: 'own', cover_id: '', keywords: '', tldr: '', faq: '', status: 'draft', publish_at: '', products: type === 'review' ? [newProduct('kitchen')] : [],
+      acquired: 'own', sponsor: '', cover_id: '', keywords: '', tldr: '', faq: '', status: 'draft', publish_at: '', products: type === 'review' ? [newProduct('kitchen')] : [],
     };
   }
   var linkOk = function (x) { return x.verdict === 'buy' && x.stage !== 'first'; };
@@ -443,8 +444,9 @@
         '<div class="fl">분야' + seg('data-f="category"', entries(L.CATS), p.category) + '</div>' +
         '<div class="two"><label class="fl">품목<input data-f="item" value="' + esc(p.item) + '" list="items" placeholder="고르거나 적기" maxlength="30"></label>' +
         '<label class="fl">시기 표시<select data-f="period"><option value="">없음</option>' + L.PERIODS.map(function (x) { return '<option' + (x === p.period ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label></div>' +
-        '<div class="fl">대가 관계' + seg('data-f="acquired"', [['own', '내 돈으로 샀다'], ['gift', '제공받았다']], p.acquired) +
-        '<p class="hint">' + (p.acquired === 'gift' ? "글머리에 '제공받음'과 '업체에서 물건을 제공받아 써 보고 씁니다.'가 붙어요." : "글머리에 '내돈내산'이 붙어요.") + ' 구매 링크를 넣으면 \'수수료 링크\'와 쿠팡 문구도 자동으로 붙어요.</p></div>'
+        '<div class="fl">대가 관계' + seg('data-f="acquired"', [['own', '내 돈으로 샀다'], ['gift', '제공받았다 (협찬)'], ['paid', '원고료를 받았다 (광고)']], p.acquired) +
+        '<p class="hint">' + (p.acquired === 'paid' ? "제목 바로 아래에 '광고 · 원고료'와 '업체에서 원고료를 받고 쓴 광고 글입니다.'가 붙어요." : p.acquired === 'gift' ? "제목 바로 아래에 '협찬 · 제품 제공'과 '업체에서 제품을 무료로 제공받아 써 보고 쓴 협찬 글입니다.'가 붙어요." : "글머리에 '내돈내산'이 붙어요.") + ' 구매 링크를 넣으면 \'수수료 링크\'와 쿠팡 문구도 자동으로 붙어요.</p>' +
+        (p.acquired !== 'own' ? '<label class="fl">제공한 업체·브랜드 이름<input data-f="sponsor" value="' + esc(p.sponsor || '') + '" maxlength="60" placeholder="예: ○○리빙"><span class="hint">표시 문구 앞에 \'제공: ○○리빙\'으로 함께 보여요. 대가를 받은 글에는 이 표시를 꼭 붙여야 해요(공정위 추천·보증 심사지침).</span></label>' : '') + '</div>'
         : '') +
       '<div class="fl">대표 사진' + photoBox(p.cover_id, 'cover', '사진 고르기') + '</div>' +
       (isReview ? p.products.map(productHtml).join('') + '<button type="button" class="btn btn-line btn-full" data-act="padd">＋ 제품 추가 (여러 개를 비교한 글)</button>' : '') +
@@ -888,7 +890,9 @@
     var hideKpi = store.get('pm-hide-kpi') === '1';
     var html = '<ul class="menu">' +
       (hideKpi ? '' : '<li><a href="#/kpi"><b>KPI</b><span>방문자, 페이지뷰, 유입 경로, 검색어, 구매 링크 클릭, 콘텐츠 현황</span></a></li>') +
+      '<li><a href="#/inquiries"><b>협찬·제휴 문의함' + (shell.inq ? ' <i class="cnt">' + shell.inq + '</i>' : '') + '</b><span>브랜드·기관이 남긴 협찬, 리뷰, 제휴 문의</span></a></li>' +
       '<li><a href="#/reports"><b>제보함</b><span>독자가 알려 준 틀린 곳과 바뀐 내용</span></a></li>' +
+      '<li><a href="#/seo"><b>검색 등록</b><span>도메인 연결 상태, 네이버·구글·빙·다음 소유 확인 값, 사이트맵 주소</span></a></li>' +
       '<li><a href="#/links"><b>링크 점검</b><span>구매 링크가 열리는지 한 달에 한 번 확인해요</span></a></li>' +
       '<li><a href="#/translations"><b>번역</b><span>영어·중국어·일본어 번역 상태</span></a></li>' +
       '<li><a href="#/settings"><b>설정과 도움말</b><span>연결 상태, 예시 글, 백업, 이 기기 설정, 쓰는 법</span></a></li>' +
@@ -1341,6 +1345,98 @@
     }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
   }
 
+  // ───────── 협찬·리뷰·제휴 문의함 ─────────
+  var inqFilter = 'open';
+  function viewInquiries() {
+    var v = shell('more', '협찬·제휴 문의함', '<p class="muted pad">불러오는 중…</p>', { back: '#/more' });
+    api('GET', 'inquiries').then(function (d) {
+      var ST = d.statuses, TY = d.types;
+      shell.inq = d.inquiries.filter(function (x) { return x.status === 'new'; }).length;
+      var open = function (x) { return x.status === 'new' || x.status === 'reply' || x.status === 'going'; };
+      var list = d.inquiries.filter(function (x) { return inqFilter === 'all' ? true : inqFilter === 'open' ? open(x) : !open(x); });
+      var rate = d.last30.pv ? Math.round(d.last30.inquiries / d.last30.pv * 1000) / 10 + '%' : '-';
+      var html =
+        '<p class="lead">문의 화면에서 들어온 제안이에요. 답장은 이메일로 보내고, 진행 상태를 바꿔 두면 한눈에 볼 수 있어요.</p>' +
+        '<div class="kgrid k3"><div class="kcard"><span>최근 30일 문의 화면 조회</span><b>' + d.last30.pv + '</b></div><div class="kcard"><span>최근 30일 문의</span><b>' + d.last30.inquiries + '건</b></div><div class="kcard"><span>조회 대비 문의</span><b>' + rate + '</b></div></div>' +
+        '<div class="filter">' + [['open', '진행 중인 문의'], ['closed', '마친 문의'], ['all', '전체']].map(function (f) { return '<button type="button" data-act="if" data-v="' + f[0] + '" class="' + (inqFilter === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div>' +
+        (list.length ? '<ul class="cards">' + list.map(function (x) {
+          var subject = '[픽키맘] 문의 주셔서 감사합니다 (' + x.no + ')';
+          var bodyTxt = x.name + ' 님, 안녕하세요.\n픽키맘입니다. 남겨 주신 ' + (TY[x.type] || '') + ' 문의(' + x.no + ') 잘 받았습니다.\n\n\n\n감사합니다.\n픽키맘 드림';
+          var mailto = 'mailto:' + encodeURIComponent(x.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt);
+          var rows = [['분야', x.category], ['제품·서비스', x.product], ['제공 조건', x.offer], ['희망 일정', x.timing], ['들어온 곳', x.ref]].filter(function (r) { return r[1]; });
+          return '<li class="card inq" data-id="' + x.id + '">' +
+            '<div class="pmeta"><span class="b ' + (x.status === 'new' ? 'b-warn' : x.status === 'declined' || x.status === 'done' ? 'st-draft' : 'st-published') + '">' + esc(ST[x.status] || x.status) + '</span><span class="b gk-form">' + esc(TY[x.type] || x.type) + '</span><span class="muted small">' + esc(x.no) + ' · ' + esc(fmtDateTime(x.created_at)) + '</span></div>' +
+            '<p class="inq-who"><b>' + esc(x.company) + '</b> · ' + esc(x.name) + '</p>' +
+            (rows.length ? '<ul class="kv kv-s">' + rows.map(function (r) { return '<li><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></li>'; }).join('') + '</ul>' : '') +
+            (x.url ? '<p class="small"><a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer nofollow">' + esc(x.url.replace(/^https?:\/\//, '').slice(0, 60)) + ' ↗</a></p>' : '') +
+            '<p class="msg">' + esc(x.message) + '</p>' +
+            '<p class="small">답장: <a href="' + mailto + '">' + esc(x.email) + '</a>' + (x.phone ? ' · <a href="tel:' + esc(x.phone.replace(/[^\d+]/g, '')) + '">' + esc(x.phone) + '</a>' : '') + '</p>' +
+            '<label class="fl">내 메모 (나만 봐요)<textarea data-memo rows="2" maxlength="1000" placeholder="예: 12/20 답장, 1월 둘째 주 제품 도착 예정">' + esc(x.memo || '') + '</textarea></label>' +
+            '<div class="seg seg-s">' + Object.keys(ST).map(function (k) { return '<button type="button" data-act="ist" data-v="' + k + '" class="' + (x.status === k ? 'on' : '') + '">' + esc(ST[k]) + '</button>'; }).join('') + '</div>' +
+            '<div class="row-btns left"><a class="btn btn-sm" href="' + mailto + '">이메일로 답장</a><button type="button" class="btn btn-sm btn-line" data-act="imemo">메모 저장</button><button type="button" class="btn btn-sm btn-ghost" data-act="idel">지우기</button></div></li>';
+        }).join('') + '</ul>' : '<div class="empty">' + (inqFilter === 'open' ? '진행 중인 문의가 없어요.' : '문의가 없어요.') + '</div>') +
+        '<p class="muted small">접수하거나 마지막으로 처리한 지 1년이 지난 문의는 저절로 지워져요(개인정보 처리방침). 협찬·광고 글을 쓸 때는 편집 화면의 \'대가 관계\'에서 협찬이나 광고를 꼭 골라 주세요.</p>';
+      v = shell('more', '협찬·제휴 문의함', html, { back: '#/more' });
+      v.querySelectorAll('textarea').forEach(grow);
+      v.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-act]');
+        if (!b) return;
+        var act = b.getAttribute('data-act');
+        if (act === 'if') { inqFilter = b.getAttribute('data-v'); viewInquiries(); return; }
+        var card = b.closest('.inq'); if (!card) return;
+        var id = card.getAttribute('data-id');
+        var memo = card.querySelector('[data-memo]').value;
+        if (act === 'ist') api('POST', 'inquiries/' + id, { status: b.getAttribute('data-v'), memo: memo }).then(function () { toast('상태를 바꿨어요.'); viewInquiries(); }).catch(function (er) { toast(er.message, 'err'); });
+        if (act === 'imemo') api('POST', 'inquiries/' + id, { memo: memo }).then(function () { toast('메모를 저장했어요.'); }).catch(function (er) { toast(er.message, 'err'); });
+        if (act === 'idel' && confirm('이 문의를 지울까요? 되돌릴 수 없어요.')) api('DELETE', 'inquiries/' + id).then(viewInquiries).catch(function (er) { toast(er.message, 'err'); });
+      });
+    }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
+  }
+
+  // ───────── 검색 등록 (도메인, 소유 확인 값, 사이트맵) ─────────
+  function viewSeo() {
+    var v = shell('more', '검색 등록', '<p class="muted pad">불러오는 중…</p>', { back: '#/more' });
+    api('GET', 'status').then(function (s) {
+      var canon = (s.domain && s.domain.canon) || location.origin, live = s.domain && s.domain.live;
+      var vf = s.verify || {};
+      var copyRow = function (label, val) { return '<li><span>' + label + '</span><b><button type="button" class="linkbtn" data-copy="' + esc(val) + '">' + esc(val.replace(/^https?:\/\//, '')) + ' 복사</button></b></li>'; };
+      var field = function (k, label, ph, hint) { return '<label class="fl">' + label + '<input data-vf="' + k + '" value="' + esc(vf[k] || '') + '" placeholder="' + ph + '" autocapitalize="off" autocomplete="off" spellcheck="false"><span class="hint">' + hint + '</span></label>'; };
+      var html =
+        '<section class="card' + (live ? '' : ' warn-card') + '"><div class="card-hd"><b>도메인</b></div>' +
+        '<ul class="kv"><li><span>대표 주소</span><b>' + esc(canon.replace(/^https?:\/\//, '')) + '</b></li><li><span>연결 상태</span><b' + (live ? ' class="okc">연결됨' : '>아직 연결 전') + '</b></li></ul>' +
+        (live ? '<p class="small">예전 주소(pages.dev)로 들어온 방문은 대표 주소로 자동으로 넘어가요.</p>' : '<p class="small">Cloudflare → Workers &amp; Pages → pickymom → <b>Custom domains → Set up a domain</b>에서 대표 주소를 연결해 주세요. 그 주소로 처음 접속되는 순간부터 대표 주소로 바뀌고, 검색엔진에도 한 번에 알려요.</p>') + '</section>' +
+        '<section class="card"><div class="card-hd"><b>검색엔진에 낼 주소</b></div><ul class="kv">' + copyRow('사이트맵', canon + '/sitemap.xml') + copyRow('RSS', canon + '/feed.xml') + copyRow('AI 안내', canon + '/llms.txt') + '</ul>' +
+        '<p class="small">검색엔진 알림(IndexNow, 네이버·빙): ' + (s.indexnow ? (s.indexnow.status >= 200 && s.indexnow.status < 300 ? '마지막 알림 성공 · ' + s.indexnow.n + '개 주소' : '마지막 알림 실패(' + s.indexnow.status + ')') : '아직 보낸 적 없음') + '</p>' +
+        '<button type="button" class="btn btn-sm btn-line" data-act="ping">모든 글을 검색엔진에 다시 알리기</button></section>' +
+        '<section class="card"><div class="card-hd"><b>소유 확인 값</b></div>' +
+        '<p class="small">각 검색엔진의 등록 화면에서 받은 값을 붙여 넣고 저장한 뒤, 그 화면으로 돌아가 \'확인\'을 누르세요. 메타 태그 전체를 붙여 넣어도 값만 골라 넣어요.</p>' +
+        field('naver', '네이버 서치어드바이저', 'naver-site-verification 값', 'searchadvisor.naver.com → 웹마스터 도구 → 사이트 등록 → HTML 태그') +
+        field('google', '구글 서치 콘솔', 'google-site-verification 값', 'search.google.com/search-console → URL 접두어 → HTML 태그. 도메인 속성으로 등록하면 Cloudflare에서 자동 확인돼서 이 칸은 비워도 돼요.') +
+        field('bing', '빙 웹마스터 도구', 'msvalidate.01 값', 'bing.com/webmasters → 구글 서치 콘솔에서 가져오기를 쓰면 이 칸은 비워도 돼요.') +
+        field('daum', '다음 웹마스터도구 (카카오)', '#DaumWebMasterTool:… 한 줄', 'webmaster.daum.net → PIN 코드 발급 후 받은 한 줄을 붙여 넣으면 robots.txt에 들어가요.') +
+        '<button type="button" class="btn btn-c" data-act="vsave">저장</button></section>' +
+        '<section class="card help-card"><div class="card-hd"><b>등록 순서</b></div><ol>' +
+        '<li>도메인이 \'연결됨\'으로 바뀐 것을 확인해요.</li>' +
+        '<li>네이버 서치어드바이저에 사이트를 등록하고 소유 확인 뒤, <b>요청 → 사이트맵 제출</b>에 sitemap.xml, <b>RSS 제출</b>에 feed.xml을 넣어요.</li>' +
+        '<li>구글 서치 콘솔에 등록하고 <b>Sitemaps</b>에 sitemap.xml을 넣어요.</li>' +
+        '<li>빙 웹마스터 도구에서 구글 서치 콘솔 가져오기로 등록해요. 빙의 색인은 코파일럿 같은 AI 검색에도 쓰여요.</li>' +
+        '<li>다음 웹마스터도구에 PIN을 넣어 인증하고 사이트맵을 제출해요.</li></ol></section>';
+      v = shell('more', '검색 등록', html, { back: '#/more' });
+      v.addEventListener('click', function (e) {
+        var c = e.target.closest('[data-copy]');
+        if (c) { var val = c.getAttribute('data-copy'); if (navigator.clipboard) navigator.clipboard.writeText(val).then(function () { toast('복사했어요.'); }); else prompt('복사하세요', val); return; }
+        var b = e.target.closest('[data-act]');
+        if (!b) return;
+        if (b.getAttribute('data-act') === 'ping') api('POST', 'indexnow').then(function () { toast('검색엔진에 알렸어요.'); viewSeo(); }).catch(function (er) { toast(er.message, 'err'); });
+        if (b.getAttribute('data-act') === 'vsave') {
+          var body = {};
+          v.querySelectorAll('[data-vf]').forEach(function (i) { body[i.getAttribute('data-vf')] = i.value; });
+          api('POST', 'verify', body).then(function () { toast('저장했어요. 이제 검색엔진 화면에서 확인을 눌러 주세요.'); viewSeo(); }).catch(function (er) { toast(er.message, 'err'); });
+        }
+      });
+    }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
+  }
+
   // ───────── 길 찾기 ─────────
   function dirty() { return (E && E.dirty && /^#\/edit\//.test(lastHash)) || (LE && LE.dirty && /^#\/list\//.test(lastHash)) || (GE && GE.dirty && /^#\/guide\//.test(lastHash)); }
   function route() {
@@ -1356,7 +1452,7 @@
     if (!token()) { viewLogin(); return; }
     if (!L) {
       app.innerHTML = '<p class="boot">불러오는 중…</p>';
-      api('GET', 'status').then(function (s) { L = s.labels; L_translate = !!s.translate; route(); }).catch(function (e) {
+      api('GET', 'status').then(function (s) { L = s.labels; L_translate = !!s.translate; shell.inq = s.newInquiries || 0; route(); }).catch(function (e) {
         app.innerHTML = '<div class="login"><div class="login-box"><p class="err">' + esc(e.message) + '</p><p class="muted small">Cloudflare 설정(D1 연결, ADMIN_PASSWORD)을 README대로 했는지 확인해 주세요.</p><button class="btn btn-line" onclick="location.reload()">다시 시도</button></div></div>';
       });
       return;
@@ -1368,6 +1464,8 @@
     if (h === '#/guides') return viewGuides();
     if ((m = h.match(/^#\/guide\/(new|\d+)$/))) return viewGuideEdit(m[1]);
     if (h === '#/reports') return viewReports();
+    if (h === '#/inquiries') return viewInquiries();
+    if (h === '#/seo') return viewSeo();
     if (h === '#/due') return viewDue();
     if (h === '#/lists') return viewLists();
     if ((m = h.match(/^#\/list\/(new|\d+)$/))) return viewListEdit(m[1]);

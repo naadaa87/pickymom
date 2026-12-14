@@ -3,7 +3,7 @@
 
 import { GUIDES_SEED, GUIDES_SEED_VER, GUIDES_PATCH_FIELDS } from './guides-seed.js';
 
-const SCHEMA_VERSION = '5';
+const SCHEMA_VERSION = '6';
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
@@ -180,6 +180,27 @@ const STATEMENTS = [
     created_at TEXT NOT NULL DEFAULT ''
   )`,
   `CREATE INDEX IF NOT EXISTS guide_log_g ON guide_log (guide_id, day)`,
+  // 협찬·리뷰·제휴 문의 (2026-12-15)
+  `CREATE TABLE IF NOT EXISTS inquiries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    type TEXT NOT NULL DEFAULT 'review',
+    company TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    phone TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT '',
+    product TEXT NOT NULL DEFAULT '',
+    url TEXT NOT NULL DEFAULT '',
+    offer TEXT NOT NULL DEFAULT '',
+    timing TEXT NOT NULL DEFAULT '',
+    message TEXT NOT NULL DEFAULT '',
+    ref TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new',
+    memo TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT ''
+  )`,
+  `CREATE INDEX IF NOT EXISTS inquiries_status ON inquiries (status, id)`,
   `CREATE TABLE IF NOT EXISTS reports (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     path TEXT NOT NULL DEFAULT '',
@@ -195,6 +216,8 @@ const STATEMENTS = [
 ];
 
 const ADDED_COLUMNS = [
+  // 협찬·광고 글의 업체 이름 (2026-12-15)
+  "posts ADD COLUMN sponsor TEXT NOT NULL DEFAULT ''",
   // 우리 집 혜택 찾기에 쓰는 칸 (2026-12-06)
   "guides ADD COLUMN tags TEXT NOT NULL DEFAULT ''",
   'guides ADD COLUMN income INTEGER NOT NULL DEFAULT 0',
