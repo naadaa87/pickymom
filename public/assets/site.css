@@ -914,3 +914,103 @@ html.big .prose, html.big .g-lead { font-size: 1.12em; }
   .pt-band .btn { width: 100%; justify-content: center; text-align: center; }
 }
 @media print { .pt-band, .pt-form-sec, .faq-tabs { display: none !important; } }
+
+/* ───────── 픽키몰 ─────────
+   흰 바탕 그대로, 체리색은 '쿠팡에서 이 상품 보기' 단추에만. 광고 표시는 노란 계열로 눈에 띄게. */
+.b-ad { background: #C98A00; border-color: #C98A00; color: #fff; }
+.mall-hd { padding: 10px 0 6px; max-width: 760px; }
+.mall-k { margin: 14px 0 4px; font-size: 14px; font-weight: 700; color: var(--c); }
+.mall-hd h1 { margin: 0 0 10px; font-size: 32px; font-weight: 800; }
+.mall-lead { margin: 0; color: var(--dark); font-size: 16.5px; }
+.mall-ad { margin: 18px 0 8px; max-width: 760px; background: #FFF8E8; border: 1px solid #F1DFB2; border-radius: var(--r); padding: 14px 18px; }
+.mall-ad p { margin: 0; }
+.mall-ad-b { font-size: 14px; font-weight: 700; color: #5E4300; display: flex; align-items: center; gap: 8px; }
+.mall-ad-s { margin-top: 6px !important; font-size: 15px; font-weight: 600; color: #3D2C00; }
+.mall-ad-n { margin-top: 6px !important; font-size: 14px; color: #6B5320; }
+.mall-nav { position: sticky; top: 60px; z-index: 5; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 12px 0; margin: 6px 0 0; background: rgba(255,255,255,.96); border-bottom: 1px solid var(--line); }
+.mall-nav::-webkit-scrollbar { display: none; }
+.mall-nav a { flex: none; text-decoration: none; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--soft); border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+.mall-nav a:hover { border-color: var(--c); color: var(--c); }
+.mall-how { margin: 26px 0 6px; }
+.mall-how h2 { font-size: 18px; margin: 0 0 10px; }
+.mall-how ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; counter-reset: h; }
+.mall-how li { background: var(--soft); border-radius: 12px; padding: 14px 16px; counter-increment: h; }
+.mall-how li b { display: block; font-size: 15px; margin-bottom: 4px; }
+.mall-how li b::before { content: counter(h); display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 7px; border-radius: 50%; background: var(--c); color: #fff; font-size: 12.5px; }
+.mall-how li span { font-size: 14px; color: var(--gray); }
+.msec { margin: 40px 0 10px; scroll-margin-top: 120px; }
+.msec-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+.msec-hd h2 { margin: 0; font-size: 22px; font-weight: 800; }
+.msec-hd a { font-size: 14px; color: var(--gray); text-decoration: none; white-space: nowrap; }
+.msec-hd a:hover { color: var(--c); }
+.msec-in { margin: 10px 0 16px; color: var(--gray); font-size: 15px; max-width: 760px; }
+.msec-in a { color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.msec-in a:hover { color: var(--c); }
+.mgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.mi { display: grid; grid-template-columns: 150px 1fr; gap: 16px; border: 1px solid var(--line); border-radius: var(--r); padding: 16px; background: #fff; scroll-margin-top: 120px; }
+.mi:target { border-color: var(--c); box-shadow: 0 0 0 3px var(--ct); }
+.mi-ph { width: 150px; height: 150px; border-radius: 10px; overflow: hidden; background: var(--soft); }
+.mi-ph img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.mi-name { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+.mi-line { margin: 0 0 10px; font-size: 14.5px; color: var(--dark); line-height: 1.6; }
+.mi-chk { background: var(--soft); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.mi-chk-h { margin: 0 0 4px; font-size: 13px; font-weight: 800; color: var(--c); }
+.mi-chk ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; }
+.mi-ex { margin: 0 0 10px; font-size: 13px; color: var(--gray); line-height: 1.5; }
+.mi-ex span { display: inline-block; font-weight: 700; color: var(--ink); margin-right: 6px; }
+.mi-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.mi-btns .btn { padding: 8px 13px; font-size: 14px; }
+.mi-rel { margin: 10px 0 0; font-size: 13.5px; color: var(--gray); }
+.mi-rel a { display: block; color: var(--ink); text-decoration: none; margin-top: 2px; }
+.mi-rel a::before { content: '· '; color: var(--c); }
+.mi-rel a:hover { color: var(--c); text-decoration: underline; }
+.tried { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.tried a { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; text-decoration: none; }
+.tried b { display: block; font-size: 15.5px; }
+.tried span { font-size: 14px; color: var(--gray); }
+.mall-back { margin: 24px 0; }
+.mall-faq { max-width: 760px; }
+.mall-faq h2 { font-size: 20px; }
+.mall-faq details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.mall-faq summary { cursor: pointer; font-weight: 700; }
+.mall-faq p { margin: 8px 0 0; color: var(--dark); font-size: 15px; }
+.mall-pg .report { max-width: 760px; margin-bottom: 40px; }
+/* 생활꿀팁 글의 광고 표시와 상자 */
+.g-ad { margin: 12px 0 0; background: #FFF8E8; color: #5E4300; padding: 9px 13px; border-radius: 10px; font-size: 13.5px; line-height: 1.6; }
+.g-ad .b-ad { margin-right: 4px; }
+.mall-box { margin: 28px 0; border: 1px solid #F1DFB2; border-radius: var(--r); padding: 16px 18px; background: #FFFCF4; }
+.mall-box-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mall-box-hd h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.mall-box-s { margin: 6px 0 12px; font-size: 13.5px; color: #6B5320; }
+.mall-box-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mbx { display: grid; grid-template-columns: 76px 1fr; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.mbx-ph { width: 76px; height: 76px; border-radius: 8px; overflow: hidden; background: var(--soft); }
+.mbx-ph img { width: 100%; height: 100%; object-fit: contain; }
+.mbx-tx b { display: block; font-size: 15.5px; }
+.mbx-tx > span { display: block; font-size: 13.5px; color: var(--gray); margin: 2px 0 8px; }
+.mbx .mi-btns .btn { padding: 6px 11px; font-size: 13px; }
+.mall-box-more { margin: 12px 0 0; font-size: 13.5px; color: var(--gray); }
+.mall-box-more a { color: var(--ink); font-weight: 700; text-decoration: none; }
+.mall-box-more a:hover { color: var(--c); }
+/* 첫 화면 띠 (쿠팡 링크 없음) */
+.mall-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mall-chip { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; text-decoration: none; background: #fff; }
+.mall-chip:hover { border-color: var(--c); }
+.mall-chip b { display: block; font-size: 15.5px; }
+.mall-chip span { font-size: 13.5px; color: var(--gray); }
+@media (max-width: 860px) {
+  .mgrid { grid-template-columns: 1fr; }
+  .mall-chips { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+  .mall-hd h1 { font-size: 26px; }
+  .mall-how ol { grid-template-columns: 1fr; }
+  .mi { grid-template-columns: 96px 1fr; gap: 12px; padding: 13px; }
+  .mi-ph { width: 96px; height: 96px; }
+  .mi-name { font-size: 16.5px; }
+  .tried { grid-template-columns: 1fr; }
+  .mall-chips { grid-template-columns: 1fr; }
+  .mall-nav { top: 0; }
+  .msec, .mi { scroll-margin-top: 64px; }
+}
+@media print { .mall-nav, .mi-btns, .mall-box { display: none; } }

@@ -891,6 +891,7 @@
     var html = '<ul class="menu">' +
       (hideKpi ? '' : '<li><a href="#/kpi"><b>KPI</b><span>방문자, 페이지뷰, 유입 경로, 검색어, 구매 링크 클릭, 콘텐츠 현황</span></a></li>') +
       '<li><a href="#/inquiries"><b>협찬·제휴 문의함' + (shell.inq ? ' <i class="cnt">' + shell.inq + '</i>' : '') + '</b><span>브랜드·기관이 남긴 협찬, 리뷰, 제휴 문의</span></a></li>' +
+      '<li><a href="#/mall"><b>픽키몰</b><span>쿠팡 파트너스 물건과 링크, 최근 30일 클릭 수</span></a></li>' +
       '<li><a href="#/reports"><b>제보함</b><span>독자가 알려 준 틀린 곳과 바뀐 내용</span></a></li>' +
       '<li><a href="#/seo"><b>검색 등록</b><span>도메인 연결 상태, 네이버·구글·빙·다음 소유 확인 값, 사이트맵 주소</span></a></li>' +
       '<li><a href="#/links"><b>링크 점검</b><span>구매 링크가 열리는지 한 달에 한 번 확인해요</span></a></li>' +
@@ -1393,6 +1394,73 @@
     }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
   }
 
+  // ───────── 픽키몰 (쿠팡 파트너스 물건) ─────────
+  var MALL = null;
+  function viewMall() {
+    var v = shell('more', '픽키몰', '<p class="muted pad">불러오는 중…</p>', { back: '#/more' });
+    api('GET', 'mall').then(function (d) {
+      MALL = d;
+      var by = {};
+      d.items.forEach(function (x) { (by[x.shelf] = by[x.shelf] || []).push(x); });
+      var html = '<section class="card"><div class="card-hd"><b>최근 30일</b></div>' +
+        '<div class="kgrid k3"><div class="kcard"><span>링크 클릭</span><b>' + d.total + '</b></div><div class="kcard"><span>물건</span><b>' + d.items.filter(function (x) { return !x.hidden; }).length + '개</b></div><div class="kcard"><span>안 열림 표시</span><b>' + d.items.filter(function (x) { return x.state === 'broken'; }).length + '개</b></div></div>' +
+        '<p class="small">클릭 수는 픽키맘 안에서 링크를 누른 횟수예요. 실제 구매와 수익은 쿠팡 파트너스 리포트에서 확인하세요. \'설정과 도움말\'에서 \'이 기기의 방문과 링크 클릭은 세지 않기\'를 켜 두면 관리자 클릭은 빠져요.</p>' +
+        '<a class="btn btn-sm btn-line" href="/mall" target="_blank" rel="noopener">픽키몰 화면 열기 ↗</a> <a class="btn btn-sm btn-c" href="#/mall/new">물건 더하기</a></section>' +
+        '<section class="card help-card"><div class="card-hd"><b>링크 바꾸는 법</b></div><ol>' +
+        '<li>쿠팡 파트너스 → 링크 생성 → <b>상품 링크</b>에서 물건을 찾아 \'링크 생성\'을 눌러요.</li>' +
+        '<li>나온 단축 주소(https://link.coupang.com/a/…)를 복사해 아래 물건의 \'상품 링크\'에 붙여 넣어요.</li>' +
+        '<li>사진은 상품 링크 화면의 상품 사진 주소(coupangcdn.com)를 넣어요. 비워 두면 사진 없이 보여요.</li>' +
+        '<li>판매가 끝난 상품은 \'안 열림\'으로 두면 상품 단추를 숨기고 \'다른 상품도 비교\'만 보여요.</li></ol></section>' +
+        d.shelves.map(function (sh) {
+          var xs = by[sh.key] || [];
+          return '<section class="card"><div class="card-hd"><b>' + esc(sh.label) + '</b><span class="small">' + xs.length + '개</span></div><ul class="plist">' +
+            xs.map(function (x) {
+              var c = x.clicks || {};
+              return '<li><a class="item" href="#/mall/' + esc(x.code) + '"><span class="ptx"><b>' + esc(x.name) + (x.hidden ? ' <i class="b b-type">숨김</i>' : '') + (x.state === 'broken' ? ' <i class="b b-warn">안 열림</i>' : '') + (!x.link ? ' <i class="b b-warn">상품 링크 없음</i>' : '') + '</b>' +
+                '<span class="pmeta">' + esc(x.code) + ' · 클릭 ' + (c.total || 0) + ' (픽키몰 ' + (c.mall || 0) + ', 꿀팁 글 ' + (c.guide || 0) + ')' + (x.ptitle ? ' · ' + esc(x.ptitle) : '') + '</span></span></a></li>';
+            }).join('') + '</ul></section>';
+        }).join('');
+      shell('more', '픽키몰', html, { back: '#/more' });
+    }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
+  }
+  function viewMallEdit(code) {
+    if (!MALL) { api('GET', 'mall').then(function (d) { MALL = d; viewMallEdit(code); }).catch(function (e) { toast(e.message, 'err'); location.hash = '#/mall'; }); return; }
+    var isNew = code === 'new';
+    var x = isNew ? { shelf: MALL.shelves[0].key, name: '', line: '', checks: '', guides: '', kw: '', link: '', slink: '', ptitle: '', pimg: '', sort: 0, hidden: false, state: '' } : MALL.items.filter(function (i) { return i.code === code; })[0];
+    if (!x) { location.hash = '#/mall'; return; }
+    var f = function (k, label, hint, ta) {
+      return '<label class="fl">' + label + (ta ? '<textarea data-mf="' + k + '" rows="3">' + esc(x[k] || '') + '</textarea>' : '<input data-mf="' + k + '" value="' + esc(x[k] == null ? '' : x[k]) + '" autocapitalize="off" autocomplete="off" spellcheck="false">') + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</label>';
+    };
+    var html = '<section class="card">' +
+      '<label class="fl">진열대<select data-mf="shelf">' + MALL.shelves.map(function (sh) { return '<option value="' + sh.key + '"' + (sh.key === x.shelf ? ' selected' : '') + '>' + esc(sh.label) + '</option>'; }).join('') + '</select></label>' +
+      f('name', '물건 이름', '예: 문풍지. 상품명이 아니라 물건 종류로 적어요.') +
+      f('line', '한 줄 설명', '어떤 문제에 쓰는 물건인지. 효과를 장담하는 말은 쓰지 않아요.') +
+      f('checks', '살 때 볼 것', '한 줄에 하나씩, 많아야 다섯 줄.', true) +
+      f('guides', '관련 글 번호', '예: H02 H03. 적은 생활꿀팁 글 아래 상자에 이 물건이 나와요. 글마다 많아야 셋이고, 그 글을 맨 앞에 적은 물건이 먼저예요.') +
+      f('link', '상품 링크', '쿠팡 파트너스 단축 주소 https://link.coupang.com/a/…') +
+      f('ptitle', '예시 상품 이름', '쿠팡 상품명을 짧게.') +
+      f('pimg', '상품 사진 주소', 'coupangcdn.com 주소. 비워도 돼요.') +
+      f('slink', '다른 상품 비교 링크', '같은 검색어의 쿠팡 검색 결과를 \'간편 링크 만들기\'로 만든 주소.') +
+      f('kw', '쿠팡 검색어 (메모)', '비교 링크를 다시 만들 때 쓰는 검색어.') +
+      f('sort', '순서', '작은 숫자가 먼저 나와요.') +
+      '<label class="ck"><input type="checkbox" data-mf="broken"' + (x.state === 'broken' ? ' checked' : '') + '> 상품 링크가 안 열려요 (상품 단추를 숨기고 비교 링크만 보여요)</label>' +
+      '<label class="ck"><input type="checkbox" data-mf="hidden"' + (x.hidden ? ' checked' : '') + '> 픽키몰과 글에서 숨기기</label>' +
+      '<div class="row-btns"><button type="button" class="btn btn-c" data-act="msave">저장</button>' + (x.link ? ' <a class="btn btn-line" href="' + esc(x.link) + '" target="_blank" rel="noopener">링크 열어 보기 ↗</a>' : '') + '</div>' +
+      '<p class="small">링크를 열어 볼 때는 수익 집계에 섞이지 않도록 관리자 기기에서만 확인해요. 같은 상품을 여러 번 누르지 마세요.</p></section>';
+    var v = shell('more', isNew ? '물건 더하기' : x.name, html, { back: '#/mall' });
+    v.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-act="msave"]')) return;
+      var body = { code: x.code, isNew: isNew };
+      v.querySelectorAll('[data-mf]').forEach(function (i) {
+        var k = i.getAttribute('data-mf');
+        if (k === 'broken') body.state = i.checked ? 'broken' : '';
+        else if (k === 'hidden') body.hidden = i.checked;
+        else body[k] = i.value;
+      });
+      api('POST', 'mall', body).then(function () { toast('저장했어요. 픽키몰과 글에 바로 반영돼요.'); MALL = null; location.hash = '#/mall'; }).catch(function (er) { toast(er.message, 'err'); });
+    });
+  }
+
   // ───────── 검색 등록 (도메인, 소유 확인 값, 사이트맵) ─────────
   function viewSeo() {
     var v = shell('more', '검색 등록', '<p class="muted pad">불러오는 중…</p>', { back: '#/more' });
@@ -1412,7 +1480,7 @@
         '<p class="small">각 검색엔진의 등록 화면에서 받은 값을 붙여 넣고 저장한 뒤, 그 화면으로 돌아가 \'확인\'을 누르세요. 메타 태그 전체를 붙여 넣어도 값만 골라 넣어요.</p>' +
         field('naver', '네이버 서치어드바이저', 'naver-site-verification 값', 'searchadvisor.naver.com → 웹마스터 도구 → 사이트 등록 → HTML 태그') +
         field('google', '구글 서치 콘솔', 'google-site-verification 값', 'search.google.com/search-console → URL 접두어 → HTML 태그. 도메인 속성으로 등록하면 Cloudflare에서 자동 확인돼서 이 칸은 비워도 돼요.') +
-        field('bing', '빙 웹마스터 도구', 'msvalidate.01 값', 'bing.com/webmasters → 구글 서치 콘솔에서 가져오기를 쓰면 이 칸은 비워도 돼요.') +
+        field('bing', '빙 웹마스터 도구', 'msvalidate.01 값', 'bing.com/webmasters → 사이트 추가 → HTML 메타 태그. 지금은 site.config.json에 넣어 확인을 마쳤어요.') +
         field('daum', '다음 웹마스터도구 (카카오)', '#DaumWebMasterTool:… 한 줄', 'webmaster.daum.net → PIN 코드 발급 후 받은 한 줄을 붙여 넣으면 robots.txt에 들어가요.') +
         '<button type="button" class="btn btn-c" data-act="vsave">저장</button></section>' +
         '<section class="card help-card"><div class="card-hd"><b>등록 순서</b></div><ol>' +
@@ -1466,6 +1534,8 @@
     if (h === '#/reports') return viewReports();
     if (h === '#/inquiries') return viewInquiries();
     if (h === '#/seo') return viewSeo();
+    if (h === '#/mall') return viewMall();
+    if ((m = h.match(/^#\/mall\/(new|[A-Z]\d{1,3})$/))) return viewMallEdit(m[1]);
     if (h === '#/due') return viewDue();
     if (h === '#/lists') return viewLists();
     if ((m = h.match(/^#\/list\/(new|\d+)$/))) return viewListEdit(m[1]);

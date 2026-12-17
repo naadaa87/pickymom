@@ -2,8 +2,9 @@
 // 처음 요청이 들어올 때 저절로 만들어져요. SQL을 따로 실행하지 않아도 돼요.
 
 import { GUIDES_SEED, GUIDES_SEED_VER, GUIDES_PATCH_FIELDS } from './guides-seed.js';
+import { MALL_SEED, MALL_SEED_VER } from './mall-seed.js';
 
-const SCHEMA_VERSION = '6';
+const SCHEMA_VERSION = '7';
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
@@ -213,6 +214,34 @@ const STATEMENTS = [
   // 로그인 실패 같은 기록 (이틀 뒤 지워요)
   `CREATE TABLE IF NOT EXISTS actions (k TEXT, act TEXT, created_at TEXT)`,
   `CREATE INDEX IF NOT EXISTS actions_k ON actions (k, act, created_at)`,
+  // 픽키몰 품목 (쿠팡 파트너스 링크). edited = 관리 화면에서 고친 품목 (묶음 판이 올라도 덮어쓰지 않아요)
+  `CREATE TABLE IF NOT EXISTS mall_items (
+    code TEXT PRIMARY KEY,
+    shelf TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL DEFAULT '',
+    line TEXT NOT NULL DEFAULT '',
+    checks TEXT NOT NULL DEFAULT '',
+    guides TEXT NOT NULL DEFAULT '',
+    kw TEXT NOT NULL DEFAULT '',
+    link TEXT NOT NULL DEFAULT '',
+    slink TEXT NOT NULL DEFAULT '',
+    ptitle TEXT NOT NULL DEFAULT '',
+    pimg TEXT NOT NULL DEFAULT '',
+    sort INTEGER NOT NULL DEFAULT 0,
+    hidden INTEGER NOT NULL DEFAULT 0,
+    state TEXT NOT NULL DEFAULT '',
+    edited INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL DEFAULT ''
+  )`,
+  // 픽키몰 링크 클릭 수 (날짜·품목·자리별 합계만. 누가 눌렀는지는 남기지 않아요)
+  `CREATE TABLE IF NOT EXISTS mall_clicks (
+    code TEXT NOT NULL,
+    day TEXT NOT NULL,
+    at TEXT NOT NULL DEFAULT 'mall',
+    w TEXT NOT NULL DEFAULT 'p',
+    n INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (code, day, at, w)
+  )`
 ];
 
 const ADDED_COLUMNS = [
@@ -245,6 +274,7 @@ export async function ensureSchema(env) {
   await env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('schema', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`).bind(SCHEMA_VERSION).run();
   await env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('ver', '1') ON CONFLICT (k) DO NOTHING`).run();
   await seedGuides(env);
+  await seedMall(env);
   ready = true;
   return true;
 }
@@ -288,6 +318,23 @@ async function seedGuides(env) {
   }
   for (let i = 0; i < stmts.length; i += 25) await env.DB.batch(stmts.slice(i, i + 25));
   await setMeta(env, 'guides_seed', GUIDES_SEED_VER);
+  await bumpVersion(env);
+}
+
+// 픽키몰 품목 묶음. 관리 화면에서 고친 품목(edited = 1)은 덮어쓰지 않아요.
+const MALL_COLS = ['code', 'shelf', 'name', 'line', 'checks', 'guides', 'kw', 'link', 'slink', 'ptitle', 'pimg', 'sort'];
+const mallVal = (x, f) => (f === 'checks' ? (x.checks || []).join('\n') : f === 'guides' ? (x.guides || []).join(' ') : f === 'sort' ? Number(x.sort) || 0 : String(x[f] == null ? '' : x[f]));
+async function seedMall(env) {
+  const done = await getMeta(env, 'mall_seed');
+  if (done === MALL_SEED_VER) return;
+  const now = new Date().toISOString();
+  const stmts = [];
+  for (const x of MALL_SEED) {
+    stmts.push(env.DB.prepare(`INSERT OR IGNORE INTO mall_items (${MALL_COLS.join(', ')}, updated_at) VALUES (${MALL_COLS.map(() => '?').join(', ')}, ?)`).bind(...MALL_COLS.map((f) => mallVal(x, f)), now));
+    if (done) stmts.push(env.DB.prepare(`UPDATE mall_items SET ${MALL_COLS.slice(1).map((f) => `${f} = ?`).join(', ')}, updated_at = ? WHERE code = ? AND edited = 0`).bind(...MALL_COLS.slice(1).map((f) => mallVal(x, f)), now, x.code));
+  }
+  for (let i = 0; i < stmts.length; i += 25) await env.DB.batch(stmts.slice(i, i + 25));
+  await setMeta(env, 'mall_seed', MALL_SEED_VER);
   await bumpVersion(env);
 }
 

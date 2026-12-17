@@ -51,7 +51,7 @@ export function page(request, opts) {
   const alts = noindex ? '' : alternates.filter((l) => LANGS.includes(l)).map((l) => `<link rel="alternate" hreflang="${LANG_META[l].hreflang}" href="${esc(base + lp(l, path) + query)}">`).join('\n')
     + (alternates.includes('ko') ? `\n<link rel="alternate" hreflang="x-default" href="${esc(base + path + query)}">` : '');
   const NAV = lang === 'ko'
-    ? [['/benefits', '지원금'], ['/life', '생활꿀팁'], ['/forms', '서식'], ['/tools', '계산기'], ['/review', '리뷰']]
+    ? [['/benefits', '지원금'], ['/life', '생활꿀팁'], ['/forms', '서식'], ['/tools', '계산기'], ['/mall', '픽키몰'], ['/review', '리뷰']]
     : [['/review', T.nav.review], ['/diary', T.nav.diary], ['/list', T.nav.list], ['/about', T.nav.about]];
   const navHtml = NAV.map(([href, label]) => `<a href="${lp(lang, href)}"${nav === href ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('');
   const langHtml = `<details class="lang"><summary aria-label="${esc(T.language)}">${esc(LANG_META[lang].short)}</summary><div class="lang-menu">${LANGS.map((l) => {
@@ -123,7 +123,7 @@ ${body}
     <p class="ft-brand"><b>${esc(lang === 'ko' ? config.siteName : T.brand)}</b><span>${esc(X.tagline)}</span></p>
     <p class="ft-note">${esc(T.ftNote)}</p>
     ${lang === 'ko' ? '<p class="ft-note">픽키맘은 정부·공공기관의 공식 사이트가 아니에요. 지원금과 서류 정보는 확인일 기준이며, 최종 확인은 담당 기관에서 해 주세요. 사진은 AI로 연출한 이미지예요.</p>' : ''}
-    ${lang === 'ko' ? '<p class="ft-links ft-menu"><a href="/benefits">지원금·지원사업</a><a href="/life">생활꿀팁</a><a href="/forms">양식·서식</a><a href="/tools">계산기</a><a href="/tools/benefit-finder">우리 집 혜택 찾기</a><a href="/faq">자주 묻는 질문</a><a href="/my">내 목록</a><a href="/review">픽키 리뷰</a><a href="/diary">살림 일기</a><a href="/list">준비물 목록</a></p>' : ''}
+    ${lang === 'ko' ? '<p class="ft-links ft-menu"><a href="/benefits">지원금·지원사업</a><a href="/life">생활꿀팁</a><a href="/forms">양식·서식</a><a href="/tools">계산기</a><a href="/tools/benefit-finder">우리 집 혜택 찾기</a><a href="/faq">자주 묻는 질문</a><a href="/my">내 목록</a><a href="/mall">픽키몰</a><a href="/review">픽키 리뷰</a><a href="/diary">살림 일기</a><a href="/list">준비물 목록</a></p>' : ''}
     <p class="ft-links">${lang === 'ko' ? '<a class="ft-partner" href="/partnership">협찬·리뷰·제휴 문의</a>' : '<a class="ft-partner" href="/partnership" hreflang="ko">Partnerships (KR)</a>'}<a href="${lp(lang, '/about')}">${esc(T.ftAbout)}</a><a href="${lp(lang, '/disclosure')}">${esc(T.ftDisclosure)}</a><a href="${lp(lang, '/privacy')}">${esc(T.ftPrivacy)}</a></p>
     <p class="ft-langs">${LANGS.map((l) => `<a href="${lp(l, '/')}" hreflang="${LANG_META[l].hreflang}" lang="${LANG_META[l].html}">${esc(LANG_META[l].name)}</a>`).join('')}</p>
     ${contact ? `<p class="ft-contact">${contact}</p>` : ''}

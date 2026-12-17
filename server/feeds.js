@@ -1,5 +1,6 @@
 // 사이트 지도, RSS, robots.txt
 import { esc, nowIso } from './util.js';
+import { SHELF_KEYS } from './mall.js';
 import { siteUrl, SITE } from './layout.js';
 import { PUB, postPath, listPath, allTags, tagPath } from './data.js';
 import { plainText } from './md.js';
@@ -37,6 +38,7 @@ export async function sitemap(request, env) {
     ...Object.values(KINDS).map((K) => entry(K.path, ['ko'], guides.length ? day(guides.map((g) => g.checked_at).sort().pop()) : '')),
     ...SITUATION_KEYS.map((k) => entry(`/situations/${k}`, ['ko'])),
     entry('/partnership', ['ko']),
+    entry('/mall', ['ko'], '2026-12-17'), ...SHELF_KEYS.map((k) => entry(`/mall/${k}`, ['ko'], '2026-12-17')),
     entry('/faq', ['ko']), entry('/faq/benefits', ['ko']), entry('/faq/life', ['ko']), entry('/faq/forms', ['ko']),
     entry('/tools', ['ko']),
     ...TOOL_KEYS.map((k) => entry(`/tools/${k}`, ['ko'])),
@@ -125,6 +127,6 @@ export async function allPaths(env) {
   const guides = await listGuides(env, { limit: 1000 });
   const { results: posts } = await env.DB.prepare(`SELECT p.id, p.type, p.slug FROM posts p WHERE ${PUB} ORDER BY p.publish_at DESC LIMIT 500`).bind(nowIso()).all();
   return ['/', '/benefits', '/life', '/forms', '/tools', ...TOOL_KEYS.map((k) => `/tools/${k}`), ...SITUATION_KEYS.map((k) => `/situations/${k}`),
-    '/faq', '/faq/benefits', '/faq/life', '/faq/forms', '/partnership', '/review', '/diary', '/list', '/about',
+    '/faq', '/faq/benefits', '/faq/life', '/faq/forms', '/partnership', '/mall', ...SHELF_KEYS.map((k) => `/mall/${k}`), '/review', '/diary', '/list', '/about',
     ...guides.map(guidePath), ...posts.map(postPath)];
 }

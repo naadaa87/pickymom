@@ -24,6 +24,7 @@ import { loadPost, postPath } from '../server/data.js';
 import { translationReady } from '../server/translate.js';
 import { guideListPage, guidePage, guideMarkdown, guideIcs, situationPage, faqHubPage, KINDS, SITUATIONS } from '../server/guides.js';
 import { toolsHub, toolPage, myPage, TOOLS } from '../server/tools.js';
+import { mallPage, mallClick } from '../server/mall.js';
 import { clip, sameOrigin, tooMany, logAction, ipHashOf, nowIso } from '../server/util.js';
 
 import { CATS as CAT_LABELS } from '../server/labels.js';
@@ -56,6 +57,7 @@ async function api(context, parts, url) {
   if (route === 'click' && request.method === 'POST') {
     // 구매 링크 클릭 수 (날짜별 합계)
     const b = await readBody(request, 300);
+    if (b && b.m) { await mallClick(request, env, b); return new Response(null, { status: 204 }); }
     const pid = b && Number(b.p);
     if (pid && !isBot(request)) {
       const ok = await env.DB.prepare(`SELECT 1 AS ok FROM products WHERE id = ? AND link_url <> ''`).bind(pid).first();
@@ -189,6 +191,13 @@ async function route(context, lang, p) {
     const r = await guidePage(request, env, kind, m[2]);
     return r ? asHtml(r) : null;
   }
+  // 픽키몰 (한국어만)
+  if ((m = p.match(/^\/mall(?:\/([a-z]{1,12}))?$/))) {
+    if (lang !== 'ko') return Response.redirect(new URL(request.url).origin + p, 302);
+    const r = await mallPage(request, env, m[1] || '');
+    return r ? asHtml(r) : null;
+  }
+  if (p === '/shop' || p === '/pickymall') return Response.redirect(new URL(request.url).origin + '/mall', 301);
   if (p === '/about') return asHtml(aboutPage(request, lang));
   if (p === '/disclosure') return asHtml(disclosurePage(request, lang));
   if (p === '/privacy') return asHtml(privacyPage(request, lang));

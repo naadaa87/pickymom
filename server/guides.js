@@ -6,6 +6,7 @@ import { PHOTO_MAP } from './photos.js';
 import { crumbLd, faqLd, person, publisher, siteLd } from './seo.js';
 import { TOOLS, TOOL_KEYS, TOOL_FOR_GUIDE, toolCard, shareBar } from './tools.js';
 import { partnerBand } from './partner.js';
+import { mallForGuide, guideMallTop, guideMallBox, homeMallBand } from './mall.js';
 
 export const KINDS = {
   benefit: {
@@ -207,6 +208,7 @@ export async function homeKo(request, env, extra) {
     </section>
 
     ${kindSec('life')}
+    ${homeMallBand()}
     ${kindSec('form')}
 
     <section class="sec">
@@ -332,6 +334,8 @@ export async function guidePage(request, env, kind, slug) {
   const dl = deadlineState(g);
   const stale = g.kind === 'benefit' ? ago(g.checked_at) > 60 : ago(g.checked_at) > 180;
   const faq = faqOf(g.body);
+  // 생활꿀팁 글에만 픽키몰 물건을 붙여요. 지원금·서식 글에는 넣지 않아요.
+  const mallItems = kind === 'life' ? await mallForGuide(env, g.code) : [];
   // 지원금 글은 신청 기한·대상과 함께 공식 창구를 글머리에 먼저 보여 줘요.
   const go = g.kind === 'benefit'
     ? (g.cta && g.cta.url ? { url: g.cta.url, label: g.cta.label || '공식 안내 열기' } : (g.links[0] ? { url: g.links[0].url, label: g.links[0].label } : null))
@@ -380,6 +384,7 @@ export async function guidePage(request, env, kind, slug) {
         ${dl && dl.days >= 0 ? `<a class="g-act" href="${esc(path)}.ics" data-ev="ics" data-k="${esc(path)}">${CAL_ICON}<span>마감일 달력에</span></a>` : ''}
         <button type="button" class="g-act" data-sh="print">${PRINT_ICON}<span>인쇄</span></button>
       </div>
+      ${mallItems.length ? guideMallTop() : ''}
       ${stale ? '<p class="g-stale">확인한 지 시간이 지난 글이에요. 금액과 기간은 꼭 공식 안내에서 다시 확인해 주세요.</p>' : ''}
     </header>
     ${g.photo ? `<figure class="g-ph">${photoImg(g.photo, '', { eager: true, sizes: '(max-width: 760px) 100vw, 720px' })}<figcaption>AI로 연출한 이미지</figcaption></figure>` : ''}
@@ -389,6 +394,7 @@ export async function guidePage(request, env, kind, slug) {
     ${toolBox}
     ${ctaBox}
     ${linksBox}
+    ${guideMallBox(mallItems)}
     <aside class="g-note">
       <p><b>픽키맘은 공식 기관이 아니에요.</b> 이 글은 ${esc(fmtKo(g.checked_at))}에 공식 자료로 확인해 쉬운 말로 정리한 것이에요. 받을 수 있는지와 금액, 기한은 담당 기관의 원문과 창구에서 최종 확인해 주세요.</p>
       <p>픽키맘은 신청을 대신하지 않고, 주민등록번호·계좌번호·인증번호를 묻지 않아요.</p>

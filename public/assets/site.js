@@ -48,6 +48,9 @@
     if (ev) hit(ev.getAttribute('data-ev'), { k: ev.getAttribute('data-k') || ev.getAttribute('href') || '' });
     var a = e.target.closest && e.target.closest('a[data-p]');
     if (a) send('/api/click', { p: Number(a.getAttribute('data-p')) });
+    // 픽키몰 링크 (품목·자리·상품/비교만 세요)
+    var mk = e.target.closest && e.target.closest('a[data-m]');
+    if (mk) send('/api/click', { m: mk.getAttribute('data-m'), w: mk.getAttribute('data-w'), at: mk.getAttribute('data-at') });
     var l = e.target.closest && e.target.closest('.lang-menu a[data-lang]');
     if (l && l.getAttribute('data-lang') !== lang) { store.set('pm-lang', l.getAttribute('data-lang')); hit('lang'); }
     var menu = document.querySelector('details.lang[open]');

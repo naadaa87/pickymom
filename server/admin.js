@@ -16,6 +16,7 @@ import { listInquiries, updateInquiry, deleteInquiry, inquiryCount, cleanVerify 
 import { allPaths } from './feeds.js';
 import { loadRuntime, VERIFY_KEYS, CANON, RT } from './runtime.js';
 import { setMeta } from './schema.js';
+import { mallAdminList, mallAdminSave } from './mall.js';
 import { CATS, ITEMS, PERIODS, VERDICTS, STAGES, IN_USE, MARKS, POINTS, CHECK_DEFAULTS, PRICE_BANDS, LIST_STATES } from './labels.js';
 
 const IMG_ID = /^[A-Za-z0-9_-]{8,40}$/;
@@ -410,7 +411,7 @@ async function status(env) {
 }
 async function backup(env) {
   const out = { exported_at: nowIso(), note: '사진 파일은 빠져 있어요. 사진 원본은 휴대폰 사진첩에 있어요.' };
-  for (const t of ['posts', 'products', 'checks', 'followups', 'lists', 'list_items', 'clicks', 'tr', 'stat', 'guides', 'reports', 'guide_log', 'inquiries']) {
+  for (const t of ['posts', 'products', 'checks', 'followups', 'lists', 'list_items', 'clicks', 'tr', 'stat', 'guides', 'reports', 'guide_log', 'inquiries', 'mall_items', 'mall_clicks']) {
     const { results } = await env.DB.prepare(`SELECT * FROM ${t}`).all();
     out[t] = results;
   }
@@ -489,6 +490,10 @@ export async function admin(request, env, parts, url, context) {
   if (a === 'links') {
     if (!b && m === 'GET') return links(env);
     if (id && m === 'POST') return markLink(request, env, id);
+  }
+  if (a === 'mall') {
+    if (!b && m === 'GET') return mallAdminList(env);
+    if (!b && m === 'POST') return mallAdminSave(request, env);
   }
   if (a === 'kpi' && m === 'GET') return kpi(env, url);
   if (a === 'translate' && m === 'POST') return runTranslate(request, env);
