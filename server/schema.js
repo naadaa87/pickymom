@@ -4,7 +4,7 @@
 import { GUIDES_SEED, GUIDES_SEED_VER, GUIDES_PATCH_FIELDS } from './guides-seed.js';
 import { MALL_SEED, MALL_SEED_VER } from './mall-seed.js';
 
-const SCHEMA_VERSION = '9';
+const SCHEMA_VERSION = '10';
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
@@ -271,10 +271,11 @@ export async function ensureSchema(env) {
   for (const col of ADDED_COLUMNS) {
     try { await env.DB.prepare(`ALTER TABLE ${col}`).run(); } catch (e) { /* 이미 있어요 */ }
   }
-  await env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('schema', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`).bind(SCHEMA_VERSION).run();
   await env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('ver', '1') ON CONFLICT (k) DO NOTHING`).run();
   await seedGuides(env);
   await seedMall(env);
+  // 씨앗까지 다 넣은 뒤에 표시해요. 중간에 끊기면 다음 요청이 이어서 해요.
+  await env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('schema', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`).bind(SCHEMA_VERSION).run();
   ready = true;
   return true;
 }
@@ -328,14 +329,21 @@ async function seedMall(env) {
   const done = await getMeta(env, 'mall_seed');
   if (done === MALL_SEED_VER) return;
   const now = new Date().toISOString();
+  // 지금 들어 있는 품목과 비교해서, 없는 것만 넣고 바뀐 것만 고쳐요(요청 하나에 일이 몰리지 않게).
+  const { results } = await env.DB.prepare(`SELECT ${MALL_COLS.join(', ')}, edited FROM mall_items`).all();
+  const have = new Map((results || []).map((r) => [r.code, r]));
   const stmts = [];
   for (const x of MALL_SEED) {
-    stmts.push(env.DB.prepare(`INSERT OR IGNORE INTO mall_items (${MALL_COLS.join(', ')}, updated_at) VALUES (${MALL_COLS.map(() => '?').join(', ')}, ?)`).bind(...MALL_COLS.map((f) => mallVal(x, f)), now));
-    if (done) stmts.push(env.DB.prepare(`UPDATE mall_items SET ${MALL_COLS.slice(1).map((f) => `${f} = ?`).join(', ')}, updated_at = ? WHERE code = ? AND edited = 0`).bind(...MALL_COLS.slice(1).map((f) => mallVal(x, f)), now, x.code));
+    const r = have.get(x.code);
+    if (!r) {
+      stmts.push(env.DB.prepare(`INSERT OR IGNORE INTO mall_items (${MALL_COLS.join(', ')}, updated_at) VALUES (${MALL_COLS.map(() => '?').join(', ')}, ?)`).bind(...MALL_COLS.map((f) => mallVal(x, f)), now));
+    } else if (done && !r.edited && MALL_COLS.slice(1).some((f) => String(r[f] ?? '') !== String(mallVal(x, f)))) {
+      stmts.push(env.DB.prepare(`UPDATE mall_items SET ${MALL_COLS.slice(1).map((f) => `${f} = ?`).join(', ')}, updated_at = ? WHERE code = ? AND edited = 0`).bind(...MALL_COLS.slice(1).map((f) => mallVal(x, f)), now, x.code));
+    }
   }
-  for (let i = 0; i < stmts.length; i += 25) await env.DB.batch(stmts.slice(i, i + 25));
+  for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
   await setMeta(env, 'mall_seed', MALL_SEED_VER);
-  await bumpVersion(env);
+  if (stmts.length) await bumpVersion(env);
 }
 
 // 글을 고칠 때마다 올려요. 공개 화면 캐시가 이 숫자로 새로 만들어져요.
