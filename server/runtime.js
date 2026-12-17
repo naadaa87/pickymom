@@ -5,16 +5,17 @@ import config from '../site.config.json';
 
 export const CANON = String(config.siteUrl || '').replace(/\/+$/, '');
 export const CANON_HOST = CANON ? new URL(CANON).hostname : '';
-export const RT = { live: false, at: 0, v: { naver: '', google: '', bing: '', daum: '' } };
+export const RT = { live: false, at: 0, ping: null, v: { naver: '', google: '', bing: '', daum: '' } };
 export const VERIFY_KEYS = ['naver', 'google', 'bing', 'daum'];
 
 export async function loadRuntime(env, force = false) {
   const now = Date.now();
   if (!force && RT.at && now - RT.at < 60e3) return RT;
-  const keys = ['domain_live', ...VERIFY_KEYS.map((k) => `v_${k}`)];
+  const keys = ['domain_live', 'indexnow_last', ...VERIFY_KEYS.map((k) => `v_${k}`)];
   const { results } = await env.DB.prepare(`SELECT k, v FROM meta WHERE k IN (${keys.map(() => '?').join(', ')})`).bind(...keys).all();
   const m = Object.fromEntries(results.map((r) => [r.k, r.v]));
   RT.live = m.domain_live === '1';
+  try { RT.ping = JSON.parse(m.indexnow_last || 'null'); } catch (e) { RT.ping = null; }
   for (const k of VERIFY_KEYS) RT.v[k] = m[`v_${k}`] || '';
   RT.at = now;
   return RT;

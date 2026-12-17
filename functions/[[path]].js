@@ -246,6 +246,11 @@ async function handle(context) {
       } else if (rt.live) {
         return Response.redirect(CANON + path + url.search, 301);
       }
+      // 첫 알림이 실패(예: 429)했으면 6시간 뒤 다음 방문 때 한 번 더 알려요. 성공하면 멈춰요.
+      if (rt.live && url.hostname === CANON_HOST && rt.ping && !(rt.ping.status >= 200 && rt.ping.status < 300) && Date.now() - Date.parse(rt.ping.at) > 6 * 3600e3) {
+        rt.ping = { ...rt.ping, at: new Date().toISOString() };
+        context.waitUntil((async () => { await pingIndexNow(request, env, await allPaths(env)); await loadRuntime(env, true); })().catch(() => null));
+      }
     }
     if (path === '/robots.txt') return robots(request);
 
