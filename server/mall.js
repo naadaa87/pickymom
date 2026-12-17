@@ -24,7 +24,7 @@ const SEASON_FIRST = {
   11: ['winter', 'laundry'], 12: ['winter', 'storage'],
 };
 export function shelfOrder(day = kstDay()) {
-  const first = [...(SEASON_FIRST[Number(day.slice(5, 7))] || []), 'trend', 'daily'].filter((k) => SHELF[k]);
+  const first = [...(SEASON_FIRST[Number(day.slice(5, 7))] || []), 'trend', 'daily', 'food', 'bath'].filter((k) => SHELF[k]);
   return [...first, ...SHELF_KEYS.filter((k) => !first.includes(k))];
 }
 
@@ -147,7 +147,7 @@ export async function mallPage(request, env, shelfKey = '') {
   const S = shelfKey ? SHELF[shelfKey] : null;
   const title = S ? `${S.label} 물건 고르기 — 픽키몰` : '픽키몰 — 살 때 볼 것과 함께 고른 살림 물건';
   const h1 = S ? `${S.label}` : '픽키몰';
-  const lead = S ? `${S.line}. ${S.intro}` : `꿀팁에서 다룬 살림 문제에 맞는 물건부터 자주 사는 생필품, 요즘 많이 찾는 살림템까지 ${count}가지를 골랐어요. 물건마다 살 때 확인할 점을 먼저 적고, 예시 상품과 다른 상품을 비교할 링크를 붙였어요.`;
+  const lead = S ? `${S.line}. ${S.intro}` : `꿀팁에서 다룬 살림 문제에 맞는 물건부터 자주 사는 생필품과 먹거리, 욕실·반려동물 용품, 요즘 많이 찾는 살림템과 가전까지 ${count}가지를 골랐어요. 물건마다 살 때 확인할 점을 먼저 적고, 예시 상품과 다른 상품을 비교할 링크를 붙였어요.`;
   const path = S ? `/mall/${shelfKey}` : '/mall';
   const body = `<div class="wrap">
   <nav class="crumbs" aria-label="위치"><a href="/">픽키맘</a><span aria-hidden="true">›</span>${S ? `<a href="/mall">픽키몰</a><span aria-hidden="true">›</span>` : ''}<span>${esc(h1)}</span></nav>
@@ -161,7 +161,7 @@ export async function mallPage(request, env, shelfKey = '') {
   ${S ? '' : `<section class="mall-how">
     <h2>이렇게 골랐어요</h2>
     <ol>
-      <li><b>살림에 쓰이는 것만</b><span>생활꿀팁에서 다룬 문제(외풍, 결로, 냉동실 정리, 낙상)에 손이 가는 물건, 자주 다시 사는 생필품, 요즘 많이 찾는 살림 가전을 골랐어요.</span></li>
+      <li><b>집에서 쓰는 것만</b><span>생활꿀팁에서 다룬 문제(외풍, 결로, 냉동실 정리, 낙상)에 손이 가는 물건, 자주 다시 사는 생필품과 먹거리, 가족이 같이 쓰는 욕실·반려동물 용품, 요즘 많이 찾는 살림 가전을 골랐어요. 의료기기, 분유, 건강기능식품은 넣지 않았어요.</span></li>
       <li><b>살 때 볼 것부터</b><span>상품보다 확인할 점을 먼저 적었어요. 우리 집 크기, 세탁 표시, 안전 인증처럼 사기 전에 볼 것들이에요.</span></li>
       <li><b>비교는 쿠팡에서</b><span>예시 상품 하나와, 같은 검색어로 다른 상품을 비교할 링크를 같이 둬요. 가격은 자주 바뀌어 적지 않아요.</span></li>
     </ol>
@@ -262,7 +262,7 @@ export async function mallAdminSave(request, env) {
   const now = nowIso();
   if (isNew) {
     // 새 품목 번호: 진열대 첫 글자 + 숫자 (예: W9)
-    const letter = { winter: 'W', birth: 'B', school: 'E', kitchen: 'K', laundry: 'L', clean: 'C', storage: 'S', outing: 'O', parents: 'P', trend: 'T', daily: 'D', kids: 'A' }[shelf] || 'X';
+    const letter = { winter: 'W', birth: 'B', school: 'E', kitchen: 'K', laundry: 'L', clean: 'C', storage: 'S', outing: 'O', parents: 'P', trend: 'T', daily: 'D', kids: 'A', food: 'F', bath: 'Y', pet: 'G', digital: 'V' }[shelf] || 'X';
     const { results } = await env.DB.prepare('SELECT code FROM mall_items WHERE code LIKE ?').bind(`${letter}%`).all();
     const max = results.reduce((m, r) => Math.max(m, Number(r.code.slice(1)) || 0), 0);
     // 관리 화면에서 더한 물건은 101번부터 (묶음 품목 번호와 겹치지 않게)
