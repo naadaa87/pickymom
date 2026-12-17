@@ -39,7 +39,12 @@ const CATS = new Set(Object.keys(CAT_LABELS));
 async function api(context, parts, url) {
   const { request, env } = context;
   const route = parts[0] || '';
-  if (route === 'health') return json({ ok: true, db: !!env.DB, admin: !!env.ADMIN_PASSWORD, images: env.IMAGES ? 'r2' : 'd1', translate: translationReady(env) });
+  if (route === 'health') {
+    // 검색엔진 알림(IndexNow) 마지막 결과도 함께 보여 줘요. 비밀 값은 넣지 않아요.
+    let indexnow = null;
+    if (env.DB) { try { const v = JSON.parse((await getMeta(env, 'indexnow_last')) || 'null'); if (v) indexnow = { at: v.at, status: v.status, n: v.n }; } catch (e) { /* 없음 */ } }
+    return json({ ok: true, db: !!env.DB, admin: !!env.ADMIN_PASSWORD, images: env.IMAGES ? 'r2' : 'd1', translate: translationReady(env), domain: env.DB && (await getMeta(env, 'domain_live')) === '1' ? CANON : null, indexnow });
+  }
   if (!env.DB) return fail('저장 공간(D1)이 아직 연결되지 않았어요. README의 설정 순서를 확인해 주세요.', 503);
   await ensureSchema(env);
   await loadRuntime(env);
