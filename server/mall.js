@@ -24,7 +24,7 @@ const SEASON_FIRST = {
   11: ['winter', 'laundry'], 12: ['winter', 'storage'],
 };
 export function shelfOrder(day = kstDay()) {
-  const first = [...(SEASON_FIRST[Number(day.slice(5, 7))] || []), 'trend', 'daily', 'food', 'bath'].filter((k) => SHELF[k]);
+  const first = [...(SEASON_FIRST[Number(day.slice(5, 7))] || []), 'viral', 'idea', 'trend', 'daily', 'food', 'bath'].filter((k) => SHELF[k]);
   return [...first, ...SHELF_KEYS.filter((k) => !first.includes(k))];
 }
 
@@ -90,7 +90,7 @@ export function adTop(extra = '') {
 }
 function disclosureTop() {
   return `<aside class="mall-ad" aria-label="광고 안내">
-    <p class="mall-ad-n">링크를 거쳐 사도 내는 값은 같아요. 예시 상품은 픽키맘이 써 본 제품이 아니라, ${esc(MALL_PICKED.replace(/-/g, '.'))} 쿠팡에서 같은 물건인지 확인하고 후기가 많은 것을 고른 거예요. 직접 써 본 물건은 ‘픽키맘이 써 본 물건’과 리뷰에 따로 모아요.</p>
+    <p class="mall-ad-n">링크를 거쳐 사도 내는 값은 같아요. 예시 상품은 픽키맘이 써 본 제품이 아니라, ${esc(MALL_PICKED.replace(/-/g, '.'))} 쿠팡에서 같은 물건인지 확인하고 후기와 구성을 살펴 고른 거예요. 새로 나온 아이디어 상품은 후기가 아직 적을 수 있으니 ‘다른 상품도 비교’로 함께 보세요. 직접 써 본 물건은 ‘픽키맘이 써 본 물건’과 리뷰에 따로 모아요.</p>
   </aside>`;
 }
 
@@ -149,7 +149,7 @@ export async function mallPage(request, env, shelfKey = '') {
   const S = shelfKey ? SHELF[shelfKey] : null;
   const title = S ? `[광고] ${S.label} 물건 고르기 — 픽키몰` : '[광고] 픽키몰 — 살 때 볼 것과 함께 고른 살림 물건';
   const h1 = S ? `${S.label}` : '픽키몰';
-  const lead = S ? `${S.line}. ${S.intro}` : `꿀팁에서 다룬 살림 문제에 맞는 물건부터 자주 사는 생필품과 먹거리, 욕실·반려동물 용품, 요즘 많이 찾는 살림템과 가전까지 ${count}가지를 골랐어요. 물건마다 살 때 확인할 점을 먼저 적고, 예시 상품과 다른 상품을 비교할 링크를 붙였어요.`;
+  const lead = S ? `${S.line}. ${S.intro}` : `꿀팁에서 다룬 살림 문제에 맞는 물건부터 자주 사는 생필품과 먹거리, 요즘 SNS에서 화제인 물건, 기발한 살림 아이디어템, 아이와 만드는 DIY 키트와 공부 문구까지 ${count}가지를 골랐어요. 물건마다 살 때 확인할 점을 먼저 적고, 예시 상품과 다른 상품을 비교할 링크를 붙였어요.`;
   const path = S ? `/mall/${shelfKey}` : '/mall';
   const body = `<div class="wrap">
   ${adTop()}
@@ -164,7 +164,7 @@ export async function mallPage(request, env, shelfKey = '') {
   ${S ? '' : `<section class="mall-how">
     <h2>이렇게 골랐어요</h2>
     <ol>
-      <li><b>집에서 쓰는 것만</b><span>생활꿀팁에서 다룬 문제(외풍, 결로, 냉동실 정리, 낙상)에 손이 가는 물건, 자주 다시 사는 생필품과 먹거리, 가족이 같이 쓰는 욕실·반려동물 용품, 요즘 많이 찾는 살림 가전을 골랐어요. 의료기기, 분유, 건강기능식품은 넣지 않았어요.</span></li>
+      <li><b>집에서 쓰는 것만</b><span>생활꿀팁에서 다룬 문제(외풍, 결로, 냉동실 정리, 낙상)에 손이 가는 물건, 자주 다시 사는 생필품과 먹거리, 가족이 같이 쓰는 욕실·반려동물 용품, 요즘 많이 찾는 살림 가전, SNS에서 화제인 아이디어 물건을 골랐어요. 캐릭터 상품, 의료기기, 분유, 건강기능식품은 넣지 않았어요.</span></li>
       <li><b>살 때 볼 것부터</b><span>상품보다 확인할 점을 먼저 적었어요. 우리 집 크기, 세탁 표시, 안전 인증처럼 사기 전에 볼 것들이에요.</span></li>
       <li><b>비교는 쿠팡에서</b><span>예시 상품 하나와, 같은 검색어로 다른 상품을 비교할 링크를 같이 둬요. 가격은 자주 바뀌어 적지 않아요.</span></li>
     </ol>
@@ -175,7 +175,7 @@ export async function mallPage(request, env, shelfKey = '') {
   <section class="sec mall-faq">
     <h2>자주 묻는 질문</h2>
     <details><summary>링크로 사면 값이 더 비싸지나요?</summary><p>아니요. 같은 값이에요. 링크를 거쳐 사면 픽키맘이 쿠팡에서 일정액의 수수료를 받아요.</p></details>
-    <details><summary>픽키맘이 다 써 본 물건인가요?</summary><p>아니에요. 픽키몰의 예시 상품은 쿠팡에서 같은 물건인지 확인하고 후기가 많은 것을 고른 거예요. 직접 써 본 물건은 리뷰에 따로 쓰고, ‘픽키맘이 써 본 물건’에 모아요.</p></details>
+    <details><summary>픽키맘이 다 써 본 물건인가요?</summary><p>아니에요. 픽키몰의 예시 상품은 쿠팡에서 같은 물건인지 확인하고 후기와 구성을 살펴 고른 거예요. 직접 써 본 물건은 리뷰에 따로 쓰고, ‘픽키맘이 써 본 물건’에 모아요.</p></details>
     <details><summary>가격은 왜 안 적혀 있나요?</summary><p>쿠팡 가격과 할인은 자주 바뀌어요. 틀린 가격을 보여 주지 않으려고 적지 않아요. 누르면 쿠팡에서 지금 가격을 볼 수 있어요.</p></details>
     <details><summary>링크가 열리지 않거나 다른 상품이 나와요.</summary><p>판매가 끝났거나 상품이 바뀌었을 수 있어요. 아래 칸으로 알려 주시면 확인하고 바꿀게요. 그동안은 ‘다른 상품도 비교’ 링크를 써 주세요.</p></details>
   </section>
@@ -265,7 +265,7 @@ export async function mallAdminSave(request, env) {
   const now = nowIso();
   if (isNew) {
     // 새 품목 번호: 진열대 첫 글자 + 숫자 (예: W9)
-    const letter = { winter: 'W', birth: 'B', school: 'E', kitchen: 'K', laundry: 'L', clean: 'C', storage: 'S', outing: 'O', parents: 'P', trend: 'T', daily: 'D', kids: 'A', food: 'F', bath: 'Y', pet: 'G', digital: 'V' }[shelf] || 'X';
+    const letter = { winter: 'W', birth: 'B', school: 'E', kitchen: 'K', laundry: 'L', clean: 'C', storage: 'S', outing: 'O', parents: 'P', trend: 'T', daily: 'D', kids: 'A', food: 'F', bath: 'Y', pet: 'G', digital: 'V', idea: 'I', viral: 'N', diy: 'M', stationery: 'U', beauty: 'R' }[shelf] || 'X';
     const { results } = await env.DB.prepare('SELECT code FROM mall_items WHERE code LIKE ?').bind(`${letter}%`).all();
     const max = results.reduce((m, r) => Math.max(m, Number(r.code.slice(1)) || 0), 0);
     // 관리 화면에서 더한 물건은 101번부터 (묶음 품목 번호와 겹치지 않게)

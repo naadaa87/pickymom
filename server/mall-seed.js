@@ -1,9 +1,10 @@
 // 픽키몰 첫 진열 (쿠팡 파트너스 링크)
-// 2026-12-17 세 차례(1판 59가지, 2판 86가지, 3판 65가지 더함) 쿠팡 파트너스 상품 검색에서 품목마다 같은 물건인지 확인하고, 후기가 많은 상품을 예시로 골랐어요.
+// 2026-12-17~20 네 차례(1판 59가지, 2판 86가지, 3판 65가지, 4판 아이디어·SNS 화제·DIY·문구·셀프케어) 품목마다 같은 물건인지 확인하고 후기와 구성을 보고 예시 상품을 골랐어요.
+// 4판의 일부는 쿠팡 인플루언서 스토어프론트(히든아이템)에서 찾은 상품을 우리 파트너스 링크로 다시 만든 것이에요.
 // link: 예시 상품 링크, slink: 같은 검색어의 쿠팡 검색 결과 링크(다른 상품 비교용). 둘 다 파트너스 링크예요.
 // 관리 화면에서 고친 품목은 판이 올라도 덮어쓰지 않아요.
-export const MALL_SEED_VER = '3';
-export const MALL_PICKED = '2026-12-17';
+export const MALL_SEED_VER = '4';
+export const MALL_PICKED = '2026-12-20';
 export const SHELVES = [
  {
   "key": "winter",
@@ -115,6 +116,41 @@ export const SHELVES = [
   "label": "집 가전·디지털",
   "line": "이어폰, 보조배터리, 공기청정기, 프린터",
   "intro": "가족이 함께 쓰는 가전과 디지털 기기예요. 지금 쓰는 기기와 호환되는지, KC 인증과 소모품 값, A/S 받는 곳을 먼저 보세요.",
+  "sit": "home"
+ },
+ {
+  "key": "idea",
+  "label": "살림 아이디어템",
+  "line": "작은 불편을 덜어 주는 기발한 물건",
+  "intro": "아이디어 상품은 사진만 보고 고르면 실망하기 쉬워요. 크기와 재질, 후기 사진을 꼭 같이 보세요.",
+  "sit": "home"
+ },
+ {
+  "key": "viral",
+  "label": "요즘 SNS에서 화제",
+  "line": "릴스와 쇼츠에 자주 보이는 물건",
+  "intro": "화제가 된 이유가 우리 집에도 맞는지, 영상에 안 나온 단점은 없는지 후기에서 한 번 더 보세요.",
+  "sit": "home"
+ },
+ {
+  "key": "diy",
+  "label": "손으로 만드는 DIY 키트",
+  "line": "뜨개, 비즈, 점토처럼 아이와 같이 만드는 것",
+  "intro": "주말이나 방학에 아이와 같이, 혹은 혼자 쉬면서 만드는 키트예요. 사용 연령과 구성품, 완성까지 걸리는 시간을 먼저 보세요.",
+  "sit": "kids"
+ },
+ {
+  "key": "stationery",
+  "label": "공부·필기 아이디어 문구",
+  "line": "안 부러지는 샤프, 지워지는 펜, 오답노트 스티커",
+  "intro": "아이 공부와 어른 다이어리에 두루 쓰는 문구예요. 학교에서 쓸 물건은 학교 안내(소리 나는 물건, 칼날 등)를 먼저 확인하세요.",
+  "sit": "kids"
+ },
+ {
+  "key": "beauty",
+  "label": "요즘 뜨는 셀프케어",
+  "line": "립밤, 풋케어, 앞머리 고데기 같은 작은 셀프케어 물건",
+  "intro": "피부에 닿는 제품은 성분과 사용 방법을 먼저 보고, 처음엔 조금만 써 보세요.",
   "sit": "home"
  }
 ];
@@ -3605,6 +3641,48 @@ export const MALL_SEED = [
   "sort": 1750
  },
  {
+  "code": "F16",
+  "shelf": "food",
+  "name": "동물복지 유정란",
+  "line": "자주 사는 달걀을 동물복지 인증 제품으로 골랐어요.",
+  "checks": [
+   "난각 번호(산란일·사육환경)",
+   "개수와 개당 가격",
+   "냉장 보관"
+  ],
+  "guides": [
+   "H08",
+   "H07"
+  ],
+  "kw": "동물복지 유정란",
+  "link": "https://link.coupang.com/a/jB6TLfhfe8",
+  "slink": "https://link.coupang.com/a/jB6T1EVfl6",
+  "ptitle": "상하농원 동물복지 유정란",
+  "pimg": "https://thumbnail1.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/39795042968042-80b88b47-eff7-46f0-9f00-518108c4ab44.jpg",
+  "sort": 1760
+ },
+ {
+  "code": "F17",
+  "shelf": "food",
+  "name": "묵은지 김치찌개",
+  "line": "데우기만 하면 되는 냉장 김치찌개예요.",
+  "checks": [
+   "1팩 양과 가격",
+   "냉장 보관과 소비기한",
+   "나트륨 표시"
+  ],
+  "guides": [
+   "H05",
+   "H08"
+  ],
+  "kw": "김치찌개 밀키트",
+  "link": "https://link.coupang.com/a/jB6T7qDCJE",
+  "slink": "https://link.coupang.com/a/jB6UnKWme4",
+  "ptitle": "종가 묵은지 김치찌개",
+  "pimg": "https://thumbnail10.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/2418071237093491-d2f08816-48e0-4561-a2de-7b4bfe37e14a.jpg",
+  "sort": 1770
+ },
+ {
   "code": "Y1",
   "shelf": "bath",
   "name": "샴푸 대용량",
@@ -3623,7 +3701,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyiZf8jSSq",
   "ptitle": "케라시스 샤이닝 데미지 샴푸, 4L, 1개",
   "pimg": "https://thumbnail10.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/21876223514984-2add7848-7f3c-4ab4-a557-44de8e77f31f.jpg",
-  "sort": 1760
+  "sort": 1780
  },
  {
   "code": "Y2",
@@ -3644,7 +3722,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi0o6iZgG",
   "ptitle": "샤워메이트 바디워시 클린코튼, 1.2kg, 2개",
   "pimg": "https://thumbnail10.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/98357043171485-a5af0f1d-c3c6-49d6-8f8b-a4ba4fff81a1.jpg",
-  "sort": 1770
+  "sort": 1790
  },
  {
   "code": "Y3",
@@ -3662,7 +3740,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi00l3Rym",
   "ptitle": "메디플라워 더 시크릿 가든 핸드크림 5종세트, 250g, 1개",
   "pimg": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/2020884024486176-387845f1-1980-4eed-957a-ca791997b208.jpg",
-  "sort": 1780
+  "sort": 1800
  },
  {
   "code": "Y4",
@@ -3682,7 +3760,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi1A6waDk",
   "ptitle": "닥터지 그린 마일드 업 플러스 선크림 SPF50+ PA++++, 35ml, 1개",
   "pimg": "https://t5c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/711495719789444-63608ebf-36e9-49df-ba97-eba04797f78b.jpg",
-  "sort": 1790
+  "sort": 1810
  },
  {
   "code": "Y5",
@@ -3702,7 +3780,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi2cisIrQ",
   "ptitle": "페리오 뉴 후레쉬 알파 치약, 170g, 10개",
   "pimg": "https://thumbnail10.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/188403084963689-47857b3a-1ee0-4ddb-b30c-8cfa6b3c2f59.jpg",
-  "sort": 1800
+  "sort": 1820
  },
  {
   "code": "Y6",
@@ -3722,7 +3800,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi3cBtrDE",
   "ptitle": "크리오 덴티메이트 시즌2 초극세모 칫솔, 10개입, 1개",
   "pimg": "https://t3a.coupangcdn.com/thumbnails/remote/212x212ex/image/1025_amir_coupang_oct_80k/0d2c/68db8b0e163c1edc4f65ee43d2ec1f9056b91483540893bb40ce6e2d543d.jpg",
-  "sort": 1810
+  "sort": 1830
  },
  {
   "code": "Y7",
@@ -3742,7 +3820,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi3MYrJOS",
   "ptitle": "뷰렌드 비건 살균 나무 면봉, 350개입, 6개",
   "pimg": "https://thumbnail14.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/1777169389611046-ff6ce93c-845d-4195-a61d-08826aaadb39.png",
-  "sort": 1820
+  "sort": 1840
  },
  {
   "code": "Y8",
@@ -3762,7 +3840,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi4nXYCOa",
   "ptitle": "크리스마 더마랩 3코튼 엠보 화장솜, 500매입, 1개",
   "pimg": "https://thumbnail7.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/463045844849-6e19d000-6ab7-4f72-b19d-c000ff0b244b.jpg",
-  "sort": 1830
+  "sort": 1850
  },
  {
   "code": "Y9",
@@ -3783,7 +3861,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi4YZsRG0",
   "ptitle": "아이깨끗해 핸드워시 순 파우더향 리필용, 1.8L, 1개",
   "pimg": "https://t2c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/13821446360956-14a0b75d-3b2b-45d1-bc9e-102ec02520d3.jpg",
-  "sort": 1840
+  "sort": 1860
  },
  {
   "code": "Y10",
@@ -3803,7 +3881,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi57tD5qu",
   "ptitle": "블라우풍트 전문가용 6step 풍속조절 초고출력 헤어드라이기 2400W, BLP-HD2500K, 블랙",
   "pimg": "https://thumbnail6.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/2025/02/06/16/9/1580b999-d6d1-45d3-bbda-79c37731c2ad.jpg",
-  "sort": 1850
+  "sort": 1870
  },
  {
   "code": "Y11",
@@ -3823,7 +3901,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi6IAP8Vw",
   "ptitle": "센카 퍼펙트 휩 페이셜 워시 FA 클렌징폼, 120g, 2개",
   "pimg": "https://thumbnail2.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/2026/03/24/12/4/83b59b3e-3a6d-4a39-b2f7-607a2cf6b40f.jpg",
-  "sort": 1860
+  "sort": 1880
  },
  {
   "code": "Y12",
@@ -3844,7 +3922,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjru3wJki",
   "ptitle": "다이슨 에어랩 i.d. 멀티 스타일러 앤 드라이어, 161829-01, 세라믹 핑크",
   "pimg": "https://thumbnail5.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/2026/06/18/18/2/bb99546d-0920-4d41-b024-97599a55cb2d.jpg",
-  "sort": 1870
+  "sort": 1890
  },
  {
   "code": "G1",
@@ -3864,7 +3942,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi7jF5RoO",
   "ptitle": "탐사 강아지 사료 연어 레시피, 3kg, 1개",
   "pimg": "https://thumbnail6.coupangcdn.com/thumbnails/remote/212x212ex/image/1025_amir_coupang_oct_80k/8cd4/d4e2f2d5d255ecda1cb3f626d7b773e3f65d8740fcb6e14d2fbcdeca102c.jpg",
-  "sort": 1880
+  "sort": 1900
  },
  {
   "code": "G2",
@@ -3884,7 +3962,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi7UEW1ds",
   "ptitle": "캐츠랑 전연령 고양이 건식사료, 닭+참치, 5kg, 1개",
   "pimg": "https://t3c.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/04ba/a1bc4959876d2fe0142a25ac955787be30d58a04be47ab729f487f46f708.jpg",
-  "sort": 1890
+  "sort": 1910
  },
  {
   "code": "G3",
@@ -3904,7 +3982,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi8XEiGC4",
   "ptitle": "탐사 실속형 배변패드, 100개입, 2개",
   "pimg": "https://thumbnail2.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/66271985880224-454d223c-d331-40e3-8f4b-91d0739d81b0.jpg",
-  "sort": 1900
+  "sort": 1920
  },
  {
   "code": "G4",
@@ -3924,7 +4002,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyi9zG8ko0",
   "ptitle": "탐사 고양이 두부모래 7 L(2.8 kg), 7L, 6개, 오리지널",
   "pimg": "https://thumbnail6.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/886894950603001-a70e437a-1411-4f00-b7a3-71c533d4bed5.jpg",
-  "sort": 1910
+  "sort": 1930
  },
  {
   "code": "G5",
@@ -3942,7 +4020,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjaaIGfjE",
   "ptitle": "강아지 오랄클리닉 덴탈 스틱 껌, 청사과, 300g, 1개",
   "pimg": "https://thumbnail11.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/349272369143061-c34e1157-8472-494b-a1ea-e384807b2d87.jpg",
-  "sort": 1920
+  "sort": 1940
  },
  {
   "code": "G6",
@@ -3962,7 +4040,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjaLI15Ge",
   "ptitle": "펫케어 반려동물 안심 물티슈, 60개입, 6개",
   "pimg": "https://thumbnail6.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/14056666437088-a8745dd9-6534-4f4a-b04f-bcf1f64ca932.jpg",
-  "sort": 1930
+  "sort": 1950
  },
  {
   "code": "G7",
@@ -3983,7 +4061,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjbPEq9PE",
   "ptitle": "베니즈 베이직 하네스, 옐로우, 1개",
   "pimg": "https://thumbnail8.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/945237052643312-4801313b-5771-471a-875e-83a8a9e89632.jpg",
-  "sort": 1940
+  "sort": 1960
  },
  {
   "code": "G8",
@@ -4003,7 +4081,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjcqId1LU",
   "ptitle": "푸푸펫츠 반려동물 스마트 자동 급수기, 1개, 그레이",
   "pimg": "https://thumbnail13.coupangcdn.com/thumbnails/remote/212x212ex/image/rs_quotation_api/vizh0tol/0323d78441f2464d8ad21059debb1b2a.jpg",
-  "sort": 1950
+  "sort": 1970
  },
  {
   "code": "G9",
@@ -4021,7 +4099,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjc1wM5Bc",
   "ptitle": "코멧 펫 고양이 쇼파 스크래쳐, 타원형, 1개",
   "pimg": "https://thumbnail5.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/1158299331838980-096ccb93-990c-48c4-97fd-a63106150f94.jpg",
-  "sort": 1960
+  "sort": 1980
  },
  {
   "code": "G10",
@@ -4039,7 +4117,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjdCpsKAe",
   "ptitle": "행복한댕냥이 원터치 케어 브러쉬, 블루, 1개",
   "pimg": "https://t3a.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/271840865315186-e9b783dc-df12-4a2d-885e-a1e2a4023f71.png",
-  "sort": 1970
+  "sort": 1990
  },
  {
   "code": "V1",
@@ -4059,7 +4137,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjeJfpIku",
   "ptitle": "QCY 블루투스 이어폰, QCY-T13 APP, 화이트",
   "pimg": "https://t1c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/552038751270526-1c6ddfb7-dbb4-4994-81b9-1cb263377f76.jpg",
-  "sort": 1980
+  "sort": 2000
  },
  {
   "code": "V2",
@@ -4080,7 +4158,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjfkeWBjM",
   "ptitle": "팬톤 PD 22.5W 고속충전 대용량 케이블 일체형 보조배터리 10000mAh, Ocean Breeze, PGB-20",
   "pimg": "https://thumbnail12.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/a1b0/57d9ec7e0337e5bae389aa591edf5a09c8e556b738cefc533de6331a960e.jpg",
-  "sort": 1990
+  "sort": 2010
  },
  {
   "code": "V3",
@@ -4101,7 +4179,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjfU6RZO8",
   "ptitle": "LG전자 퓨리케어 360도 Hit 공기청정기 62㎡, AS186HWWA, 화이트",
   "pimg": "https://t2a.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/2026/02/06/17/2/7d5fa57a-6cd3-4748-8549-ecdd4efbb58d.jpg",
-  "sort": 2000
+  "sort": 2020
  },
  {
   "code": "V4",
@@ -4121,7 +4199,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjHlPVO1s",
   "ptitle": "아이리스 저소음 컴팩트 에어 써큘레이터, PCF-HD15N(블랙)",
   "pimg": "https://t1c.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/567b/3e14ab294da8d463d2dfd1f3e85b74c55af7be98e6cf0fa9f3f23b661bd0.jpg",
-  "sort": 2010
+  "sort": 2030
  },
  {
   "code": "V5",
@@ -4139,7 +4217,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjhRUPK1I",
   "ptitle": "오아 아이브릭 블루투스 스피커, OA-SP600, 딥우드",
   "pimg": "https://thumbnail2.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/72269192712225-bac2fcad-16a9-48bb-acda-4b12d1665fea.jpg",
-  "sort": 2020
+  "sort": 2040
  },
  {
   "code": "V6",
@@ -4159,7 +4237,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjj5e6sto",
   "ptitle": "삼성전자 갤럭시탭 S10 Lite SM-X400 / SM-X406, Wi-Fi, 128GB, 가성비 그레이",
   "pimg": "https://t4c.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/image_audit/prod/b68e1c6a-2151-4fd4-9248-855a3ebe8119_fixing_v2.png",
-  "sort": 2030
+  "sort": 2050
  },
  {
   "code": "V7",
@@ -4180,7 +4258,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyji39koWi",
   "ptitle": "캐논 무한 잉크젯 복합기, G2910",
   "pimg": "https://thumbnail15.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/155344773256561-a810fe67-a65d-40e7-bb1e-7e8caeea5046.jpg",
-  "sort": 2040
+  "sort": 2060
  },
  {
   "code": "V8",
@@ -4198,7 +4276,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjkGbvK1Y",
   "ptitle": "홈플래닛 패브릭 고속충전케이블 C타입, 1.5m, 실버, 2개",
   "pimg": "https://t3c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/275241617314640-7b3e84b8-e5bd-46c6-a3bb-e025f78868fd.jpg",
-  "sort": 2050
+  "sort": 2070
  },
  {
   "code": "V9",
@@ -4218,7 +4296,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjnajHn3Y",
   "ptitle": "삼성전자 갤럭시워치 8 스마트워치 SM-L320N, 실버, 40mm, 블루투스",
   "pimg": "https://thumbnail10.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/168852404747819-6a803f57-e8ed-407f-a999-3ba02846cf33.jpg",
-  "sort": 2060
+  "sort": 2080
  },
  {
   "code": "V10",
@@ -4238,7 +4316,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjlR1I65Q",
   "ptitle": "에이덤스 차량용 대쉬보드 흡착식 휴대폰 거치대, 1개, 블랙",
   "pimg": "https://thumbnail2.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/f39f/dd397a6cdf0d2cc176a0aa51c83128e01e63479aa90124790384b7458f64.jpg",
-  "sort": 2070
+  "sort": 2090
  },
  {
   "code": "V11",
@@ -4258,7 +4336,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjqi8cAVg",
   "ptitle": "삼성전자 갤럭시 버즈 FE 블루투스 이어폰, SM-R400N, 화이트",
   "pimg": "https://t5c.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/image_audit/prod/fd1b2aa6-8b6f-4a04-97c3-48dd91df8537_fixing_v2.png",
-  "sort": 2080
+  "sort": 2100
  },
  {
   "code": "V12",
@@ -4278,7 +4356,7 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjomlyisu",
   "ptitle": "Apple 2025 에어팟 프로 3 USB-C 블루투스 이어폰, MFHP4KH/A, 화이트",
   "pimg": "https://t4c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/13880464300917-2f4f4e1b-9bb7-4b73-ba97-0ea444b9e2d9.jpg",
-  "sort": 2090
+  "sort": 2110
  },
  {
   "code": "V13",
@@ -4298,6 +4376,1441 @@ export const MALL_SEED = [
   "slink": "https://link.coupang.com/a/jyjqT13vjg",
   "ptitle": "Apple 2025 아이패드 (A16 모델), 핑크, 512GB, Wi-Fi+Cellular",
   "pimg": "https://thumbnail3.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/46549223622455-9446a3ee-b28b-4ede-99da-6f31fdef8696.jpg",
-  "sort": 2100
+  "sort": 2120
+ },
+ {
+  "code": "I1",
+  "shelf": "idea",
+  "name": "의류 진공 압축팩",
+  "line": "부피 큰 겨울옷과 이불을 납작하게 줄여 보관해요.",
+  "checks": [
+   "넣을 옷과 이불 크기에 맞는 규격",
+   "펌프가 필요한지(손펌프·청소기 겸용)",
+   "다운 패딩은 오래 압축해 두지 않기"
+  ],
+  "guides": [
+   "H15",
+   "H39"
+  ],
+  "kw": "의류 압축팩",
+  "link": "https://link.coupang.com/a/jB5iCeC94C",
+  "slink": "https://link.coupang.com/a/jB5llDu4Hs",
+  "ptitle": "SpaceAid 의류 진공 압축팩",
+  "pimg": "https://thumbnail5.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/4c8e/00aec6ff14d497d7147464b3bc84b742e0c93f1e5b0326494089becb9938.jpg",
+  "sort": 2130
+ },
+ {
+  "code": "I2",
+  "shelf": "idea",
+  "name": "슬라이딩 투명 정리함",
+  "line": "앞으로 당겨 꺼내는 서랍형이라 위에 쌓아도 아래 물건을 꺼낼 수 있어요.",
+  "checks": [
+   "넣을 자리의 폭·깊이·높이",
+   "서랍이 끝까지 빠지는지",
+   "쌓을 수 있는 단수"
+  ],
+  "guides": [
+   "H39",
+   "H04"
+  ],
+  "kw": "슬라이딩 정리함",
+  "link": "https://link.coupang.com/a/jB5BnrQNTE",
+  "slink": "https://link.coupang.com/a/jB5BEH7cfk",
+  "ptitle": "VTOPMART 슬라이딩 투명 정리함",
+  "pimg": "https://thumbnail2.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/1183/806bdd60cf14b78c57e350cd61716f7032d3a880813fcd1dc59ba900ee18.png",
+  "sort": 2140
+ },
+ {
+  "code": "I3",
+  "shelf": "idea",
+  "name": "주방세제 자동 디스펜서",
+  "line": "손을 대면 세제가 나와 수세미에 바로 짜 쓸 수 있어요.",
+  "checks": [
+   "충전식인지 건전지식인지",
+   "한 번에 나오는 양 조절",
+   "넣을 수 있는 세제 점도"
+  ],
+  "guides": [
+   "H46"
+  ],
+  "kw": "주방세제 자동 디스펜서",
+  "link": "https://link.coupang.com/a/jB5BLzki5Y",
+  "slink": "https://link.coupang.com/a/jB5B1JRtIa",
+  "ptitle": "에이치케이셀 주방세제 자동 디스펜서",
+  "pimg": "https://thumbnail10.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/image_audit/stage/manual/c5847bacd61b7d14e1732e13cf12c7b8ad663ce252a0cf9ad176ded41a44_1783502342360.jpg",
+  "sort": 2150
+ },
+ {
+  "code": "I4",
+  "shelf": "idea",
+  "name": "반찬통 뚜껑 거치대",
+  "line": "흩어지는 반찬통 뚜껑을 세워서 한곳에 모아요.",
+  "checks": [
+   "가진 뚜껑 크기가 들어가는지",
+   "벽 부착인지 서랍형인지",
+   "물기 빠지는 구조"
+  ],
+  "guides": [
+   "H04",
+   "H39"
+  ],
+  "kw": "밀폐용기 뚜껑 정리대",
+  "link": "https://link.coupang.com/a/jB5B7ktKkC",
+  "slink": "https://link.coupang.com/a/jB5CnUaClM",
+  "ptitle": "살림공방 반찬통 뚜껑 거치대",
+  "pimg": "https://thumbnail15.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/8b9a/92d3a78477b8b46f3770aa3cd05533c5635348639fe830386c1d579ee764.jpg",
+  "sort": 2160
+ },
+ {
+  "code": "I5",
+  "shelf": "idea",
+  "name": "토스트 부스러기 받침 봉투",
+  "line": "토스트를 들고 먹어도 부스러기가 바닥에 덜 떨어져요.",
+  "checks": [
+   "식빵 크기에 맞는지",
+   "기름종이 재질인지",
+   "아이 간식용 낱개 포장"
+  ],
+  "guides": [
+   "H42"
+  ],
+  "kw": "토스트 봉투",
+  "link": "https://link.coupang.com/a/jB5Ctxahbw",
+  "slink": "https://link.coupang.com/a/jB5CJZLaW4",
+  "ptitle": "위즈웰 토스트 부스러기 받침 봉투",
+  "pimg": "https://thumbnail14.coupangcdn.com/thumbnails/remote/212x212ex/image/rs_quotation_api/xtznmbsh/e53853db7f314663b55d8759cbc700db.jpg",
+  "sort": 2170
+ },
+ {
+  "code": "I6",
+  "shelf": "idea",
+  "name": "스테인리스 냄새 제거 비누",
+  "line": "마늘·생선 손질 뒤 손을 문질러 쓰는 금속 비누예요.",
+  "checks": [
+   "재질(스테인리스 등급) 표시",
+   "크기와 받침 포함 여부",
+   "냄새가 남는 정도는 후기로 확인"
+  ],
+  "guides": [
+   "H46"
+  ],
+  "kw": "스테인리스 비누",
+  "link": "https://link.coupang.com/a/jB5CPzuBnE",
+  "slink": "https://link.coupang.com/a/jB5C55skI8",
+  "ptitle": "알래스카큐브 스테인리스 냄새 제거 비누",
+  "pimg": "https://t1a.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/image_audit/prod/b57b9318-447d-4f1b-acc5-ed37a9ec59db_fixing_v2.png",
+  "sort": 2180
+ },
+ {
+  "code": "I7",
+  "shelf": "idea",
+  "name": "패딩 전용 세정 티슈",
+  "line": "세탁 전 소매·목깃 얼룩을 닦아 내는 티슈예요.",
+  "checks": [
+   "사용 가능한 겉감 소재",
+   "안 보이는 곳에 먼저 시험",
+   "다 닦은 뒤 완전히 말리기"
+  ],
+  "guides": [
+   "H15",
+   "H17"
+  ],
+  "kw": "패딩 세정티슈",
+  "link": "https://link.coupang.com/a/jB5Dcte0k1",
+  "slink": "https://link.coupang.com/a/jB5Dsd3SAm",
+  "ptitle": "CUUZ 패딩 전용 세정 티슈",
+  "pimg": "https://thumbnail13.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/9af8/64a968bf937087345b509c73b58fe7b8a6ef760a786d7e68e2c7e705a3fe.jpg",
+  "sort": 2190
+ },
+ {
+  "code": "I8",
+  "shelf": "idea",
+  "name": "샐러드 스피너(짤순이)",
+  "line": "씻은 채소를 돌려서 물기를 빼는 도구예요.",
+  "checks": [
+   "볼 용량(가족 수)",
+   "손잡이·버튼 방식",
+   "식기세척기 가능 부품"
+  ],
+  "guides": [
+   "H05",
+   "H45"
+  ],
+  "kw": "샐러드 스피너",
+  "link": "https://link.coupang.com/a/jB5DEuDT1E",
+  "slink": "https://link.coupang.com/a/jB5DWNcAVw",
+  "ptitle": "베티에스 야채 탈수기 3L, 화이트 + 그린, 1개",
+  "pimg": "https://thumbnail8.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/222159340481748-47e7cb25-4579-41cd-954e-0ef2de4080e1.jpg",
+  "sort": 2200
+ },
+ {
+  "code": "I9",
+  "shelf": "idea",
+  "name": "뽑아 쓰는 위생장갑 케이스",
+  "line": "티슈처럼 한 장씩 뽑아 쓰는 위생장갑이라 조리 중에 꺼내기 편해요.",
+  "checks": [
+   "손 크기에 맞는 장갑 사이즈",
+   "1장당 가격",
+   "케이스를 벽에 붙일 수 있는지"
+  ],
+  "guides": [
+   "H46",
+   "H07"
+  ],
+  "kw": "비닐장갑 홀더",
+  "link": "https://link.coupang.com/a/jB5D9D7Ace",
+  "slink": "https://link.coupang.com/a/jB5Ek2udNc",
+  "ptitle": "레디홈 위생장갑 위생 케이스 비닐장갑, 1개, 200개입",
+  "pimg": "https://t4a.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/5184/9ac667350348f3705aa5f8cabf0433a449a4cf5f2e51c9f1cd64c06e96dc.png",
+  "sort": 2210
+ },
+ {
+  "code": "I10",
+  "shelf": "idea",
+  "name": "세워 두는 실리콘 주걱",
+  "line": "바닥에 닿지 않게 세워 두는 주걱이라 조리대가 깔끔해요.",
+  "checks": [
+   "실리콘 내열 온도",
+   "밥알이 덜 붙는 표면인지",
+   "식기세척기 가능 여부"
+  ],
+  "guides": [
+   "H46"
+  ],
+  "kw": "세워지는 주걱",
+  "link": "https://link.coupang.com/a/jB5EusUfOm",
+  "slink": "https://link.coupang.com/a/jB5EFWwCT6",
+  "ptitle": "리한 오뚝이 롤리 주걱, 화이트, 1개",
+  "pimg": "https://thumbnail9.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/image_audit/prod/39697fc7-5149-47f8-8e06-33a2e74e7fc9_fixing_v2.png",
+  "sort": 2220
+ },
+ {
+  "code": "I11",
+  "shelf": "idea",
+  "name": "자동 거품 손세정기",
+  "line": "손을 대면 거품이 나와 아이들이 손 씻기를 덜 귀찮아해요.",
+  "checks": [
+   "전용 리필인지 일반 세정제 가능한지",
+   "충전식·건전지식",
+   "거품 양 조절"
+  ],
+  "guides": [
+   "H18",
+   "H07"
+  ],
+  "kw": "자동 손세정기",
+  "link": "https://link.coupang.com/a/jB5EPeVkUm",
+  "slink": "https://link.coupang.com/a/jB5E0Bmz48",
+  "ptitle": "APEXSO 거품타입 자동 디스펜서 손세정기, 충전식",
+  "pimg": "https://t5c.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/5c3c/789985ddd20d936c06e674cb76042205d6feafd3f11a9aa2beadefcb453a.png",
+  "sort": 2230
+ },
+ {
+  "code": "I12",
+  "shelf": "idea",
+  "name": "휴대폰 쿠션 거치대",
+  "line": "침대나 소파에서 휴대폰·태블릿을 세워 보는 쿠션 받침이에요.",
+  "checks": [
+   "태블릿까지 올라가는지",
+   "커버 분리 세탁",
+   "각도 조절"
+  ],
+  "guides": [
+   "H31"
+  ],
+  "kw": "휴대폰 쿠션 거치대",
+  "link": "https://link.coupang.com/a/jB5E6kYazI",
+  "slink": "https://link.coupang.com/a/jB5FmAEakK",
+  "ptitle": "스틸리 휴대폰 쿠션 거치대",
+  "pimg": "https://thumbnail2.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/4c34/db8a6d62cf895e0ddb73d7ab47d38cb3bb54f003d74f01de467cf637ef86.jpg",
+  "sort": 2240
+ },
+ {
+  "code": "I13",
+  "shelf": "idea",
+  "name": "차량용 냉온 컵홀더",
+  "line": "차 안에서 음료를 시원하게, 따뜻하게 유지해요.",
+  "checks": [
+   "차량 컵홀더 지름과 깊이",
+   "시가잭 전원·소비전력",
+   "운전 중에는 조작하지 않기"
+  ],
+  "guides": [
+   "F74"
+  ],
+  "kw": "차량용 냉온 컵홀더",
+  "link": "https://link.coupang.com/a/jB5Fsf7mQS",
+  "slink": "https://link.coupang.com/a/jB5FNsITS0",
+  "ptitle": "신상곳간 차량용 냉온 컵홀더",
+  "pimg": "https://thumbnail15.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/6aee/5a159508eaa9ed77216717ebfc4d7c4d92bb255e1d8201d47b63de04251e.jpg",
+  "sort": 2250
+ },
+ {
+  "code": "I14",
+  "shelf": "idea",
+  "name": "휴대용 전기 포트 텀블러",
+  "line": "여행지나 사무실에서 물을 바로 데워 마셔요.",
+  "checks": [
+   "용량과 소비전력",
+   "여행지 전압(프리볼트인지)",
+   "KC 표시"
+  ],
+  "guides": [
+   "F35",
+   "H80"
+  ],
+  "kw": "휴대용 전기포트",
+  "link": "https://link.coupang.com/a/jB5FWpd8Ts",
+  "slink": "https://link.coupang.com/a/jB5GjqRPbw",
+  "ptitle": "Detao 휴대용 전기 포트 텀블러",
+  "pimg": "https://thumbnail1.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/6e48/a4004a9d84bcf7e24020776f65269828a01cd6146b346ec41054ce2b2630.jpg",
+  "sort": 2260
+ },
+ {
+  "code": "I15",
+  "shelf": "idea",
+  "name": "여행용 진공 소분 공병",
+  "line": "샴푸·로션을 덜어 가는 펌프형 공병이에요.",
+  "checks": [
+   "용량(기내 반입 100ml 이하)",
+   "새지 않는 마개",
+   "내용물 이름 표시"
+  ],
+  "guides": [
+   "F35"
+  ],
+  "kw": "여행용 공병",
+  "link": "https://link.coupang.com/a/jB5GsyvdKK",
+  "slink": "https://link.coupang.com/a/jB5GPiLzCC",
+  "ptitle": "27리빙 여행용 진공 소분 공병",
+  "pimg": "https://t4c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/6941e8fc-1e33-4f77-846b-04eb7626c2484506027679260920438.png",
+  "sort": 2270
+ },
+ {
+  "code": "I16",
+  "shelf": "idea",
+  "name": "옷 이름표 방수 테이프",
+  "line": "아이 옷과 물건에 이름을 붙여 잃어버린 물건을 찾기 쉬워요.",
+  "checks": [
+   "세탁·건조기에 견디는지",
+   "다리미 부착인지 스티커인지",
+   "이름 글자 수"
+  ],
+  "guides": [
+   "H36",
+   "H40"
+  ],
+  "kw": "옷 이름 스티커",
+  "link": "https://link.coupang.com/a/jB5GYv96su",
+  "slink": "https://link.coupang.com/a/jB5HlnIR2G",
+  "ptitle": "옷 이름표 방수 테이프",
+  "pimg": "https://thumbnail6.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/662f/e0fefd2cbcbe02b21e5d2eb6ae5615bf530a0fb3dad9a876ccf0a6f92e48.jpg",
+  "sort": 2280
+ },
+ {
+  "code": "I17",
+  "shelf": "idea",
+  "name": "차량용 티슈 케이스",
+  "line": "햇빛가리개나 헤드레스트에 걸어 두는 티슈 케이스예요.",
+  "checks": [
+   "걸 위치(햇빛가리개·헤드레스트)",
+   "티슈 크기 호환",
+   "운전 시야를 가리지 않게"
+  ],
+  "guides": [
+   "F74"
+  ],
+  "kw": "차량용 티슈케이스",
+  "link": "https://link.coupang.com/a/jB5HuAs2W4",
+  "slink": "https://link.coupang.com/a/jB5HRrsCg8",
+  "ptitle": "FATTYS 차량용 티슈 케이스",
+  "pimg": "https://t4a.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/image_audit/stage/manual/3adc490fa3e032d1e5408868c02883e0c4ae30f0bd75749f4f9f580bfc83_1796112112598.jpg",
+  "sort": 2290
+ },
+ {
+  "code": "I18",
+  "shelf": "idea",
+  "name": "아이 사진 인화 정리함",
+  "line": "인화한 사진을 연도·행사별로 나눠 보관해요.",
+  "checks": [
+   "사진 규격(4x6 등)이 들어가는지",
+   "칸 수와 라벨",
+   "산성 없는 재질인지"
+  ],
+  "guides": [
+   "H32"
+  ],
+  "kw": "사진 정리함",
+  "link": "https://link.coupang.com/a/jB5H0DNUf6",
+  "slink": "https://link.coupang.com/a/jB5Inz2TTM",
+  "ptitle": "아이 사진 인화 정리함",
+  "pimg": "https://thumbnail8.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/e81e/b023f764a1c25269b7dad2a94022599d468525129aa3098575f9e197fd3f.jpg",
+  "sort": 2300
+ },
+ {
+  "code": "N1",
+  "shelf": "viral",
+  "name": "입체 목도리 뜨개실",
+  "line": "SNS에서 유행한 동물 얼굴 입체 목도리를 뜨는 털실이에요.",
+  "checks": [
+   "필요한 실 양(완성 길이 기준)",
+   "바늘 호수",
+   "처음이면 영상 도안이 있는 실부터"
+  ],
+  "guides": [],
+  "kw": "입체 목도리 실",
+  "link": "https://link.coupang.com/a/jB5IwKS2y4",
+  "slink": "https://link.coupang.com/a/jB5ITSCWyW",
+  "ptitle": "알리제 입체 목도리 뜨개실",
+  "pimg": "https://t4c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/2018/07/10/11/8/a7edb3ec-198a-49d1-bf3c-2c00c95595e4.jpg",
+  "sort": 2310
+ },
+ {
+  "code": "N2",
+  "shelf": "viral",
+  "name": "패딩 얼룩에 쓰는 클렌징워터",
+  "line": "패딩 목깃 화장품 얼룩을 지울 때 쓴다고 SNS에서 많이 알려진 방법이에요.",
+  "checks": [
+   "안쪽 안 보이는 곳에 먼저 시험",
+   "문지르지 말고 두드려 닦기",
+   "겉감 세탁 표시 먼저 확인"
+  ],
+  "guides": [
+   "H15",
+   "H17"
+  ],
+  "kw": "클렌징워터",
+  "link": "https://link.coupang.com/a/jB5I2VNUIu",
+  "slink": "https://link.coupang.com/a/jB5JpyBxxk",
+  "ptitle": "바이오더마 클렌징워터",
+  "pimg": "https://t3a.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/72988548725671-93c0ebf2-8647-48b3-9c68-8e098a4e4144.jpg",
+  "sort": 2320
+ },
+ {
+  "code": "N3",
+  "shelf": "viral",
+  "name": "걸어 쓰는 포도 비누",
+  "line": "포도송이 모양으로 걸어 두고 한 알씩 떼어 쓰는 비누예요.",
+  "checks": [
+   "향의 세기",
+   "걸어 둘 자리(물기 마르는 곳)",
+   "어린아이가 입에 넣지 않게"
+  ],
+  "guides": [
+   "H18"
+  ],
+  "kw": "포도비누",
+  "link": "https://link.coupang.com/a/jB5JyLX1zw",
+  "slink": "https://link.coupang.com/a/jB5JVXZXj2",
+  "ptitle": "걸어 쓰는 포도 비누",
+  "pimg": "https://thumbnail8.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/2a86/064441098088b5819991f8b232b3c6b5524f90914f6eccb01da82ba34cdc.jpg",
+  "sort": 2330
+ },
+ {
+  "code": "N4",
+  "shelf": "viral",
+  "name": "니도 스퀴시 촉감볼",
+  "line": "손으로 주무르는 말랑한 촉감 장난감이에요.",
+  "checks": [
+   "사용 연령",
+   "터졌을 때 속 재료",
+   "작은 아이는 입에 넣지 않게"
+  ],
+  "guides": [
+   "H33"
+  ],
+  "kw": "니도 스퀴시",
+  "link": "https://link.coupang.com/a/jB5NkmSF6y",
+  "slink": "https://link.coupang.com/a/jB6UKiLQHc",
+  "ptitle": "니도 검드롭 NeeDoh 스트레스볼 말랑이 스퀴시 (랜덤 1개)",
+  "pimg": "https://thumbnail9.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/image_audit/stage/manual/e630bd14e02f34258fe6941efc8b004bf8c440c64ffb41ca070e4c7be6f3_1797384030652.jpg",
+  "sort": 2340
+ },
+ {
+  "code": "N5",
+  "shelf": "viral",
+  "name": "수면 무드등",
+  "line": "잠들기 전 은은하게 켜 두는 무드등이에요.",
+  "checks": [
+   "밝기·색 조절",
+   "타이머 꺼짐 기능",
+   "충전식인지 전원식인지"
+  ],
+  "guides": [],
+  "kw": "수면 무드등",
+  "link": "https://link.coupang.com/a/jB5TrVNLX2",
+  "slink": "https://link.coupang.com/a/jB5TCI7UGa",
+  "ptitle": "레토 무선 갓 LED 스탠드 무드등, 화이트",
+  "pimg": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/80980687295977-54244163-640d-4aea-a297-392a73f6a341.jpg",
+  "sort": 2350
+ },
+ {
+  "code": "N6",
+  "shelf": "viral",
+  "name": "거품 입욕제",
+  "line": "아이 목욕 시간을 놀이처럼 만들어 주는 거품 입욕제예요.",
+  "checks": [
+   "사용 연령 표시",
+   "성분과 향",
+   "욕조가 미끄러워지니 조심"
+  ],
+  "guides": [
+   "H18"
+  ],
+  "kw": "거품 입욕제",
+  "link": "https://link.coupang.com/a/jB5TLPS4lM",
+  "slink": "https://link.coupang.com/a/jB5TXheEo0",
+  "ptitle": "미스터버블 오리지널 버블바스, 1.06L, 1개",
+  "pimg": "https://t1a.coupangcdn.com/thumbnails/remote/212x212ex/image/product/image/vendoritem/2019/01/30/3000687751/bd973c08-41a1-4a5f-aca8-0e50c669c938.jpg",
+  "sort": 2360
+ },
+ {
+  "code": "N7",
+  "shelf": "viral",
+  "name": "미니 빔프로젝터",
+  "line": "벽에 영화를 띄워 집에서 영화관처럼 봐요.",
+  "checks": [
+   "밝기(안시루멘) 표시 기준",
+   "OTT 앱 내장인지",
+   "팬 소음과 스피커"
+  ],
+  "guides": [
+   "H34",
+   "H80"
+  ],
+  "kw": "미니 빔프로젝터",
+  "link": "https://link.coupang.com/a/jB5T6Ol9bM",
+  "slink": "https://link.coupang.com/a/jB5Uh2TJAq",
+  "ptitle": "VANKYO Leisure 200 미니 빔프로젝터 1080P 지원",
+  "pimg": "https://thumbnail8.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/65e7/d7b353b0789d033c1cd2f50aa26a6713cf1c0df3f47c60ec1a406d0f35fa.jpg",
+  "sort": 2370
+ },
+ {
+  "code": "N8",
+  "shelf": "viral",
+  "name": "휴대폰 사진 인화기",
+  "line": "휴대폰 사진을 집에서 바로 뽑는 작은 포토 프린터예요.",
+  "checks": [
+   "인화지·카트리지 한 장 값",
+   "사진 크기",
+   "휴대폰 앱 연결 방식"
+  ],
+  "guides": [
+   "H32",
+   "H80"
+  ],
+  "kw": "포토프린터",
+  "link": "https://link.coupang.com/a/jB5Urjd50S",
+  "slink": "https://link.coupang.com/a/jB5UCKNtHU",
+  "ptitle": "캐논 인스픽 P2 포토프린터 + 인화지 60매 + 케이스 세트, PV-223",
+  "pimg": "https://t5a.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/258207966668423-696e95e4-bb01-40a4-83e7-64aa3ee427fd.jpg",
+  "sort": 2380
+ },
+ {
+  "code": "N9",
+  "shelf": "viral",
+  "name": "휴대용 미니 청소기",
+  "line": "책상, 차 안, 소파 틈 부스러기를 빨아들이는 작은 무선 청소기예요.",
+  "checks": [
+   "흡입력보다 사용 시간과 충전 방식",
+   "필터 세척",
+   "먼지통 크기"
+  ],
+  "guides": [
+   "H38"
+  ],
+  "kw": "미니 무선청소기",
+  "link": "https://link.coupang.com/a/jB5UNUPwPc",
+  "slink": "https://link.coupang.com/a/jB5U40JIv6",
+  "ptitle": "클래파 DC모터 미니 핸디형 무선청소기, 그레이, BVC-H10",
+  "pimg": "https://thumbnail7.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/3639/ea5fa8ffecb7dd80693a5e90db3c6a8a0ec430028ea7158871c126419a09.jpg",
+  "sort": 2390
+ },
+ {
+  "code": "N10",
+  "shelf": "viral",
+  "name": "침구 청소기",
+  "line": "매트리스와 이불 먼지를 털고 빨아들이는 청소기예요.",
+  "checks": [
+   "먼지통·필터 세척 방법",
+   "무게(들고 쓰기)",
+   "유선인지 무선인지"
+  ],
+  "guides": [
+   "H15"
+  ],
+  "kw": "침구청소기",
+  "link": "https://link.coupang.com/a/jB5ViZ9PdA",
+  "slink": "https://link.coupang.com/a/jB5VA26zXU",
+  "ptitle": "한경희생활과학 나이트클린 UV 침구 청소기 HEVS-D100, 쿨화이트",
+  "pimg": "https://thumbnail12.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/da70/b1721c143b303cad983e066ac9efc27e00ba9b46525780dcfd2a2c6c0586.png",
+  "sort": 2400
+ },
+ {
+  "code": "N11",
+  "shelf": "viral",
+  "name": "세안 손목밴드",
+  "line": "세수할 때 물이 팔로 흘러내리는 걸 막아 줘요.",
+  "checks": [
+   "흡수 소재(극세사·실리콘)",
+   "손목 둘레",
+   "세탁 방법"
+  ],
+  "guides": [],
+  "kw": "세안 손목밴드",
+  "link": "https://link.coupang.com/a/jB5VOXgchM",
+  "slink": "https://link.coupang.com/a/jB5V65oS2C",
+  "ptitle": "쿠캐치 손목 세안밴드, 6개, 블루·그레이·화이트",
+  "pimg": "https://thumbnail7.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/35884465541349-0f9bcdb9-2762-4a89-9bf9-6016d47af8f6.jpg",
+  "sort": 2410
+ },
+ {
+  "code": "N12",
+  "shelf": "viral",
+  "name": "입는 담요",
+  "line": "어깨에 두르고 팔을 빼서 쓰는 담요라 소파에서 움직이기 편해요.",
+  "checks": [
+   "길이와 소재",
+   "세탁기 사용 가능",
+   "전기 온열 제품이면 KC 표시"
+  ],
+  "guides": [
+   "H01",
+   "H52"
+  ],
+  "kw": "입는 담요",
+  "link": "https://link.coupang.com/a/jB5WgatTrg",
+  "slink": "https://link.coupang.com/a/jB5WC4XNZs",
+  "ptitle": "Misuko 입는 담요",
+  "pimg": "https://thumbnail9.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/3b80/5e5a26f8fd18b4120aac03c92f46d76f9fd238b1a39076593104ab939a98.png",
+  "sort": 2420
+ },
+ {
+  "code": "N13",
+  "shelf": "viral",
+  "name": "기모 무릎 워머",
+  "line": "무릎과 허벅지를 따뜻하게 덮는 겨울 워머예요.",
+  "checks": [
+   "사이즈",
+   "흘러내리지 않는 밴드",
+   "세탁 방법"
+  ],
+  "guides": [
+   "H01"
+  ],
+  "kw": "무릎워머",
+  "link": "https://link.coupang.com/a/jB5WMeW9gy",
+  "slink": "https://link.coupang.com/a/jB5W9jujam",
+  "ptitle": "레비오 기모 무릎 워머",
+  "pimg": "https://t1a.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/915b/dfad240056720fd97245be538861b9a182a5c4d2d5bcd3664d5279d5e850.png",
+  "sort": 2430
+ },
+ {
+  "code": "N14",
+  "shelf": "viral",
+  "name": "회전 미니 트리",
+  "line": "책상이나 선반에 올려 두는 작은 크리스마스 트리예요.",
+  "checks": [
+   "크기와 전원 방식",
+   "회전·조명 소음",
+   "작은 장식은 아이 손에 닿지 않게"
+  ],
+  "guides": [],
+  "kw": "미니 트리",
+  "link": "https://link.coupang.com/a/jB5Xijlfqu",
+  "slink": "https://link.coupang.com/a/jB5XFaORlk",
+  "ptitle": "루시아이 회전 미니 트리",
+  "pimg": "https://thumbnail9.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/1ffd/c941aa6fd5b26a154d64a950a9aa604d4d336a8cada2aaeb07108dfb27c9.jpg",
+  "sort": 2440
+ },
+ {
+  "code": "N15",
+  "shelf": "viral",
+  "name": "부착형 산타 장식",
+  "line": "문이나 벽에 붙이는 크리스마스 장식이에요.",
+  "checks": [
+   "부착 방식과 떼어낼 때 자국",
+   "크기",
+   "보관 상자"
+  ],
+  "guides": [],
+  "kw": "크리스마스 장식",
+  "link": "https://link.coupang.com/a/jB5XOsHaLY",
+  "slink": "https://link.coupang.com/a/jB5YbrpH52",
+  "ptitle": "루시아이 부착형 산타 장식",
+  "pimg": "https://thumbnail5.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/e2d8/ff3786ab4ab489f85b7682af2aa9b8b0cbe5b3927490a5a57ceafcd82048.jpg",
+  "sort": 2450
+ },
+ {
+  "code": "N16",
+  "shelf": "viral",
+  "name": "에어 펌프 목베개",
+  "line": "버튼으로 공기를 넣는 목베개라 접으면 작아져요.",
+  "checks": [
+   "접었을 때 크기",
+   "커버 분리 세탁",
+   "아이용 크기 따로 있는지"
+  ],
+  "guides": [
+   "F35",
+   "F74"
+  ],
+  "kw": "에어 목베개",
+  "link": "https://link.coupang.com/a/jB5YkKQYkC",
+  "slink": "https://link.coupang.com/a/jB5YHokoAm",
+  "ptitle": "BARYO 에어 펌프 목베개",
+  "pimg": "https://t4c.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/8aa5/08a489db296cb5e3fb234874fd98bb99bff1adbf2a6e1df55e4fd0130272.png",
+  "sort": 2460
+ },
+ {
+  "code": "M1",
+  "shelf": "diy",
+  "name": "냉장고 자석 만들기 키트",
+  "line": "그림을 넣어 나만의 냉장고 자석을 만들어요.",
+  "checks": [
+   "사용 연령과 필요한 도구",
+   "자석 개수",
+   "작은 자석은 어린아이가 삼키지 않게"
+  ],
+  "guides": [
+   "H33",
+   "H10"
+  ],
+  "kw": "냉장고 자석 만들기",
+  "link": "https://link.coupang.com/a/jB5YQpydC8",
+  "slink": "https://link.coupang.com/a/jB5Zdkim8i",
+  "ptitle": "바시스 냉장고 자석 만들기 키트",
+  "pimg": "https://t2a.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/0f41/a71bf8ed6d8f87afaac5acfd695f044e8c3c5def20844cd52eef1965239f.png",
+  "sort": 2470
+ },
+ {
+  "code": "M2",
+  "shelf": "diy",
+  "name": "워리스톤 만들기 키트",
+  "line": "주머니에 넣고 만지작거리는 작은 돌을 직접 만들어요.",
+  "checks": [
+   "재료(점토·레진) 종류",
+   "굳는 시간",
+   "사용 연령"
+  ],
+  "guides": [
+   "H10"
+  ],
+  "kw": "워리스톤 만들기",
+  "link": "https://link.coupang.com/a/jB50xUNAbs",
+  "slink": "https://link.coupang.com/a/jB6VwimMrQ",
+  "ptitle": "워리스톤 만들기 키트",
+  "pimg": "https://thumbnail10.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/1621/d0648092ad30b5fb8e6738febfedc85ec48e6acb0ad05a752c1158178ff2.png",
+  "sort": 2480
+ },
+ {
+  "code": "M3",
+  "shelf": "diy",
+  "name": "우드 조립 미니어처",
+  "line": "나무 조각을 맞춰 작은 정원과 집을 만드는 키트예요.",
+  "checks": [
+   "완성까지 걸리는 시간",
+   "본드·도구 포함 여부",
+   "작은 부품이 많아 아이와는 같이"
+  ],
+  "guides": [
+   "H10"
+  ],
+  "kw": "우드 미니어처 키트",
+  "link": "https://link.coupang.com/a/jB69aP3Doq",
+  "slink": "https://link.coupang.com/a/jB6VOGDuKG",
+  "ptitle": "로보타임 우드 조립 미니어처",
+  "pimg": "https://thumbnail15.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/f584/249e57d78b254650ccc6d1c82c711f630f7e6c10ef080631099ba1287025.jpg",
+  "sort": 2490
+ },
+ {
+  "code": "M4",
+  "shelf": "diy",
+  "name": "비즈 만들기 키트",
+  "line": "팔찌와 키링을 꿰는 비즈 세트예요.",
+  "checks": [
+   "비즈 크기와 사용 연령",
+   "정리 케이스",
+   "끈·고리 포함"
+  ],
+  "guides": [
+   "H33",
+   "H10"
+  ],
+  "kw": "비즈 키트",
+  "link": "https://link.coupang.com/a/jB6bUaEw6m",
+  "slink": "https://link.coupang.com/a/jB6caEj1TU",
+  "ptitle": "리니팜 비즈 만들기 키트",
+  "pimg": "https://thumbnail10.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/image_audit/advertiser/1773729982874/57681b02-3bd2-4d30-a51b-a3962b15273d.jpg",
+  "sort": 2500
+ },
+ {
+  "code": "M5",
+  "shelf": "diy",
+  "name": "자석 미니 화병 점토",
+  "line": "점토로 빚어 냉장고에 붙이는 작은 화병을 만들어요.",
+  "checks": [
+   "점토가 굳는 시간",
+   "물 담기 가능한지",
+   "자석 포함 여부"
+  ],
+  "guides": [
+   "H10"
+  ],
+  "kw": "자석 화병 만들기",
+  "link": "https://link.coupang.com/a/jB6cgzxOx2",
+  "slink": "https://link.coupang.com/a/jB6cwvU5sG",
+  "ptitle": "파디코 자석 미니 화병 점토",
+  "pimg": "https://thumbnail1.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/0b0c/06b627947423a3b9df76d9da060370ba9dd05bc90c3708b7ced80d2e8300.jpg",
+  "sort": 2510
+ },
+ {
+  "code": "M6",
+  "shelf": "diy",
+  "name": "트리 비누 만들기",
+  "line": "비누 베이스를 녹여 크리스마스 트리 모양 비누를 만들어요.",
+  "checks": [
+   "녹일 때 전자레인지·중탕 사용",
+   "아이는 뜨거운 단계에서 같이",
+   "향료·색소 표시"
+  ],
+  "guides": [
+   "H10"
+  ],
+  "kw": "비누 만들기 키트",
+  "link": "https://link.coupang.com/a/jB6cB8oETY",
+  "slink": "https://link.coupang.com/a/jB6cSMRBgy",
+  "ptitle": "비누야놀자 트리 비누 만들기",
+  "pimg": "https://t4a.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/9d2b/221c1b387e576e2d2ce91363fd078e1b20e5ce208ab00074a1f659b9a0c7.jpg",
+  "sort": 2520
+ },
+ {
+  "code": "M7",
+  "shelf": "diy",
+  "name": "뜨개 트리 주머니 키트",
+  "line": "코바늘로 트리 모양 작은 주머니를 떠요.",
+  "checks": [
+   "바늘 포함 여부",
+   "도안(영상) 제공",
+   "완성 크기"
+  ],
+  "guides": [],
+  "kw": "코바늘 키트",
+  "link": "https://link.coupang.com/a/jB6cYbKtgq",
+  "slink": "https://link.coupang.com/a/jB6deIwcjA",
+  "ptitle": "엔밋 뜨개 트리 주머니 키트",
+  "pimg": "https://thumbnail11.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/6fac/ee3afaa61f1ae2e9b63920ec9aa0e6c58b154095c83eddbf8c3ae077afb5.png",
+  "sort": 2530
+ },
+ {
+  "code": "M8",
+  "shelf": "diy",
+  "name": "뜨개 핸드워머 키트",
+  "line": "손가락이 나오는 핸드워머를 직접 떠요.",
+  "checks": [
+   "실 소재와 양",
+   "대바늘·코바늘 중 무엇인지",
+   "손 크기에 맞는 도안"
+  ],
+  "guides": [],
+  "kw": "핸드워머 뜨개",
+  "link": "https://link.coupang.com/a/jB6dkreWCi",
+  "slink": "https://link.coupang.com/a/jB6dG2Ip4K",
+  "ptitle": "뜨개 핸드워머 키트",
+  "pimg": "https://thumbnail3.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/936f/35c8beee7570cf3bcaf77ccfd26defa2316dbff85ac0e71bc2f8d3a46ccd.jpg",
+  "sort": 2540
+ },
+ {
+  "code": "M9",
+  "shelf": "diy",
+  "name": "코스터 뜨개 키트",
+  "line": "작은 컵받침부터 시작하는 첫 뜨개 키트예요.",
+  "checks": [
+   "완성 개수",
+   "바늘 포함",
+   "도안 난이도"
+  ],
+  "guides": [],
+  "kw": "코스터 뜨개 키트",
+  "link": "https://link.coupang.com/a/jB6dP7fAom",
+  "slink": "https://link.coupang.com/a/jB6ecQmbyS",
+  "ptitle": "OVERTANG 코스터 뜨개 키트",
+  "pimg": "https://thumbnail6.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/b84a/12efd029b4162331e03105fb758037413af29d120966052ebc1551ac9d9c.jpg",
+  "sort": 2550
+ },
+ {
+  "code": "M10",
+  "shelf": "diy",
+  "name": "몽글 담요 뜨개 재료",
+  "line": "손가락으로 떠서 만드는 도톰한 담요 실이에요.",
+  "checks": [
+   "담요 크기별 필요한 실 양",
+   "세탁 방법",
+   "털 빠짐 후기"
+  ],
+  "guides": [],
+  "kw": "손뜨개 담요 실",
+  "link": "https://link.coupang.com/a/jB6elWaHym",
+  "slink": "https://link.coupang.com/a/jB6eIRHQXs",
+  "ptitle": "미소털실 몽글 담요 뜨개 재료",
+  "pimg": "https://t4c.coupangcdn.com/thumbnails/remote/212x212ex/image/rs_quotation_api/cgxwxoch/a3f6483c943444bdb6bbab05be649f51.jpg",
+  "sort": 2560
+ },
+ {
+  "code": "U1",
+  "shelf": "stationery",
+  "name": "심 안 부러지는 샤프",
+  "line": "꾹 눌러 써도 심이 덜 부러지게 만든 샤프예요.",
+  "checks": [
+   "심 굵기(0.5·0.3)",
+   "그립 굵기",
+   "아이 손에 맞는 무게"
+  ],
+  "guides": [
+   "H36"
+  ],
+  "kw": "심 안부러지는 샤프",
+  "link": "https://link.coupang.com/a/jB6eR5cYX6",
+  "slink": "https://link.coupang.com/a/jB6feOhPr2",
+  "ptitle": "델가드 심 안 부러지는 샤프",
+  "pimg": "https://t5c.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/d0b5/a02272c93f632b7d0c845640c5f2964c632a652a64c7428dfdfced932833.jpg",
+  "sort": 2570
+ },
+ {
+  "code": "U2",
+  "shelf": "stationery",
+  "name": "필압 조절 샤프",
+  "line": "쓰는 힘에 맞춰 심이 나오는 샤프예요.",
+  "checks": [
+   "심 굵기",
+   "필압에 맞는 모델",
+   "교체 심 구하기"
+  ],
+  "guides": [
+   "H36"
+  ],
+  "kw": "필압 조절 샤프",
+  "link": "https://link.coupang.com/a/jB6fnZHans",
+  "slink": "https://link.coupang.com/a/jB6fKQsV3I",
+  "ptitle": "미쓰비시연필 필압 조절 샤프",
+  "pimg": "https://t4c.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/dd2f/c581da089566168e064f323a380c30d17a3394caf8daa530c480f6834245.jpg",
+  "sort": 2580
+ },
+ {
+  "code": "U3",
+  "shelf": "stationery",
+  "name": "지워지는 볼펜",
+  "line": "마찰열로 지워지는 볼펜이라 다이어리와 오답 정리에 좋아요.",
+  "checks": [
+   "리필 심 값",
+   "열에 약해 공문서·계약서에는 쓰지 않기",
+   "색 구성"
+  ],
+  "guides": [],
+  "kw": "지워지는 볼펜",
+  "link": "https://link.coupang.com/a/jB6fT1AFQ6",
+  "slink": "https://link.coupang.com/a/jB6ggVkobQ",
+  "ptitle": "지워지는 볼펜",
+  "pimg": "https://t4a.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/8785/895b8e94b99bb9d87de9808e22f0df8cb7042e080b889109562e01360fbc.png",
+  "sort": 2590
+ },
+ {
+  "code": "U4",
+  "shelf": "stationery",
+  "name": "자석 메모 패드",
+  "line": "냉장고에 붙이고 쓰는 메모 패드예요.",
+  "checks": [
+   "자석 세기",
+   "한 장씩 떼는지",
+   "크기"
+  ],
+  "guides": [
+   "H27"
+  ],
+  "kw": "자석 메모패드",
+  "link": "https://link.coupang.com/a/jB6gp7Awvs",
+  "slink": "https://link.coupang.com/a/jB6gM8kixE",
+  "ptitle": "자석 메모 패드",
+  "pimg": "https://t2a.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/7851/69ac58a40637a6861845efc11d69b572d41627b4299630219474e8ce444a.jpg",
+  "sort": 2600
+ },
+ {
+  "code": "U5",
+  "shelf": "stationery",
+  "name": "부풀어 오르는 팝콘 펜",
+  "line": "그림을 그리고 열을 가하면 부풀어 올라 입체가 돼요.",
+  "checks": [
+   "드라이어·전자레인지 등 가열 방법",
+   "어른이 같이 하기",
+   "사용 연령"
+  ],
+  "guides": [
+   "H10"
+  ],
+  "kw": "팝콘펜",
+  "link": "https://link.coupang.com/a/jB6gWfY3hY",
+  "slink": "https://link.coupang.com/a/jB6hjHQqIK",
+  "ptitle": "부풀어 오르는 팝콘 펜",
+  "pimg": "https://thumbnail7.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/f46b/4dfccf5fc36fdb462938bdd89e6e27587a266b62fa083a8d496408baa9fe.jpg",
+  "sort": 2610
+ },
+ {
+  "code": "U6",
+  "shelf": "stationery",
+  "name": "다꾸용 데코 테이프",
+  "line": "다이어리와 앨범을 꾸미는 종이 테이프예요.",
+  "checks": [
+   "폭과 길이",
+   "다시 떼어지는지",
+   "디자인 개수"
+  ],
+  "guides": [],
+  "kw": "데코 테이프",
+  "link": "https://link.coupang.com/a/jB6hsjRKF2",
+  "slink": "https://link.coupang.com/a/jB6hO067hY",
+  "ptitle": "쇼팡 다꾸용 데코 테이프",
+  "pimg": "https://thumbnail12.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/64f9/2d8361d859b7f2cf9ffa5969bae5b8a375a1d9fffdd55ce01ce34d0e14b0.jpg",
+  "sort": 2620
+ },
+ {
+  "code": "U7",
+  "shelf": "stationery",
+  "name": "오일 색연필",
+  "line": "부드럽게 칠해지는 유성 색연필이에요.",
+  "checks": [
+   "색 개수",
+   "깎기 쉬운지",
+   "케이스"
+  ],
+  "guides": [
+   "H10"
+  ],
+  "kw": "오일 색연필",
+  "link": "https://link.coupang.com/a/jB6mHw0eMC",
+  "slink": "https://link.coupang.com/a/jB6V67cKMC",
+  "ptitle": "오일 색연필",
+  "pimg": "https://t4a.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/1152653557546942-65117a80-8ea2-4275-b7cb-6e403ed1cf73.jpg",
+  "sort": 2630
+ },
+ {
+  "code": "U8",
+  "shelf": "stationery",
+  "name": "깎지 않는 무한 색연필",
+  "line": "금속 심이라 깎지 않고 오래 쓰는 색연필이에요.",
+  "checks": [
+   "색 개수와 진하기",
+   "지우개로 지워지는지",
+   "케이스"
+  ],
+  "guides": [],
+  "kw": "무한 색연필",
+  "link": "https://link.coupang.com/a/jB69mif0PQ",
+  "slink": "https://link.coupang.com/a/jB6WpuobqS",
+  "ptitle": "깎지 않는 무한 색연필",
+  "pimg": "https://t5c.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/4cac/3721f56fffc3555c8b15da570b12f97470065dcf8495fdec3876b47792df.png",
+  "sort": 2640
+ },
+ {
+  "code": "U9",
+  "shelf": "stationery",
+  "name": "인덱스 반원 펀치",
+  "line": "노트 끝에 반원 홈을 뚫어 손가락으로 바로 펼쳐요.",
+  "checks": [
+   "뚫을 수 있는 종이 두께",
+   "칸 개수",
+   "날 커버"
+  ],
+  "guides": [],
+  "kw": "인덱스 펀치",
+  "link": "https://link.coupang.com/a/jB6w0D3M28",
+  "slink": "https://link.coupang.com/a/jB6xg0lIs0",
+  "ptitle": "썬스타 인덱스 반원 펀치",
+  "pimg": "https://thumbnail10.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/158a/182f13cd84b4b217b3cac5296d632f79ed466424930c9465308537fc4597.jpg",
+  "sort": 2650
+ },
+ {
+  "code": "U10",
+  "shelf": "stationery",
+  "name": "투두리스트 코팅 보드 재료",
+  "line": "할 일을 쓰고 지우는 보드를 만드는 코팅 재료예요.",
+  "checks": [
+   "보드마카로 지워지는지",
+   "크기",
+   "벽 부착 방식"
+  ],
+  "guides": [
+   "H27",
+   "H10"
+  ],
+  "kw": "투두리스트 보드",
+  "link": "https://link.coupang.com/a/jB6xmEk7Qz",
+  "slink": "https://link.coupang.com/a/jB6xC35I8i",
+  "ptitle": "쉴드 투두리스트 코팅 보드 재료",
+  "pimg": "https://thumbnail14.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/35503386193903-7bdb8ec5-5f5d-479c-967c-2c0fceb6f90c.jpg",
+  "sort": 2660
+ },
+ {
+  "code": "U11",
+  "shelf": "stationery",
+  "name": "오답노트 스티커",
+  "line": "틀린 문제 옆에 붙여 다시 볼 이유를 적는 스티커예요.",
+  "checks": [
+   "칸 구성",
+   "매수",
+   "학년에 맞는 디자인"
+  ],
+  "guides": [
+   "H36"
+  ],
+  "kw": "오답노트 스티커",
+  "link": "https://link.coupang.com/a/jB6xIKpI2D",
+  "slink": "https://link.coupang.com/a/jB6xZGzH1o",
+  "ptitle": "Pick Your 오답노트 스티커",
+  "pimg": "https://thumbnail9.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/fe26/8c3529a7ce96bf530059d658e5d8139c1cb1dd653fd81405e468ba94c097.png",
+  "sort": 2670
+ },
+ {
+  "code": "U12",
+  "shelf": "stationery",
+  "name": "암기 메모지",
+  "line": "가리고 외우는 방식으로 쓰는 메모지예요.",
+  "checks": [
+   "장수와 크기",
+   "필기구 번짐",
+   "단어장과 같이 쓸지"
+  ],
+  "guides": [
+   "H36"
+  ],
+  "kw": "암기 메모지",
+  "link": "https://link.coupang.com/a/jB6x4OL2PI",
+  "slink": "https://link.coupang.com/a/jB6yllLzwG",
+  "ptitle": "SORIA 암기 메모지",
+  "pimg": "https://t3c.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/5384/b31ce36354eb283a1196a05c26006c775f41231c02ac385d921c9b4e16ac.jpg",
+  "sort": 2680
+ },
+ {
+  "code": "U13",
+  "shelf": "stationery",
+  "name": "물감 펜",
+  "line": "물감처럼 발색되는 펜이라 붓 없이 그림을 그려요.",
+  "checks": [
+   "색 개수",
+   "옷에 묻었을 때 지워지는지",
+   "사용 연령"
+  ],
+  "guides": [
+   "H10"
+  ],
+  "kw": "물감 펜",
+  "link": "https://link.coupang.com/a/jB6yq52czk",
+  "slink": "https://link.coupang.com/a/jB6yN0Z9Ii",
+  "ptitle": "따블리에 물감 펜",
+  "pimg": "https://t1a.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/5244/b7c036d20ed7264c036747a3d40f2674fc3563a51485c0f307ad9a747f58.jpg",
+  "sort": 2690
+ },
+ {
+  "code": "U14",
+  "shelf": "stationery",
+  "name": "컬러링북",
+  "line": "색칠하며 집중하는 아이용 그림책이에요.",
+  "checks": [
+   "연령에 맞는 그림 크기",
+   "종이 두께(사인펜 번짐)",
+   "장수"
+  ],
+  "guides": [
+   "H10",
+   "H33"
+  ],
+  "kw": "유아 컬러링북",
+  "link": "https://link.coupang.com/a/jB6yXjQRvE",
+  "slink": "https://link.coupang.com/a/jB6zj5aseq",
+  "ptitle": "제이랜드 컬러링북",
+  "pimg": "https://t4a.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/59e6/d912679b80db1d1dfb267e95f3a74ebdfdbf80f1ed50468d524ef200f32a.png",
+  "sort": 2700
+ },
+ {
+  "code": "U15",
+  "shelf": "stationery",
+  "name": "멀티펜",
+  "line": "색 볼펜과 샤프를 한 자루에 넣은 펜이에요.",
+  "checks": [
+   "들어간 색과 기능",
+   "리필 구하기",
+   "그립 굵기"
+  ],
+  "guides": [],
+  "kw": "멀티펜",
+  "link": "https://link.coupang.com/a/jB6ztoZULQ",
+  "slink": "https://link.coupang.com/a/jB6zP4aaU8",
+  "ptitle": "펜텔 멀티펜",
+  "pimg": "https://t2c.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/1259/2b5506b27037ce10194ffc63bab00183f2ed557da0482cff5a54065cba1a.jpg",
+  "sort": 2710
+ },
+ {
+  "code": "U16",
+  "shelf": "stationery",
+  "name": "자동 복원 스프링 책꽂이",
+  "line": "책을 빼도 남은 책이 쓰러지지 않게 잡아 줘요.",
+  "checks": [
+   "책상 폭과 책 높이",
+   "스프링 힘",
+   "칸 개수"
+  ],
+  "guides": [
+   "H36",
+   "H33"
+  ],
+  "kw": "스프링 책꽂이",
+  "link": "https://link.coupang.com/a/jB6zZipu9c",
+  "slink": "https://link.coupang.com/a/jB6AmatFvg",
+  "ptitle": "자동 복원 스프링 책꽂이",
+  "pimg": "https://thumbnail10.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/e999/3d81e5bfbb0b17dea9ece9bdea3264c2cd9b5249dc3c95618cd3cdedd5f6.png",
+  "sort": 2720
+ },
+ {
+  "code": "U17",
+  "shelf": "stationery",
+  "name": "전자 메모패드",
+  "line": "버튼 하나로 지워지는 그림판이라 종이를 아껴요.",
+  "checks": [
+   "화면 크기",
+   "지우기 잠금 기능",
+   "배터리 교체 방법"
+  ],
+  "guides": [
+   "H10"
+  ],
+  "kw": "전자 메모패드",
+  "link": "https://link.coupang.com/a/jB6AzXR1zg",
+  "slink": "https://link.coupang.com/a/jB6ASmOxi0",
+  "ptitle": "아띠래빗 LCD 곰돌이 드로잉패드, LCDPAD_01, 베이지",
+  "pimg": "https://thumbnail8.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/3232/c40219d7ac82e14314e57a6dfcf75b5d01eeac5e3b817fd33c8425be276a.jpg",
+  "sort": 2730
+ },
+ {
+  "code": "U18",
+  "shelf": "stationery",
+  "name": "새해 플래너",
+  "line": "새해 목표와 매일 지킬 습관을 적는 플래너예요.",
+  "checks": [
+   "날짜형인지 만년형인지",
+   "하루 칸 크기",
+   "해빗 트래커 페이지가 있는지"
+  ],
+  "guides": [
+   "H11"
+  ],
+  "kw": "해빗트래커",
+  "link": "https://link.coupang.com/a/jB6A5147LV",
+  "slink": "https://link.coupang.com/a/jB6BogFqQS",
+  "ptitle": "2027 성공 다이어리 데일리 플래너 양장, 네이비",
+  "pimg": "https://thumbnail2.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/be73/13df96c91eb93de5bc21e209385e3e09b7bf58d58be828a3520119097d31.jpg",
+  "sort": 2740
+ },
+ {
+  "code": "R1",
+  "shelf": "beauty",
+  "name": "멜팅 립밤",
+  "line": "색이 은은하게 도는 촉촉한 립밤이에요.",
+  "checks": [
+   "색상 번호",
+   "향 유무",
+   "개봉 후 사용기한"
+  ],
+  "guides": [],
+  "kw": "멜팅 립밤",
+  "link": "https://link.coupang.com/a/jB6Bxp5zRQ",
+  "slink": "https://link.coupang.com/a/jB6BUlCJgW",
+  "ptitle": "롬앤 멜팅 립밤",
+  "pimg": "https://thumbnail9.coupangcdn.com/thumbnails/remote/212x212ex/image/1025_amir_coupang_oct_80k/8470/79641b925a3d31138b06176d63a1d28cbb50a5d475dae7b27df20121a433.jpg",
+  "sort": 2750
+ },
+ {
+  "code": "R2",
+  "shelf": "beauty",
+  "name": "바세린 립 테라피",
+  "line": "작은 틴 케이스라 주머니에 넣고 다니기 좋아요.",
+  "checks": [
+   "향 종류",
+   "용량",
+   "개봉 후 사용기한"
+  ],
+  "guides": [],
+  "kw": "바세린 립테라피",
+  "link": "https://link.coupang.com/a/jB6B3wsRWe",
+  "slink": "https://link.coupang.com/a/jB6Cqirvc4",
+  "ptitle": "바세린 립 테라피 컬러 케어 립밤",
+  "pimg": "https://t1c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/649972774105900-712d2052-d069-4ed5-877b-b6f820ec8230.jpg",
+  "sort": 2760
+ },
+ {
+  "code": "R3",
+  "shelf": "beauty",
+  "name": "풋 필링 팩",
+  "line": "양말처럼 신고 있다가 각질을 정리하는 발 팩이에요.",
+  "checks": [
+   "상처가 있으면 쓰지 않기",
+   "사용 시간·주기",
+   "성분 표시"
+  ],
+  "guides": [],
+  "kw": "풋필링",
+  "link": "https://link.coupang.com/a/jB6CzyF1lA",
+  "slink": "https://link.coupang.com/a/jB6WHT9rK8",
+  "ptitle": "에피엘르 풋 필링 팩",
+  "pimg": "https://t4a.coupangcdn.com/thumbnails/remote/212x212ex/image/1025_amir_coupang_oct_80k/511b/b47106681a0ccd62b292e6725b76308e3c44994268a11db0cb87a51ae260.jpg",
+  "sort": 2770
+ },
+ {
+  "code": "R4",
+  "shelf": "beauty",
+  "name": "코 팩",
+  "line": "코에 붙였다 떼는 팩이에요.",
+  "checks": [
+   "피부가 예민하면 사용 시간 짧게",
+   "매수",
+   "성분 표시"
+  ],
+  "guides": [],
+  "kw": "코팩",
+  "link": "https://link.coupang.com/a/jB65jqmOxo",
+  "slink": "https://link.coupang.com/a/jB6W0gIzhA",
+  "ptitle": "일소 코 팩",
+  "pimg": "https://thumbnail12.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/31756397205263-3650ff09-64ea-4664-b2a8-947053dab2c1.jpg",
+  "sort": 2780
+ },
+ {
+  "code": "R5",
+  "shelf": "beauty",
+  "name": "바디 크림 대용량",
+  "line": "온 가족이 겨울에 같이 바르는 바디 크림이에요.",
+  "checks": [
+   "용량당 가격",
+   "향 유무",
+   "아이와 같이 쓸지(사용 연령)"
+  ],
+  "guides": [
+   "H07"
+  ],
+  "kw": "바디크림",
+  "link": "https://link.coupang.com/a/jB6RjFeesK",
+  "slink": "https://link.coupang.com/a/jB6Rz3LAJ2",
+  "ptitle": "더마비 바디 크림 대용량",
+  "pimg": "https://t5c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/221788246795992-4411e647-4e90-4467-9ded-14d002ad9279.jpg",
+  "sort": 2790
+ },
+ {
+  "code": "R6",
+  "shelf": "beauty",
+  "name": "물결 고데기",
+  "line": "물결 웨이브를 만드는 고데기예요.",
+  "checks": [
+   "배럴 크기",
+   "온도 단계와 자동 꺼짐",
+   "KC 표시"
+  ],
+  "guides": [
+   "H80"
+  ],
+  "kw": "물결고데기",
+  "link": "https://link.coupang.com/a/jB6RFI7chE",
+  "slink": "https://link.coupang.com/a/jB6RV6NLaK",
+  "ptitle": "보다나 물결 고데기",
+  "pimg": "https://thumbnail13.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/777c/645248cad8da47178d057ae543e63b19c2ee9f4e60022635abc934f531d4.jpg",
+  "sort": 2800
+ },
+ {
+  "code": "R7",
+  "shelf": "beauty",
+  "name": "미니 앞머리 고데기",
+  "line": "앞머리만 빠르게 손질하는 작은 고데기예요.",
+  "checks": [
+   "충전식인지 유선인지",
+   "온도",
+   "기내 반입 기준(배터리)"
+  ],
+  "guides": [
+   "H49"
+  ],
+  "kw": "미니 고데기",
+  "link": "https://link.coupang.com/a/jB6R1HnYZw",
+  "slink": "https://link.coupang.com/a/jB6Sh74xkO",
+  "ptitle": "미니 앞머리 고데기",
+  "pimg": "https://thumbnail10.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/a7ca/5b1d27c7bf9d4e4ee6fbb8604daa6de1c3e72eceac258da7976c692daa8d.jpg",
+  "sort": 2810
+ },
+ {
+  "code": "R8",
+  "shelf": "beauty",
+  "name": "온도 변화 매니큐어",
+  "line": "손 온도에 따라 색이 바뀌는 매니큐어예요.",
+  "checks": [
+   "색 구성",
+   "리무버로 지워지는지",
+   "아이용은 수성 제품으로"
+  ],
+  "guides": [],
+  "kw": "컬러체인지 매니큐어",
+  "link": "https://link.coupang.com/a/jB6SnLgWOq",
+  "slink": "https://link.coupang.com/a/jB6SEb6sjk",
+  "ptitle": "위드샨 온도 변화 매니큐어",
+  "pimg": "https://t3c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/1165025796152468-ce4ddbe4-7025-47f2-8f0d-2bf0a30af7d4.jpg",
+  "sort": 2820
+ },
+ {
+  "code": "R9",
+  "shelf": "beauty",
+  "name": "치크 블러셔",
+  "line": "작은 크기라 파우치에 넣고 다니는 블러셔예요.",
+  "checks": [
+   "색상 번호",
+   "제형(파우더·크림)",
+   "개봉 후 사용기한"
+  ],
+  "guides": [],
+  "kw": "블러셔",
+  "link": "https://link.coupang.com/a/jB6SJHoTPE",
+  "slink": "https://link.coupang.com/a/jB6S0c4hae",
+  "ptitle": "삐아 치크 블러셔",
+  "pimg": "https://thumbnail3.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/798322849240280-05eb0a96-b71e-4ca4-ab85-cba05de4ee75.jpg",
+  "sort": 2830
+ },
+ {
+  "code": "R10",
+  "shelf": "beauty",
+  "name": "지우개 폼 클렌징",
+  "line": "올리브영·다이소에서 많이 찾는 거품형 세안제예요.",
+  "checks": [
+   "용량",
+   "피부에 맞는지 소량 먼저",
+   "성분 표시"
+  ],
+  "guides": [],
+  "kw": "셀리맥스 클렌징폼",
+  "link": "https://link.coupang.com/a/jB6S9oLddI",
+  "slink": "https://link.coupang.com/a/jB6TkQz9e8",
+  "ptitle": "셀리맥스 베이킹 소다 딥 포어 지우개 폼 클렌징, 150ml",
+  "pimg": "https://t3c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/1046773635656631-1568af87-e602-4cda-a23f-1d855c895c2f.jpg",
+  "sort": 2840
+ },
+ {
+  "code": "R11",
+  "shelf": "beauty",
+  "name": "리들샷 앰플",
+  "line": "SNS에서 많이 보인 앰플이에요. 따끔한 사용감이 있어 처음엔 낮은 단계부터 써요.",
+  "checks": [
+   "단계(숫자)별 차이",
+   "피부에 맞는지 소량 먼저",
+   "개봉 후 사용기한"
+  ],
+  "guides": [],
+  "kw": "리들샷",
+  "link": "https://link.coupang.com/a/jB6TuXdRgO",
+  "slink": "https://link.coupang.com/a/jB6TFCv4FM",
+  "ptitle": "브이티코스메틱 리들샷 100, 50ml",
+  "pimg": "https://thumbnail6.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/5df1/aba40cc969504cc4dce7baa63c130f9263e57b2eff31f6b7fc0b0e9d63df.jpg",
+  "sort": 2850
  }
 ];

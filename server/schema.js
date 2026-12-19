@@ -4,7 +4,7 @@
 import { GUIDES_SEED, GUIDES_SEED_VER, GUIDES_PATCH_FIELDS } from './guides-seed.js';
 import { MALL_SEED, MALL_SEED_VER } from './mall-seed.js';
 
-const SCHEMA_VERSION = '10';
+const SCHEMA_VERSION = '11';
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
