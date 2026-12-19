@@ -315,6 +315,7 @@ export function reviewArticle(post, related = [], { preview = false, lang = 'ko'
   const qa = faq || faqItems(post, lang);
   return `<article class="post" data-post="${post.id || 0}">
     ${preview ? `<div class="preview-bar">${esc(T.preview)}</div>` : ''}
+    ${post.type === 'review' && products.some(linkable) ? `<p class="ad-top" role="note"><strong>${lang === 'ko' ? '[광고]' : '[AD]'}</strong> ${esc(T.coupangSentence)}</p>` : ''}
     <nav class="crumb" aria-label="breadcrumb">${crumbs}</nav>
     <h1 class="post-title">${esc(post.title)}</h1>
     <div class="post-meta">${meta}</div>

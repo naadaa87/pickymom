@@ -84,17 +84,19 @@ function itemCard(x, guides) {
   </article>`;
 }
 
+// 쿠팡 파트너스 대가성 문구: 게시물 맨 위(제목보다 먼저), 본문보다 큰 글씨와 눈에 띄는 색으로
+export function adTop(extra = '') {
+  return `<p class="ad-top" role="note"><strong>[광고]</strong> ${esc(COUPANG_SENTENCE)}${extra ? `<span class="ad-top-x">${esc(extra)}</span>` : ''}</p>`;
+}
 function disclosureTop() {
-  return `<aside class="mall-ad" aria-label="광고 표시">
-    <p class="mall-ad-b"><span class="b b-ad">광고</span> 쿠팡 파트너스</p>
-    <p class="mall-ad-s">${esc(COUPANG_SENTENCE)}</p>
+  return `<aside class="mall-ad" aria-label="광고 안내">
     <p class="mall-ad-n">링크를 거쳐 사도 내는 값은 같아요. 예시 상품은 픽키맘이 써 본 제품이 아니라, ${esc(MALL_PICKED.replace(/-/g, '.'))} 쿠팡에서 같은 물건인지 확인하고 후기가 많은 것을 고른 거예요. 직접 써 본 물건은 ‘픽키맘이 써 본 물건’과 리뷰에 따로 모아요.</p>
   </aside>`;
 }
 
 // 생활꿀팁 글: 글머리 표시와 글 아래 상자
 export function guideMallTop() {
-  return `<p class="g-ad"><span class="b b-ad">광고</span> 글 아래 ‘이 꿀팁에 쓰는 물건’에 쿠팡 파트너스 링크가 있어요. ${esc(COUPANG_SENTENCE)}</p>`;
+  return adTop('글 아래 ‘이 꿀팁에 쓰는 물건’에 쿠팡 파트너스 링크가 있어요.');
 }
 export function guideMallBox(items) {
   if (!items.length) return '';
@@ -145,15 +147,16 @@ export async function mallPage(request, env, shelfKey = '') {
       <ul class="tried">${tried.map((x) => `<li><a href="${esc(postPath({ type: 'review', id: x.post_id, slug: x.post_slug }))}#p-${x.id}"><b>${esc(x.name)}</b><span>${esc(x.one_line || x.post_title || '')}</span></a></li>`).join('')}</ul>
     </section>` : '';
   const S = shelfKey ? SHELF[shelfKey] : null;
-  const title = S ? `${S.label} 물건 고르기 — 픽키몰` : '픽키몰 — 살 때 볼 것과 함께 고른 살림 물건';
+  const title = S ? `[광고] ${S.label} 물건 고르기 — 픽키몰` : '[광고] 픽키몰 — 살 때 볼 것과 함께 고른 살림 물건';
   const h1 = S ? `${S.label}` : '픽키몰';
   const lead = S ? `${S.line}. ${S.intro}` : `꿀팁에서 다룬 살림 문제에 맞는 물건부터 자주 사는 생필품과 먹거리, 욕실·반려동물 용품, 요즘 많이 찾는 살림템과 가전까지 ${count}가지를 골랐어요. 물건마다 살 때 확인할 점을 먼저 적고, 예시 상품과 다른 상품을 비교할 링크를 붙였어요.`;
   const path = S ? `/mall/${shelfKey}` : '/mall';
   const body = `<div class="wrap">
+  ${adTop()}
   <nav class="crumbs" aria-label="위치"><a href="/">픽키맘</a><span aria-hidden="true">›</span>${S ? `<a href="/mall">픽키몰</a><span aria-hidden="true">›</span>` : ''}<span>${esc(h1)}</span></nav>
   <header class="mall-hd">
     <p class="mall-k">${S ? '픽키몰' : '살 때 볼 것과 함께 고른 살림 물건'}</p>
-    <h1>${esc(h1)}</h1>
+    <h1><span class="h1-ad">[광고]</span> ${esc(h1)}</h1>
     <p class="mall-lead">${esc(lead)}</p>
   </header>
   ${disclosureTop()}

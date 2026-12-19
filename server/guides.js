@@ -368,6 +368,7 @@ export async function guidePage(request, env, kind, slug) {
   <nav class="crumbs" aria-label="위치"><a href="/">픽키맘</a><span aria-hidden="true">›</span><a href="${K.path}">${esc(K.label)}</a></nav>
   <article class="post guide guide-${kind}">
     <header class="g-hd">
+      ${mallItems.length ? guideMallTop() : ''}
       <div class="g-tags">${kindBadge(kind)}${g.sits.map((s) => `<a class="chip chip-sm" href="/situations/${s}">${esc(SITUATIONS[s].label)}</a>`).join('')}</div>
       <h1 class="post-title">${esc(g.title)}</h1>
       <p class="g-lead">${esc(g.lead)}</p>
@@ -384,7 +385,6 @@ export async function guidePage(request, env, kind, slug) {
         ${dl && dl.days >= 0 ? `<a class="g-act" href="${esc(path)}.ics" data-ev="ics" data-k="${esc(path)}">${CAL_ICON}<span>마감일 달력에</span></a>` : ''}
         <button type="button" class="g-act" data-sh="print">${PRINT_ICON}<span>인쇄</span></button>
       </div>
-      ${mallItems.length ? guideMallTop() : ''}
       ${stale ? '<p class="g-stale">확인한 지 시간이 지난 글이에요. 금액과 기간은 꼭 공식 안내에서 다시 확인해 주세요.</p>' : ''}
     </header>
     ${g.photo ? `<figure class="g-ph">${photoImg(g.photo, '', { eager: true, sizes: '(max-width: 760px) 100vw, 720px' })}<figcaption>AI로 연출한 이미지</figcaption></figure>` : ''}
