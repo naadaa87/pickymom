@@ -24,7 +24,7 @@ const SEASON_FIRST = {
   11: ['winter', 'laundry'], 12: ['winter', 'storage'],
 };
 export function shelfOrder(day = kstDay()) {
-  const first = [...(SEASON_FIRST[Number(day.slice(5, 7))] || []), 'viral', 'idea', 'nook', 'trend', 'daily', 'food', 'bath'].filter((k) => SHELF[k]);
+  const first = [...(SEASON_FIRST[Number(day.slice(5, 7))] || []), 'viral', 'idea', 'nook', 'car', 'trend', 'daily', 'food', 'bath'].filter((k) => SHELF[k]);
   return [...first, ...SHELF_KEYS.filter((k) => !first.includes(k))];
 }
 
@@ -265,7 +265,7 @@ export async function mallAdminSave(request, env) {
   const now = nowIso();
   if (isNew) {
     // 새 품목 번호: 진열대 첫 글자 + 숫자 (예: W9)
-    const letter = { winter: 'W', birth: 'B', school: 'E', kitchen: 'K', laundry: 'L', clean: 'C', storage: 'S', outing: 'O', parents: 'P', trend: 'T', daily: 'D', kids: 'A', food: 'F', bath: 'Y', pet: 'G', digital: 'V', idea: 'I', viral: 'N', diy: 'M', stationery: 'U', beauty: 'R', nook: 'H' }[shelf] || 'X';
+    const letter = { winter: 'W', birth: 'B', school: 'E', kitchen: 'K', laundry: 'L', clean: 'C', storage: 'S', outing: 'O', parents: 'P', trend: 'T', daily: 'D', kids: 'A', food: 'F', bath: 'Y', pet: 'G', digital: 'V', idea: 'I', viral: 'N', diy: 'M', stationery: 'U', beauty: 'R', nook: 'H', car: 'J' }[shelf] || 'X';
     const { results } = await env.DB.prepare('SELECT code FROM mall_items WHERE code LIKE ?').bind(`${letter}%`).all();
     const max = results.reduce((m, r) => Math.max(m, Number(r.code.slice(1)) || 0), 0);
     // 관리 화면에서 더한 물건은 101번부터 (묶음 품목 번호와 겹치지 않게)
