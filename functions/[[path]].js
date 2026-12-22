@@ -16,7 +16,7 @@ import { adminLogin, adminAuthed } from '../server/auth.js';
 import { admin } from '../server/admin.js';
 import { serveImage } from '../server/images.js';
 import { sitemap, rss, robots, jsonFeed, allPaths } from '../server/feeds.js';
-import { page } from '../server/layout.js';
+import { page, ASSET_VER } from '../server/layout.js';
 import { splitLang } from '../server/i18n.js';
 import { hit, botName, countBot } from '../server/track.js';
 import { llmsTxt, postMarkdown, pingIndexNow, indexNowKey } from '../server/seo.js';
@@ -111,7 +111,7 @@ async function cached(context, url, render) {
   try {
     const ver = await contentVersion(env);
     const bucket = Math.floor(Date.now() / 600e3);
-    key = new Request(`${url.origin}/__page/${ver}/${bucket}${url.pathname}${url.search}`);
+    key = new Request(`${url.origin}/__page/${ASSET_VER}/${ver}/${bucket}${url.pathname}${url.search}`);
     const hitRes = await cache.match(key);
     if (hitRes) return noStore(hitRes);
   } catch (e) { key = null; }
@@ -256,8 +256,8 @@ async function handle(context) {
         return Response.redirect(CANON + path + url.search, 301);
       }
       // 첫 알림이 실패(예: 429)했으면 6시간 뒤 다음 방문 때 한 번 더 알려요. 성공하면 멈춰요.
-      if (rt.live && url.hostname === CANON_HOST && rt.ping && !(rt.ping.status >= 200 && rt.ping.status < 300) && Date.now() - Date.parse(rt.ping.at) > 6 * 3600e3) {
-        rt.ping = { ...rt.ping, at: new Date().toISOString() };
+      if (rt.live && url.hostname === CANON_HOST && rt.ping && !(rt.ping.status >= 200 && rt.ping.status < 300) && (!rt.ping.by || Date.now() - Date.parse(rt.ping.at) > 6 * 3600e3)) {
+        rt.ping = { by: {}, ...rt.ping, at: new Date().toISOString() };
         const again = ['naver', 'bing'].filter((k) => { const st = (rt.ping.by || {})[k]; return !(st >= 200 && st < 300); });
         context.waitUntil((async () => { await pingIndexNow(request, env, await allPaths(env), again); await loadRuntime(env, true); })().catch(() => null));
       }
