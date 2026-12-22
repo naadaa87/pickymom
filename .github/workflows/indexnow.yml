@@ -1,0 +1,22 @@
+# 빙(Bing)에 새로 바뀐 주소를 하루 한 번 알려요.
+# Cloudflare 서버에서 보내면 빙이 429(요청 많음)로 막아서, 빙만 GitHub에서 보내요. 네이버는 사이트가 직접 보내요.
+name: 검색엔진 알림(빙)
+on:
+  schedule:
+    - cron: '17 20 * * *' # 한국 시간 새벽 5시 17분
+  workflow_dispatch:
+    inputs:
+      all:
+        description: '전체 주소를 보내려면 yes'
+        default: 'no'
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/indexnow.mjs
+        env:
+          SEND_ALL: ${{ inputs.all }}

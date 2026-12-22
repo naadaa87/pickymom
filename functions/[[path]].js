@@ -25,6 +25,7 @@ import { translationReady } from '../server/translate.js';
 import { guideListPage, guidePage, guideMarkdown, guideIcs, situationPage, faqHubPage, KINDS, SITUATIONS } from '../server/guides.js';
 import { toolsHub, toolPage, myPage, TOOLS } from '../server/tools.js';
 import { mallPage, mallClick } from '../server/mall.js';
+import { hasKeys, dailyPull, cpLast } from '../server/coupang.js';
 import { clip, sameOrigin, tooMany, logAction, ipHashOf, nowIso } from '../server/util.js';
 
 import { CATS as CAT_LABELS } from '../server/labels.js';
@@ -44,7 +45,10 @@ async function api(context, parts, url) {
     // 검색엔진 알림(IndexNow) 마지막 결과도 함께 보여 줘요. 비밀 값은 넣지 않아요.
     let indexnow = null;
     if (env.DB) { try { const v = JSON.parse((await getMeta(env, 'indexnow_last')) || 'null'); if (v) indexnow = { at: v.at, status: v.status, n: v.n, by: v.by }; } catch (e) { /* 없음 */ } }
-    return json({ ok: true, db: !!env.DB, admin: !!env.ADMIN_PASSWORD, images: env.IMAGES ? 'r2' : 'd1', translate: translationReady(env), domain: env.DB && (await getMeta(env, 'domain_live')) === '1' ? CANON : null, indexnow });
+    // 쿠팡 API는 연결됐는지만 보여 줘요. 실적 숫자는 넣지 않아요.
+    let coupang = { keys: hasKeys(env) };
+    if (env.DB && coupang.keys) { const c = await cpLast(env); if (c) coupang = { ...coupang, at: c.at, ok: c.ok, status: c.status, fields: c.keys }; }
+    return json({ ok: true, db: !!env.DB, admin: !!env.ADMIN_PASSWORD, images: env.IMAGES ? 'r2' : 'd1', translate: translationReady(env), domain: env.DB && (await getMeta(env, 'domain_live')) === '1' ? CANON : null, indexnow, coupang });
   }
   if (!env.DB) return fail('저장 공간(D1)이 아직 연결되지 않았어요. README의 설정 순서를 확인해 주세요.', 503);
   await ensureSchema(env);
@@ -256,13 +260,14 @@ async function handle(context) {
         return Response.redirect(CANON + path + url.search, 301);
       }
       // 첫 알림이 실패(예: 429)했으면 6시간 뒤 다음 방문 때 한 번 더 알려요. 성공하면 멈춰요.
-      if (rt.live && url.hostname === CANON_HOST && rt.ping && !(rt.ping.status >= 200 && rt.ping.status < 300) && (!rt.ping.by || Date.now() - Date.parse(rt.ping.at) > 6 * 3600e3)) {
-        rt.ping = { by: {}, ...rt.ping, at: new Date().toISOString() };
-        const again = ['naver', 'bing'].filter((k) => { const st = (rt.ping.by || {})[k]; return !(st >= 200 && st < 300); });
-        context.waitUntil((async () => { await pingIndexNow(request, env, await allPaths(env), again); await loadRuntime(env, true); })().catch(() => null));
+      if (rt.live && url.hostname === CANON_HOST && rt.ping && !(rt.ping.status >= 200 && rt.ping.status < 300) && (Date.now() - Date.parse(rt.ping.at) > 6 * 3600e3)) {
+        rt.ping = { ...rt.ping, at: new Date().toISOString() };
+        context.waitUntil((async () => { await pingIndexNow(request, env, await allPaths(env)); await loadRuntime(env, true); })().catch(() => null));
       }
     }
     if (path === '/robots.txt') return robots(request);
+    // 쿠팡 파트너스 실적: 하루 한 번 뒤에서 가져와요
+    if (url.hostname === CANON_HOST) context.waitUntil(dailyPull(env).catch(() => null));
 
     // 검색 로봇·AI 로봇이 다녀간 횟수 (날짜별 합계)
     const bot = botName(request);

@@ -1097,7 +1097,7 @@
         '<ul class="kv"><li><span>데이터베이스(D1)</span><b class="okc">연결됨</b></li>' +
         '<li><span>사진 저장</span><b>' + (s.images === 'r2' ? 'R2 버킷' : 'D1 (R2 연결 안 함)') + '</b></li>' +
         '<li><span>자동 번역(Workers AI)</span><b' + (s.translate ? ' class="okc">연결됨' : '>연결 안 됨') + '</b></li>' +
-        '<li><span>검색엔진 알림(IndexNow)</span><b>' + (s.indexnow ? (s.indexnow.status >= 200 && s.indexnow.status < 300 ? '마지막 알림 성공' : '일부 실패' + pingBy(s.indexnow)) : '아직 보낸 적 없음') + '</b></li>' +
+        '<li><span>네이버 알림(IndexNow)</span><b>' + (s.indexnow ? (s.indexnow.status >= 200 && s.indexnow.status < 300 ? '마지막 알림 성공' : '마지막 알림 실패' + pingBy(s.indexnow)) : '아직 보낸 적 없음') + '</b></li>' +
         '<li><span>글</span><b>' + s.counts.posts + '편</b></li><li><span>제품 카드</span><b>' + s.counts.products + '개</b></li><li><span>사진</span><b>' + s.counts.images + '장</b></li></ul></section>' +
         '<section class="card"><div class="card-hd"><b>이 기기</b></div>' +
         '<label class="ck"><input type="checkbox" data-pref="pm-noself"' + (noself ? ' checked' : '') + '> 이 기기의 방문과 링크 클릭은 세지 않기</label>' +
@@ -1396,10 +1396,29 @@
 
   // ───────── 픽키몰 (쿠팡 파트너스 물건) ─────────
   var MALL = null;
-  // 검색엔진별 알림 결과: ' · 네이버 받음 · 빙 안 됨(429)'
+  // 검색엔진별 알림 결과: ' · 네이버 안 됨(429)'
   function pingBy(r) {
     var by = r && r.by; if (!by) return r ? '(' + r.status + ')' : '';
-    return [['naver', '네이버'], ['bing', '빙']].map(function (x) { var n = by[x[0]]; return ' · ' + x[1] + (n >= 200 && n < 300 ? ' 받음' : ' 안 됨(' + (n || '응답 없음') + ')'); }).join('');
+    return [['naver', '네이버']].map(function (x) { var n = by[x[0]]; return ' · ' + x[1] + (n >= 200 && n < 300 ? ' 받음' : ' 안 됨(' + (n || '응답 없음') + ')'); }).join('');
+  }
+  // 쿠팡 파트너스 실적 (API로 하루 한 번 가져온 값)
+  function loadCp(post) {
+    var box = document.getElementById('cpBox'); if (!box) return;
+    var won = function (n) { return Math.round(n || 0).toLocaleString('ko-KR') + '원'; };
+    api(post ? 'POST' : 'GET', 'coupang').then(function (d) {
+      if (post) toast('새로 불러왔어요.');
+      var h = '<section class="card"><div class="card-hd"><b>쿠팡 파트너스 실적 · 최근 30일</b></div>';
+      if (!d.keys) h += '<p class="small">Cloudflare에 쿠팡 API 열쇠를 넣으면 클릭, 주문, 수익이 하루 한 번 저절로 들어와요.</p>';
+      else {
+        var t = { clicks: 0, orders: 0, commission: 0 };
+        d.subs.forEach(function (x) { t.clicks += x.clicks; t.orders += x.orders; t.commission += x.commission; });
+        h += '<div class="kgrid k3"><div class="kcard"><span>쿠팡 클릭</span><b>' + t.clicks + '</b></div><div class="kcard"><span>주문</span><b>' + t.orders + '건</b></div><div class="kcard"><span>수익(취소 전)</span><b>' + won(t.commission) + '</b></div></div>';
+        if (d.subs.length) h += '<ul class="plist">' + d.subs.map(function (x) { return '<li><div class="item"><span class="ptx"><b>' + esc(x.sub || '채널 아이디 없음(기본)') + '</b><span class="pmeta">클릭 ' + x.clicks + ' · 주문 ' + x.orders + '건 · 취소 ' + x.cancels + '건 · 수익 ' + won(x.commission) + '</span></span></div></li>'; }).join('') + '</ul>';
+        h += '<p class="small">' + (d.last ? (d.last.ok ? '마지막으로 가져온 때: ' : '못 가져왔어요(' + d.last.status + ' ' + esc(d.last.msg || '') + '): ') + esc(new Date(d.last.at).toLocaleString('ko-KR')) : '아직 가져온 적이 없어요. 잠시 뒤 들어와요') + '. 채널 아이디를 나누지 않으면 룰룰·면면 실적도 함께 들어 있어요. 확정 금액은 쿠팡 파트너스 정산 화면이 기준이에요.</p><button class="btn btn-sm btn-line" type="button" id="cpGo">지금 새로 부르기</button>';
+      }
+      box.innerHTML = h + '</section>';
+      var b = document.getElementById('cpGo'); if (b) b.onclick = function () { b.disabled = true; loadCp(true); };
+    }).catch(function (e) { toast(e.message, 'err'); var b = document.getElementById('cpGo'); if (b) b.disabled = false; });
   }
   function viewMall() {
     var v = shell('more', '픽키몰', '<p class="muted pad">불러오는 중…</p>', { back: '#/more' });
@@ -1425,7 +1444,8 @@
                 '<span class="pmeta">' + esc(x.code) + ' · 클릭 ' + (c.total || 0) + ' (픽키몰 ' + (c.mall || 0) + ', 꿀팁 글 ' + (c.guide || 0) + ')' + (x.ptitle ? ' · ' + esc(x.ptitle) : '') + '</span></span></a></li>';
             }).join('') + '</ul></section>';
         }).join('');
-      shell('more', '픽키몰', html, { back: '#/more' });
+      v = shell('more', '픽키몰', '<div id="cpBox"></div>' + html, { back: '#/more' });
+      loadCp();
     }).catch(function (e) { v.innerHTML = '<p class="err pad">' + esc(e.message) + '</p>'; });
   }
   function viewMallEdit(code) {
@@ -1479,7 +1499,7 @@
         '<ul class="kv"><li><span>대표 주소</span><b>' + esc(canon.replace(/^https?:\/\//, '')) + '</b></li><li><span>연결 상태</span><b' + (live ? ' class="okc">연결됨' : '>아직 연결 전') + '</b></li></ul>' +
         (live ? '<p class="small">예전 주소(pages.dev)로 들어온 방문은 대표 주소로 자동으로 넘어가요.</p>' : '<p class="small">Cloudflare → Workers &amp; Pages → pickymom → <b>Custom domains → Set up a domain</b>에서 대표 주소를 연결해 주세요. 그 주소로 처음 접속되는 순간부터 대표 주소로 바뀌고, 검색엔진에도 한 번에 알려요.</p>') + '</section>' +
         '<section class="card"><div class="card-hd"><b>검색엔진에 낼 주소</b></div><ul class="kv">' + copyRow('사이트맵', canon + '/sitemap.xml') + copyRow('RSS', canon + '/feed.xml') + copyRow('AI 안내', canon + '/llms.txt') + '</ul>' +
-        '<p class="small">검색엔진 알림(IndexNow, 네이버·빙): ' + (s.indexnow ? (s.indexnow.status >= 200 && s.indexnow.status < 300 ? '마지막 알림 성공 · ' + s.indexnow.n + '개 주소' : '일부 실패' + pingBy(s.indexnow)) : '아직 보낸 적 없음') + '</p>' +
+        '<p class="small">네이버 알림(IndexNow, 빙은 GitHub에서 하루 한 번): ' + (s.indexnow ? (s.indexnow.status >= 200 && s.indexnow.status < 300 ? '마지막 알림 성공 · ' + s.indexnow.n + '개 주소' : '마지막 알림 실패' + pingBy(s.indexnow)) : '아직 보낸 적 없음') + '</p>' +
         '<button type="button" class="btn btn-sm btn-line" data-act="ping">모든 글을 검색엔진에 다시 알리기</button></section>' +
         '<section class="card"><div class="card-hd"><b>소유 확인 값</b></div>' +
         '<p class="small">각 검색엔진의 등록 화면에서 받은 값을 붙여 넣고 저장한 뒤, 그 화면으로 돌아가 \'확인\'을 누르세요. 메타 태그 전체를 붙여 넣어도 값만 골라 넣어요.</p>' +

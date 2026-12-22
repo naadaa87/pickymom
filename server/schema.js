@@ -4,7 +4,7 @@
 import { GUIDES_SEED, GUIDES_SEED_VER, GUIDES_PATCH_FIELDS } from './guides-seed.js';
 import { MALL_SEED, MALL_SEED_VER } from './mall-seed.js';
 
-const SCHEMA_VERSION = '13';
+const SCHEMA_VERSION = '14';
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
@@ -241,6 +241,17 @@ const STATEMENTS = [
     w TEXT NOT NULL DEFAULT 'p',
     n INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (code, day, at, w)
+  )`,
+  // 쿠팡 파트너스 실적 (날짜·채널별 합계만. 관리 화면에서만 보여요)
+  `CREATE TABLE IF NOT EXISTS cp_daily (
+    day TEXT NOT NULL,
+    sub TEXT NOT NULL DEFAULT '',
+    clicks INTEGER NOT NULL DEFAULT 0,
+    orders INTEGER NOT NULL DEFAULT 0,
+    cancels INTEGER NOT NULL DEFAULT 0,
+    gmv REAL NOT NULL DEFAULT 0,
+    commission REAL NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, sub)
   )`
 ];
 

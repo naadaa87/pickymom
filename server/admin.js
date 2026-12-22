@@ -14,6 +14,7 @@ import { FOREIGN } from './i18n.js';
 import { listAdminGuides, getGuide, saveGuide, markChecked, deleteGuide, listReports, updateReport, deleteReport, photoList } from './admin-guides.js';
 import { listInquiries, updateInquiry, deleteInquiry, inquiryCount, cleanVerify } from './partner.js';
 import { allPaths } from './feeds.js';
+import { cpAdmin, cpRefresh } from './coupang.js';
 import { loadRuntime, VERIFY_KEYS, CANON, RT } from './runtime.js';
 import { setMeta } from './schema.js';
 import { mallAdminList, mallAdminSave } from './mall.js';
@@ -495,6 +496,7 @@ export async function admin(request, env, parts, url, context) {
     if (!b && m === 'GET') return mallAdminList(env);
     if (!b && m === 'POST') return mallAdminSave(request, env);
   }
+  if (a === 'coupang') return m === 'POST' ? cpRefresh(env) : cpAdmin(env);
   if (a === 'kpi' && m === 'GET') return kpi(env, url);
   if (a === 'translate' && m === 'POST') return runTranslate(request, env);
   if (a === 'translations' && m === 'GET') return json({ ok: true, ...(await translationStatus(env)) });

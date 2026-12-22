@@ -356,3 +356,21 @@ npx wrangler pages dev public --d1 DB
 ```
 
 `.dev.vars` 파일에 `ADMIN_PASSWORD=아무비밀번호`를 넣으면 관리 화면에 들어갈 수 있어요. `TRANSLATE_FAKE=1`을 함께 넣으면 Workers AI 없이 번역 흐름만 시험할 수 있어요(공개 사이트에는 넣지 마세요).
+
+## 쿠팡 파트너스 API 연결 (2026-12-22)
+
+- Cloudflare → pickymom → Settings → Variables and secrets에 `COUPANG_ACCESS_KEY`, `COUPANG_SECRET_KEY`를 **Secret**으로 넣고 다시 배포하면 켜져요. 열쇠는 저장소, 채팅, 캡처에 남기지 마세요.
+- 하루 한 번(오후 3시 20분 뒤 첫 방문 때) 최근 30일의 클릭·주문·취소·수익 리포트를 네 번 불러 `cp_daily` 표에 날짜·채널별 합계만 저장해요. 관리 화면 → 더 보기 → 픽키몰 맨 위에 보여요.
+- 손으로 새로 부르기는 한 시간에 한 번. 막혔다는 답(403·429)이 오면 사흘 동안 스스로 부르지 않아요. 한도는 계정 전체(룰룰·면면 포함)가 함께 써요.
+- 연결 상태는 `/api/health`의 `coupang`에서 봐요. 실적 숫자는 여기 나오지 않아요.
+
+## 검색엔진 알림(IndexNow) (2026-12-22)
+
+- 네이버: 글을 올리거나 고칠 때 사이트가 직접 알려요.
+- 빙: Cloudflare 서버에서 보내면 429로 막혀서 GitHub Actions(`.github/workflows/indexnow.yml`)가 하루 한 번 최근 이틀 안에 바뀐 주소만 보내요. 전체를 다시 보내려면 Actions에서 `all`에 `yes`를 넣고 실행해요.
+- 열쇠(`site.config.json`의 `indexNowKey`)는 공개해도 되는 값이에요.
+
+## 픽키몰 화면 (2026-12-22)
+
+- `/mall`: 찾기, 계절·화제·아이디어 진열대에서 네 가지씩, 진열대 묶음 네 개. `/mall/진열대`: 그 진열대 물건 전부. `/mall?q=낱말`: 찾은 물건(검색엔진에는 올리지 않아요).
+- 대표 네 가지는 최근 30일 클릭이 많은 물건부터 나와요.
