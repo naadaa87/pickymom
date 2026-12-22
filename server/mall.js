@@ -28,6 +28,19 @@ export function shelfOrder(day = kstDay()) {
   return [...first, ...SHELF_KEYS.filter((k) => !first.includes(k))];
 }
 
+// 픽키몰 첫 화면의 진열대 묶음 (빠진 진열대는 맨 끝 묶음에 붙어요)
+const GROUPS = [
+  ['요즘 눈에 띄는 물건', ['viral', 'idea', 'nook', 'car', 'trend']],
+  ['집안 살림', ['winter', 'storage', 'kitchen', 'laundry', 'clean', 'digital']],
+  ['자주 다시 사는 것', ['daily', 'food', 'bath', 'beauty', 'pet']],
+  ['아이와 가족', ['birth', 'kids', 'school', 'stationery', 'diy', 'outing', 'parents']],
+];
+function shelfGroups() {
+  const used = new Set(GROUPS.flatMap((g) => g[1]));
+  const rest = SHELF_KEYS.filter((k) => !used.has(k));
+  return GROUPS.map(([label, keys], i) => [label, [...keys, ...(i === GROUPS.length - 1 ? rest : [])].filter((k) => SHELF[k])]);
+}
+
 // ───────── 데이터 ─────────
 function decorate(r) {
   r.checks = String(r.checks || '').split('\n').map((s) => s.trim()).filter(Boolean);
@@ -84,6 +97,43 @@ function itemCard(x, guides) {
   </article>`;
 }
 
+// 첫 화면의 작은 카드: 사진, 이름, 살 때 볼 것 하나, 상품 링크
+function tile(x) {
+  const to = `/mall/${esc(x.shelf)}#m-${esc(x.code)}`;
+  const main = x.link && x.state !== 'broken' ? ['p', x.link, '쿠팡에서 보기'] : x.slink ? ['s', x.slink, '쿠팡에서 비교'] : null;
+  return `<li class="mt">
+    <a class="mt-ph" href="${to}" tabindex="-1" aria-hidden="true">${x.pimg ? `<img src="${esc(thumb(x.pimg))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="320" height="320">` : ''}</a>
+    <h3 class="mt-name"><a href="${to}">${esc(x.name)}</a></h3>
+    <p class="mt-chk">${esc(x.checks[0] ? `살 때 볼 것: ${x.checks[0]}` : x.line)}</p>
+    ${main ? `<a class="btn btn-buy btn-sm" href="${esc(main[1])}" target="_blank" rel="sponsored nofollow noopener" data-m="${esc(x.code)}" data-w="${main[0]}" data-at="mall">${main[2]} ${OUT}</a>` : ''}
+  </li>`;
+}
+
+// 최근 30일 클릭 (첫 화면에서 먼저 보여 줄 물건을 고를 때)
+async function clickMap(env) {
+  const from = kstDay(new Date(Date.now() - 29 * 864e5));
+  const { results } = await env.DB.prepare('SELECT code, SUM(n) AS n FROM mall_clicks WHERE day >= ? GROUP BY code').bind(from).all();
+  return Object.fromEntries(results.map((r) => [r.code, r.n]));
+}
+
+function searchBox(q = '') {
+  return `<form class="mall-q" action="/mall" method="get" role="search">
+    <input type="search" name="q" value="${esc(q)}" maxlength="40" placeholder="예: 결로, 텀블러, 강아지" aria-label="픽키몰 물건 찾기" required>
+    <button class="btn" type="submit">찾기</button>
+  </form>`;
+}
+function findItems(all, q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const score = (x) => {
+    const name = x.name.toLowerCase();
+    const rest = [x.line, x.kw, x.ptitle, x.checks.join(' '), SHELF[x.shelf] ? SHELF[x.shelf].label : ''].join(' ').toLowerCase();
+    let n = 0;
+    for (const w of words) { if (name.includes(w)) n += 3; else if (rest.includes(w)) n += 1; else return 0; }
+    return n;
+  };
+  return all.map((x) => [score(x), x]).filter((r) => r[0]).sort((a, b) => b[0] - a[0] || a[1].sort - b[1].sort).map((r) => r[1]);
+}
+
 // 쿠팡 파트너스 대가성 문구: 게시물 맨 위(제목보다 먼저), 본문보다 큰 글씨와 눈에 띄는 색으로
 export function adTop(extra = '') {
   return `<p class="ad-top" role="note"><strong>[광고]</strong> ${esc(COUPANG_SENTENCE)}${extra ? `<span class="ad-top-x">${esc(extra)}</span>` : ''}</p>`;
@@ -108,7 +158,7 @@ export function guideMallBox(items) {
       <div class="mbx-ph">${x.pimg ? `<img src="${esc(thumb(x.pimg, 320))}" alt="${esc(x.ptitle || x.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="96" height="96">` : ''}</div>
       <div class="mbx-tx"><b>${esc(x.name)}</b><span>${esc(x.checks[0] ? `살 때 볼 것: ${x.checks[0]}` : x.line)}</span>${buyLinks(x, 'guide', { small: true })}</div>
     </li>`).join('')}</ul>
-    <p class="mall-box-more">예시 상품은 써 본 제품이 아니에요. 가격은 쿠팡에서 확인하세요. <a href="/mall${shelf ? `#s-${shelf.key}` : ''}">픽키몰에서 ${shelf ? esc(shelf.label) : '더'} 보기${ARROW}</a></p>
+    <p class="mall-box-more">예시 상품은 써 본 제품이 아니에요. 가격은 쿠팡에서 확인하세요. <a href="/mall${shelf ? `/${shelf.key}` : ''}">픽키몰에서 ${shelf ? esc(shelf.label) : '더'} 보기${ARROW}</a></p>
   </aside>`;
 }
 
@@ -118,7 +168,7 @@ export function homeMallBand() {
   return `<section class="sec mall-band">
     <div class="sec-hd"><h2>픽키몰</h2><a href="/mall">모두 보기${ARROW}</a></div>
     <p class="sec-sub">꿀팁에서 다룬 살림 문제에 맞춰, 살 때 확인할 점과 함께 물건을 골라 뒀어요. 쿠팡 파트너스 링크가 있는 코너예요.</p>
-    <div class="mall-chips">${keys.map((k) => `<a class="mall-chip" href="/mall#s-${k}"><b>${esc(SHELF[k].label)}</b><span>${esc(SHELF[k].line)}</span></a>`).join('')}</div>
+    <div class="mall-chips">${keys.map((k) => `<a class="mall-chip" href="/mall/${k}"><b>${esc(SHELF[k].label)}</b><span>${esc(SHELF[k].line)}</span></a>`).join('')}</div>
   </section>`;
 }
 
@@ -126,30 +176,53 @@ export function homeMallBand() {
 export async function mallPage(request, env, shelfKey = '') {
   if (shelfKey && !SHELF[shelfKey]) return null;
   const base = siteUrl(request);
+  const q = shelfKey ? '' : clip(String(new URL(request.url).searchParams.get('q') || '').replace(/\s+/g, ' ').trim(), 40);
   const all = await loadMall(env);
-  const guides = await guideMap(env, all.flatMap((x) => x.guideCodes));
-  const order = shelfKey ? [shelfKey] : shelfOrder();
-  const tried = shelfKey ? [] : (await rebuyProducts(env, 8, 'ko')).filter((x) => x.link_url && !x.link_broken);
+  const found = q ? findItems(all, q) : [];
+  const cards = q ? found.slice(0, 60) : shelfKey ? all.filter((x) => x.shelf === shelfKey) : [];
+  const guides = await guideMap(env, cards.flatMap((x) => x.guideCodes));
+  const tried = shelfKey || q ? [] : (await rebuyProducts(env, 8, 'ko')).filter((x) => x.link_url && !x.link_broken);
   const count = all.length;
-  const sections = order.map((k) => {
-    const S = SHELF[k];
-    const xs = all.filter((x) => x.shelf === k);
-    if (!xs.length) return '';
-    return `<section class="msec" id="s-${k}">
-      <div class="msec-hd"><h2>${esc(S.label)}</h2>${shelfKey ? '' : `<a href="/mall/${k}">이 진열대만 보기${ARROW}</a>`}</div>
-      <p class="msec-in">${esc(S.intro)} <a href="/situations/${esc(S.sit)}">${esc(SIT_LABEL[S.sit] || '')} 글 보기${ARROW}</a></p>
-      <div class="mgrid">${xs.map((x) => itemCard(x, guides)).join('')}</div>
+  let sections = '';
+  if (q) {
+    sections = `<section class="msec"><div class="msec-hd"><h2>‘${esc(q)}’ 찾은 물건 ${found.length}가지</h2><a href="/mall">픽키몰 첫 화면${ARROW}</a></div>
+      ${cards.length ? `<div class="mgrid">${cards.map((x) => itemCard(x, guides)).join('')}</div>${found.length > cards.length ? '<p class="msec-in">많이 나와서 60가지만 보여 드려요. 낱말을 하나 더 넣어 보세요.</p>' : ''}` : '<p class="msec-in">맞는 물건을 찾지 못했어요. 더 짧은 낱말로 찾거나 아래 진열대에서 골라 보세요.</p>'}</section>`;
+  } else if (shelfKey) {
+    const K = SHELF[shelfKey];
+    sections = `<section class="msec" id="s-${shelfKey}">
+      <div class="msec-hd"><h2>물건 ${cards.length}가지</h2><a href="/situations/${esc(K.sit)}">${esc(SIT_LABEL[K.sit] || '')} 글 보기${ARROW}</a></div>
+      <div class="mgrid">${cards.map((x) => itemCard(x, guides)).join('')}</div>
     </section>`;
-  }).join('');
+  } else {
+    // 계절 진열대 하나와 요즘 진열대 둘에서, 많이 누른 물건부터 네 가지씩
+    const clicks = await clickMap(env);
+    const rows = [...new Set([shelfOrder()[0], 'viral', 'idea'])].filter((k) => SHELF[k]);
+    sections = rows.map((k) => {
+      const xs = all.filter((x) => x.shelf === k);
+      if (!xs.length) return '';
+      const top = xs.filter((x) => x.pimg).sort((x, y) => (clicks[y.code] || 0) - (clicks[x.code] || 0) || x.sort - y.sort).slice(0, 4);
+      return `<section class="msec" id="s-${k}">
+        <div class="msec-hd"><h2>${esc(SHELF[k].label)}</h2><a href="/mall/${k}">${xs.length}가지 모두 보기${ARROW}</a></div>
+        <ul class="mtiles">${top.map(tile).join('')}</ul>
+      </section>`;
+    }).join('');
+  }
+  // 진열대 고르기: 첫 화면과 검색 화면은 묶음별로, 진열대 화면은 한 줄로
+  const shelfN = {};
+  const shelfImg = {};
+  for (const x of all) { shelfN[x.shelf] = (shelfN[x.shelf] || 0) + 1; if (x.pimg && !shelfImg[x.shelf]) shelfImg[x.shelf] = x.pimg; }
+  const groupsHtml = shelfKey ? '' : `<section class="msec mall-shelves" id="shelves"><div class="msec-hd"><h2>진열대에서 고르기</h2></div>
+    ${shelfGroups().map(([label, keys]) => `<h3 class="mg-h">${esc(label)}</h3><div class="mg">${keys.filter((k) => shelfN[k]).map((k) => `<a class="mg-a" href="/mall/${k}">${shelfImg[k] ? `<img src="${esc(thumb(shelfImg[k]))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="56" height="56">` : ''}<span><b>${esc(SHELF[k].label)}</b><i>${shelfN[k]}가지</i></span></a>`).join('')}</div>`).join('')}
+  </section>`;
   const triedHtml = tried.length ? `<section class="msec msec-tried" id="tried">
       <div class="msec-hd"><h2>픽키맘이 써 본 물건</h2><a href="/review?v=buy">리뷰 모두 보기${ARROW}</a></div>
       <p class="msec-in">직접 써 보고 ‘다시 산다’고 판정한 물건이에요. 리뷰에서 좋았던 점과 아쉬운 점을 같이 보세요.</p>
       <ul class="tried">${tried.map((x) => `<li><a href="${esc(postPath({ type: 'review', id: x.post_id, slug: x.post_slug }))}#p-${x.id}"><b>${esc(x.name)}</b><span>${esc(x.one_line || x.post_title || '')}</span></a></li>`).join('')}</ul>
     </section>` : '';
   const S = shelfKey ? SHELF[shelfKey] : null;
-  const title = S ? `[광고] ${S.label} 물건 고르기 — 픽키몰` : '[광고] 픽키몰 — 살 때 볼 것과 함께 고른 살림 물건';
+  const title = q ? `[광고] ‘${q}’ 찾기 — 픽키몰` : S ? `[광고] ${S.label} 물건 고르기 — 픽키몰` : '[광고] 픽키몰 — 살 때 볼 것과 함께 고른 살림 물건';
   const h1 = S ? `${S.label}` : '픽키몰';
-  const lead = S ? `${S.line}. ${S.intro}` : `꿀팁에서 다룬 살림 문제에 맞는 물건부터 자주 사는 생필품과 먹거리, 요즘 SNS에서 화제인 물건, 기발한 살림 아이디어템, 아이와 만드는 DIY 키트와 공부 문구까지 ${count}가지를 골랐어요. 물건마다 살 때 확인할 점을 먼저 적고, 예시 상품과 다른 상품을 비교할 링크를 붙였어요.`;
+  const lead = S ? `${S.line}. ${S.intro}` : `살림에 필요한 물건 ${count}가지를 골라, 살 때 확인할 점과 함께 진열대 ${Object.keys(shelfN).length}곳에 나눠 뒀어요. 찾는 물건을 검색하거나 진열대에서 골라 보세요.`;
   const path = S ? `/mall/${shelfKey}` : '/mall';
   const body = `<div class="wrap">
   ${adTop()}
@@ -159,9 +232,13 @@ export async function mallPage(request, env, shelfKey = '') {
     <h1><span class="h1-ad">[광고]</span> ${esc(h1)}</h1>
     <p class="mall-lead">${esc(lead)}</p>
   </header>
+  ${searchBox(q)}
   ${disclosureTop()}
-  ${S ? '' : `<nav class="mall-nav" aria-label="진열대">${order.map((k) => `<a href="#s-${k}">${esc(SHELF[k].label)}</a>`).join('')}${tried.length ? '<a href="#tried">써 본 물건</a>' : ''}</nav>`}
-  ${S ? '' : `<section class="mall-how">
+  ${S ? `<nav class="mall-nav" aria-label="다른 진열대">${shelfGroups().flatMap((g) => g[1]).filter((k) => shelfN[k]).map((k) => `<a href="/mall/${k}"${k === shelfKey ? ' aria-current="page"' : ''}>${esc(SHELF[k].label)}</a>`).join('')}</nav>` : ''}
+  ${sections}
+  ${triedHtml}
+  ${groupsHtml}
+  ${S || q ? '' : `<section class="mall-how">
     <h2>이렇게 골랐어요</h2>
     <ol>
       <li><b>집에서 쓰는 것만</b><span>생활꿀팁에서 다룬 문제(외풍, 결로, 냉동실 정리, 낙상)에 손이 가는 물건, 자주 다시 사는 생필품과 먹거리, 가족이 같이 쓰는 욕실·반려동물 용품, 요즘 많이 찾는 살림 가전, SNS에서 화제인 아이디어 물건을 골랐어요. 캐릭터 상품, 의료기기, 분유, 건강기능식품은 넣지 않았어요.</span></li>
@@ -169,8 +246,6 @@ export async function mallPage(request, env, shelfKey = '') {
       <li><b>비교는 쿠팡에서</b><span>예시 상품 하나와, 같은 검색어로 다른 상품을 비교할 링크를 같이 둬요. 가격은 자주 바뀌어 적지 않아요.</span></li>
     </ol>
   </section>`}
-  ${triedHtml}
-  ${sections}
   ${S ? `<p class="mall-back"><a class="btn btn-line" href="/mall">픽키몰 전체 보기</a></p>` : ''}
   <section class="sec mall-faq">
     <h2>자주 묻는 질문</h2>
@@ -191,19 +266,20 @@ export async function mallPage(request, env, shelfKey = '') {
   </details>
   </div>`;
   const crumbs = [['픽키맘', '/'], ['픽키몰', '/mall'], ...(S ? [[S.label, path]] : [])];
-  const shown = S ? all.filter((x) => x.shelf === shelfKey) : all;
   const graph = [
     {
       '@type': 'CollectionPage', '@id': `${base}${path}#page`, name: title, url: base + path, inLanguage: 'ko-KR', description: lead,
       publisher: { '@id': `${base}/#publisher` },
-      mainEntity: { '@type': 'ItemList', numberOfItems: shown.length, itemListElement: shown.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, url: `${base}/mall${S ? `/${shelfKey}` : ''}#m-${x.code}` })) },
+      mainEntity: S
+        ? { '@type': 'ItemList', numberOfItems: cards.length, itemListElement: cards.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, url: `${base}/mall/${shelfKey}#m-${x.code}` })) }
+        : { '@type': 'ItemList', numberOfItems: Object.keys(shelfN).length, itemListElement: shelfOrder().filter((k) => shelfN[k]).map((k, i) => ({ '@type': 'ListItem', position: i + 1, name: SHELF[k].label, url: `${base}/mall/${k}` })) },
     },
     crumbLd(base, crumbs), publisher(base),
   ];
   return page(request, {
     lang: 'ko', path, alternates: ['ko'], nav: '/mall', bodyClass: 'mall-pg',
-    title, description: clip(lead, 150), body,
-    keywords: ['픽키몰', '살림템', '살림 물건 고르기', ...(S ? [S.label] : SHELVES.map((s) => s.label)), ...shown.slice(0, 12).map((x) => x.name)].join(', '),
+    title, description: clip(lead, 150), body, noindex: !!q,
+    keywords: ['픽키몰', '살림템', '살림 물건 고르기', ...(S ? [S.label] : SHELVES.map((s) => s.label)), ...cards.slice(0, 12).map((x) => x.name)].join(', '),
     jsonld: { '@context': 'https://schema.org', '@graph': graph },
   });
 }

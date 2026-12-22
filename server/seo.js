@@ -1,6 +1,7 @@
 // 검색엔진과 AI 답변 엔진이 글을 잘 읽도록 돕는 것들
 // - 핵심 요약과 자주 묻는 질문을 제품 카드의 값으로 자동으로 만들어요(쓴 사람이 적으면 그것을 먼저 써요).
 // - 구조화 데이터(JSON-LD), llms.txt, 글의 마크다운 판, IndexNow 알림
+import config from '../site.config.json';
 import { tr, lp, fmtMonthL, fmtDayL, LANGS, LANG_META } from './i18n.js';
 import { plainText } from './md.js';
 import { nowIso } from './util.js';
@@ -253,7 +254,18 @@ export async function llmsTxt(request, env, full = false) {
 }
 
 // ───────── IndexNow: 새 글·고친 글을 검색엔진(네이버, 빙 등)에 바로 알려요 ─────────
+// 열쇠는 비밀이 아니에요(사이트에 파일로 공개하는 값). site.config.json의 indexNowKey를 써요.
+// 공용 창구(api.indexnow.org)는 Cloudflare 서버 주소를 여러 사이트가 같이 써서 429(요청 많음)가 잦아요.
+// 그래서 네이버와 빙에 따로 보내고, 실패한 곳만 다음에 다시 보내요.
+const ENGINES = {
+  naver: 'https://searchadvisor.naver.com/indexnow',
+  bing: 'https://www.bing.com/indexnow',
+  shared: 'https://api.indexnow.org/indexnow',
+};
+const okStatus = (n) => n >= 200 && n < 300;
+
 export async function indexNowKey(env) {
+  if (/^[a-f0-9]{32}$/.test(config.indexNowKey || '')) return config.indexNowKey;
   let key = await getMeta(env, 'indexnow');
   if (!/^[a-f0-9]{32}$/.test(key)) {
     key = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -262,22 +274,27 @@ export async function indexNowKey(env) {
   return key;
 }
 
-export async function pingIndexNow(request, env, paths) {
-  try {
-    const base = siteUrl(request);
-    const host = new URL(base).host;
-    if (/localhost|127\.0\.0\.1/.test(host) || !paths.length) return;
-    const key = await indexNowKey(env);
-    const urlList = [...new Set(paths)].slice(0, 2000).map((p) => base + p);
-    const res = await fetch('https://api.indexnow.org/indexnow', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({ host, key, keyLocation: `${base}/${key}.txt`, urlList }),
-    });
-    await setMeta(env, 'indexnow_last', JSON.stringify({ at: nowIso(), status: res.status, n: urlList.length }));
-  } catch (e) {
-    try { await setMeta(env, 'indexnow_last', JSON.stringify({ at: nowIso(), status: 0, n: 0 })); } catch (e2) { /* 무시 */ }
-  }
+// only: 다시 보낼 곳만 고를 때 (예: ['bing'])
+export async function pingIndexNow(request, env, paths, only = null) {
+  const base = siteUrl(request);
+  const host = new URL(base).host;
+  if (/localhost|127\.0\.0\.1/.test(host) || !paths.length) return null;
+  const key = await indexNowKey(env);
+  const urlList = [...new Set(paths)].slice(0, 2000).map((p) => base + p);
+  const body = JSON.stringify({ host, key, keyLocation: `${base}/${key}.txt`, urlList });
+  const by = {};
+  if (only) { try { Object.assign(by, (JSON.parse((await getMeta(env, 'indexnow_last')) || 'null') || {}).by || {}); } catch (e) { /* 처음 */ } }
+  await Promise.all(Object.entries(ENGINES).filter(([k]) => !only || only.includes(k)).map(async ([k, to]) => {
+    try {
+      const res = await fetch(to, { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, body, signal: AbortSignal.timeout(15000) });
+      by[k] = res.status;
+    } catch (e) { by[k] = 0; }
+  }));
+  // 네이버와 빙이 받았으면 성공으로 봐요. 공용 창구는 덤이에요.
+  const bad = ['naver', 'bing'].find((k) => !okStatus(by[k]));
+  const last = { at: nowIso(), status: bad ? by[bad] || 0 : 200, n: urlList.length, by };
+  try { await setMeta(env, 'indexnow_last', JSON.stringify(last)); } catch (e) { /* 기록만 못 남겨요 */ }
+  return last;
 }
 
 // 글 하나가 바뀌었을 때 알릴 주소들

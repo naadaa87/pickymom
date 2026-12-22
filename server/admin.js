@@ -498,7 +498,7 @@ export async function admin(request, env, parts, url, context) {
   if (a === 'kpi' && m === 'GET') return kpi(env, url);
   if (a === 'translate' && m === 'POST') return runTranslate(request, env);
   if (a === 'translations' && m === 'GET') return json({ ok: true, ...(await translationStatus(env)) });
-  if (a === 'indexnow' && m === 'POST') { await indexNowKey(env); await pingIndexNow(request, env, await allPaths(env)); return json({ ok: true }); }
+  if (a === 'indexnow' && m === 'POST') { const r = await pingIndexNow(request, env, await allPaths(env)); return json({ ok: true, result: r }); }
   if (a === 'samples' && m === 'POST') { await insertSamples(env); await bumpVersion(env); return json({ ok: true }); }
   if (a === 'backup' && m === 'GET') return backup(env);
   return fail('없는 기능이에요.', 404);

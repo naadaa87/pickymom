@@ -1097,7 +1097,7 @@
         '<ul class="kv"><li><span>데이터베이스(D1)</span><b class="okc">연결됨</b></li>' +
         '<li><span>사진 저장</span><b>' + (s.images === 'r2' ? 'R2 버킷' : 'D1 (R2 연결 안 함)') + '</b></li>' +
         '<li><span>자동 번역(Workers AI)</span><b' + (s.translate ? ' class="okc">연결됨' : '>연결 안 됨') + '</b></li>' +
-        '<li><span>검색엔진 알림(IndexNow)</span><b>' + (s.indexnow ? (s.indexnow.status >= 200 && s.indexnow.status < 300 ? '마지막 알림 성공' : '마지막 알림 실패(' + s.indexnow.status + ')') : '아직 보낸 적 없음') + '</b></li>' +
+        '<li><span>검색엔진 알림(IndexNow)</span><b>' + (s.indexnow ? (s.indexnow.status >= 200 && s.indexnow.status < 300 ? '마지막 알림 성공' : '일부 실패' + pingBy(s.indexnow)) : '아직 보낸 적 없음') + '</b></li>' +
         '<li><span>글</span><b>' + s.counts.posts + '편</b></li><li><span>제품 카드</span><b>' + s.counts.products + '개</b></li><li><span>사진</span><b>' + s.counts.images + '장</b></li></ul></section>' +
         '<section class="card"><div class="card-hd"><b>이 기기</b></div>' +
         '<label class="ck"><input type="checkbox" data-pref="pm-noself"' + (noself ? ' checked' : '') + '> 이 기기의 방문과 링크 클릭은 세지 않기</label>' +
@@ -1396,6 +1396,11 @@
 
   // ───────── 픽키몰 (쿠팡 파트너스 물건) ─────────
   var MALL = null;
+  // 검색엔진별 알림 결과: ' · 네이버 받음 · 빙 안 됨(429)'
+  function pingBy(r) {
+    var by = r && r.by; if (!by) return r ? '(' + r.status + ')' : '';
+    return [['naver', '네이버'], ['bing', '빙']].map(function (x) { var n = by[x[0]]; return ' · ' + x[1] + (n >= 200 && n < 300 ? ' 받음' : ' 안 됨(' + (n || '응답 없음') + ')'); }).join('');
+  }
   function viewMall() {
     var v = shell('more', '픽키몰', '<p class="muted pad">불러오는 중…</p>', { back: '#/more' });
     api('GET', 'mall').then(function (d) {
@@ -1474,7 +1479,7 @@
         '<ul class="kv"><li><span>대표 주소</span><b>' + esc(canon.replace(/^https?:\/\//, '')) + '</b></li><li><span>연결 상태</span><b' + (live ? ' class="okc">연결됨' : '>아직 연결 전') + '</b></li></ul>' +
         (live ? '<p class="small">예전 주소(pages.dev)로 들어온 방문은 대표 주소로 자동으로 넘어가요.</p>' : '<p class="small">Cloudflare → Workers &amp; Pages → pickymom → <b>Custom domains → Set up a domain</b>에서 대표 주소를 연결해 주세요. 그 주소로 처음 접속되는 순간부터 대표 주소로 바뀌고, 검색엔진에도 한 번에 알려요.</p>') + '</section>' +
         '<section class="card"><div class="card-hd"><b>검색엔진에 낼 주소</b></div><ul class="kv">' + copyRow('사이트맵', canon + '/sitemap.xml') + copyRow('RSS', canon + '/feed.xml') + copyRow('AI 안내', canon + '/llms.txt') + '</ul>' +
-        '<p class="small">검색엔진 알림(IndexNow, 네이버·빙): ' + (s.indexnow ? (s.indexnow.status >= 200 && s.indexnow.status < 300 ? '마지막 알림 성공 · ' + s.indexnow.n + '개 주소' : '마지막 알림 실패(' + s.indexnow.status + ')') : '아직 보낸 적 없음') + '</p>' +
+        '<p class="small">검색엔진 알림(IndexNow, 네이버·빙): ' + (s.indexnow ? (s.indexnow.status >= 200 && s.indexnow.status < 300 ? '마지막 알림 성공 · ' + s.indexnow.n + '개 주소' : '일부 실패' + pingBy(s.indexnow)) : '아직 보낸 적 없음') + '</p>' +
         '<button type="button" class="btn btn-sm btn-line" data-act="ping">모든 글을 검색엔진에 다시 알리기</button></section>' +
         '<section class="card"><div class="card-hd"><b>소유 확인 값</b></div>' +
         '<p class="small">각 검색엔진의 등록 화면에서 받은 값을 붙여 넣고 저장한 뒤, 그 화면으로 돌아가 \'확인\'을 누르세요. 메타 태그 전체를 붙여 넣어도 값만 골라 넣어요.</p>' +
@@ -1495,7 +1500,7 @@
         if (c) { var val = c.getAttribute('data-copy'); if (navigator.clipboard) navigator.clipboard.writeText(val).then(function () { toast('복사했어요.'); }); else prompt('복사하세요', val); return; }
         var b = e.target.closest('[data-act]');
         if (!b) return;
-        if (b.getAttribute('data-act') === 'ping') api('POST', 'indexnow').then(function () { toast('검색엔진에 알렸어요.'); viewSeo(); }).catch(function (er) { toast(er.message, 'err'); });
+        if (b.getAttribute('data-act') === 'ping') api('POST', 'indexnow').then(function (d) { toast('보냈어요' + pingBy(d.result)); viewSeo(); }).catch(function (er) { toast(er.message, 'err'); });
         if (b.getAttribute('data-act') === 'vsave') {
           var body = {};
           v.querySelectorAll('[data-vf]').forEach(function (i) { body[i.getAttribute('data-vf')] = i.value; });

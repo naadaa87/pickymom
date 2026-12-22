@@ -42,6 +42,13 @@
     io.observe(end);
   }
 
+  // 픽키몰 예전 주소(/mall#s-진열대)로 오면 그 진열대 화면으로
+  if (location.pathname === '/mall' && /^#s-[a-z]+$/.test(location.hash) && !document.querySelector(location.hash)) location.replace('/mall/' + location.hash.slice(3));
+
+  // 진열대 화면: 지금 보는 진열대 단추가 보이게 옆으로 밀어 둬요
+  var curShelf = document.querySelector('.mall-nav a[aria-current]');
+  if (curShelf) curShelf.parentNode.scrollLeft = curShelf.offsetLeft - curShelf.parentNode.offsetLeft - 16;
+
   // 구매 링크 클릭 수 (날짜별 합계만 세요)
   document.addEventListener('click', function (e) {
     var ev = e.target.closest && e.target.closest('a[data-ev]');

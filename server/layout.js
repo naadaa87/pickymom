@@ -4,7 +4,7 @@ import { RT, CANON, CANON_HOST } from './runtime.js';
 import { esc } from './util.js';
 import { tr, lp, LANGS, LANG_META } from './i18n.js';
 
-export const ASSET_VER = '20261219b';
+export const ASSET_VER = '20261222';
 export const SITE = config;
 
 export function siteUrl(request) {

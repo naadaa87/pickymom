@@ -38,7 +38,7 @@ export async function sitemap(request, env) {
     ...Object.values(KINDS).map((K) => entry(K.path, ['ko'], guides.length ? day(guides.map((g) => g.checked_at).sort().pop()) : '')),
     ...SITUATION_KEYS.map((k) => entry(`/situations/${k}`, ['ko'])),
     entry('/partnership', ['ko']),
-    entry('/mall', ['ko'], '2026-12-17'), ...SHELF_KEYS.map((k) => entry(`/mall/${k}`, ['ko'], '2026-12-17')),
+    entry('/mall', ['ko'], '2026-12-22'), ...SHELF_KEYS.map((k) => entry(`/mall/${k}`, ['ko'], '2026-12-22')),
     entry('/faq', ['ko']), entry('/faq/benefits', ['ko']), entry('/faq/life', ['ko']), entry('/faq/forms', ['ko']),
     entry('/tools', ['ko']),
     ...TOOL_KEYS.map((k) => entry(`/tools/${k}`, ['ko'])),
