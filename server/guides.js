@@ -6,22 +6,27 @@ import { PHOTO_MAP } from './photos.js';
 import { crumbLd, faqLd, person, publisher, siteLd } from './seo.js';
 import { TOOLS, TOOL_KEYS, TOOL_FOR_GUIDE, toolCard, shareBar } from './tools.js';
 import { partnerBand } from './partner.js';
+import { GUIDE_SEO } from './guide-seo.js';
+import { TOPICS, TOPIC_KEYS, topicCodes, topicsOf } from './topics.js';
 import { mallForGuide, guideMallTop, guideMallBox, homeMallBand } from './mall.js';
 
 export const KINDS = {
   benefit: {
     label: '지원금·지원사업', short: '지원금', path: '/benefits', photo: '46',
-    title: '지원금·지원사업',
+    title: '지원금·지원사업', seo: '지원금·지원사업 신청 방법 모음 {n}가지',
+    seoDesc: '부모급여, 아동수당, 육아휴직 급여, 에너지바우처, 기초연금까지 가정에서 확인할 지원금의 대상, 신청 기간, 공식 신청처를 쉬운 말로 정리했어요.',
     intro: '우리 집이 확인할 지원을 대상, 신청 기간, 공식 신청처와 함께 정리했어요. 신청은 항상 공식 창구에서 해요.',
   },
   life: {
     label: '생활꿀팁', short: '생활꿀팁', path: '/life', photo: '55',
-    title: '생활꿀팁',
+    title: '생활꿀팁', seo: '생활꿀팁 모음 {n}가지: 청소·세탁·이사·절약',
+    seoDesc: '결로와 빨래 쉰내, 냉동실 정리, 이사 준비, 버리는 법, 통신비와 관리비까지 살림 문제를 어디부터 확인할지 순서대로 담았어요.',
     intro: '지금 겪는 살림 문제를 어디부터 확인할지, 오늘 바로 해 볼 순서와 함께 담았어요.',
   },
   form: {
     label: '양식·서식', short: '서식', path: '/forms', photo: '62',
-    title: '양식·서식',
+    title: '양식·서식', seo: '생활 서식·증명서 발급 모음 {n}가지(무료 엑셀·PDF)',
+    seoDesc: '가계부 엑셀, 출산 체크리스트, 식단표 같은 무료 서식과 가족관계증명서, 취학통지서 등 증명서 발급 방법을 예시와 함께 정리했어요.',
     intro: '공식 서류는 어디서 발급하는지, 집에서 쓰는 기록표는 어떻게 채우는지 예시와 함께 담았어요.',
   },
 };
@@ -39,8 +44,9 @@ export const SITUATIONS = {
 export const SITUATION_KEYS = Object.keys(SITUATIONS);
 
 // 첫 화면에 먼저 보여 줄 글
-const HOME_PICKS = { benefit: ['S03', 'S28', 'S06'], life: ['H50', 'H01', 'H04'], form: ['F08', 'F01', 'F37'] };
-const SEASON = ['F37', 'S40', 'S39', 'S28', 'F30', 'H50', 'H01', 'H52'];
+const HOME_TOPICS = ['new-year-2027', 'birth-support', 'year-end-tax', 'school-entry', 'parental-leave', 'certificates', 'winter-home', 'housing-support', 'parents-care', 'moving', 'household-budget', 'free-forms'];
+const HOME_PICKS = { benefit: ['S86', 'S85', 'S03'], life: ['H50', 'H01', 'H04'], form: ['F08', 'F01', 'F37'] };
+const SEASON = ['S86', 'S87', 'F37', 'S40', 'S39', 'S28', 'F30', 'H50', 'H01', 'H52'];
 
 const SHARE_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6.5h14V13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const LINK_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -178,7 +184,7 @@ export async function homeKo(request, env, extra) {
   <section class="hero2">
     <div class="wrap hero2-in">
       <div class="hero2-tx">
-        <p class="hero2-k">픽키맘의 깐깐한 생활정보</p>
+        <p class="hero2-k">지원금·생활꿀팁·서식, 깐깐하게 확인한 생활정보</p>
         <h1>우리 집에 맞는 정보만<br>골라 보기</h1>
         <p class="hero2-sub">받을 수 있는 지원 ${counts.benefit}가지, 오늘 해 볼 살림 팁 ${counts.life}가지, 바로 쓰는 서식 ${counts.form}가지. 필요한 항목과 확인할 곳을 함께 담았어요.</p>
         ${searchBox('', true)}
@@ -198,6 +204,11 @@ export async function homeKo(request, env, extra) {
       <div class="sec-hd"><h2>지금 챙길 것</h2><span class="muted">${esc(fmtKo(today))} 기준</span></div>
       <ul class="grows">${now.map(guideRow).join('')}</ul>
     </section>` : ''}
+
+    <section class="sec tps-sec">
+      <div class="sec-hd"><h2>많이 찾는 주제</h2><a href="/topics">주제 모두 보기${ARROW}</a></div>
+      <div class="tps">${HOME_TOPICS.map((k) => `<a class="tp" href="/topics/${k}"><b>${esc(TOPICS[k].label)}</b><span>${topicCodes(k).length}편</span></a>`).join('')}</div>
+    </section>
 
     ${kindSec('benefit')}
 
@@ -264,6 +275,7 @@ export async function guideListPage(request, env, kind) {
       <div class="pg-ph">${photoImg(K.photo, '', { eager: true, sizes: '(max-width: 700px) 100vw, 40vw' })}</div>
     </header>
     ${sitChips(sit, K.path)}
+    ${sit ? '' : `<nav class="tp-row" aria-label="주제별 모음"><span>주제별로</span>${TOPIC_KEYS.filter((k) => topicCodes(k).some((c) => c[0] === { benefit: 'S', life: 'H', form: 'F' }[kind])).slice(0, 14).map((k) => `<a href="/topics/${k}">${esc(TOPICS[k].label)}</a>`).join('')}</nav>`}
     <div class="lf"><input type="search" class="lf-in" placeholder="이 목록에서 찾기 (예: ${kind === 'benefit' ? '임신, 월세, 부모님' : kind === 'life' ? '세탁, 이사, 겨울' : '학교, 전세, 여행'})" aria-label="이 목록에서 찾기" data-filter=".ggrid-list"><span class="lf-n" aria-live="polite">${list.length}편</span></div>
     ${kind === 'benefit' ? `<a class="find-cta" href="/tools/benefit-finder"><b>어떤 지원부터 볼지 모르겠다면</b><span>아이 나이와 집 상황을 고르면 확인해 볼 지원만 골라 줘요</span><em>우리 집 혜택 찾기 →</em></a>` : ''}
     ${list.length ? `<div class="ggrid ggrid-list">${list.map((g) => guideCard(g)).join('')}</div><p class="lf-empty" hidden>찾는 글이 없어요. 다른 낱말로 찾아보거나 <a href="/search">전체 검색</a>을 써 보세요.</p>` : '<div class="empty"><p>이 상황에 맞는 글을 준비하고 있어요.</p></div>'}
@@ -271,8 +283,8 @@ export async function guideListPage(request, env, kind) {
   </div>`;
   return page(request, {
     lang: 'ko', path: K.path, query: sit ? `?s=${sit}` : '', alternates: ['ko'], nav: K.path,
-    title: sit ? `${K.title} · ${SITUATIONS[sit].label}` : K.title,
-    description: K.intro, image: `/photos/og/${K.photo}.jpg`, body,
+    title: sit ? `${K.title} · ${SITUATIONS[sit].label}` : K.seo.replace('{n}', list.length), noindex: !!sit,
+    description: K.seoDesc, image: `/photos/og/${K.photo}.jpg`, body,
     jsonld: { '@context': 'https://schema.org', '@graph': [
       { '@type': 'CollectionPage', name: K.title, url: base + K.path, description: K.intro, inLanguage: 'ko-KR' },
       { '@type': 'ItemList', itemListElement: list.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: base + guidePath(g), name: g.title })) },
@@ -295,19 +307,41 @@ export async function situationPage(request, env, sit) {
       <div class="pg-ph">${photoImg(S.photo, '', { eager: true, sizes: '(max-width: 700px) 100vw, 40vw' })}</div>
     </header>
     ${sitChips(sit)}
+    ${(() => { const n = {}; for (const g of list) for (const t of topicsOf(g.code)) n[t] = (n[t] || 0) + 1; const ks = Object.entries(n).filter((x) => x[1] >= 3).sort((a, b) => b[1] - a[1]).slice(0, 10).map((x) => x[0]); return ks.length ? `<nav class="tp-row" aria-label="주제별 모음"><span>주제별로</span>${ks.map((k) => `<a href="/topics/${k}">${esc(TOPICS[k].label)}</a>`).join('')}</nav>` : ''; })()}
     ${groups || '<div class="empty"><p>글을 준비하고 있어요.</p></div>'}
   </div>`;
   return page(request, {
-    lang: 'ko', path: `/situations/${sit}`, alternates: ['ko'], title: `${S.label} 정보 모음`, description: S.intro, body,
+    lang: 'ko', path: `/situations/${sit}`, alternates: ['ko'], title: `${S.label} 정보 모음 ${list.length}편`, description: S.intro, body,
     image: `/photos/og/${S.photo}.jpg`,
     jsonld: { '@context': 'https://schema.org', '@graph': [
-      { '@type': 'CollectionPage', name: `${S.label} 정보 모음`, url: `${base}/situations/${sit}`, inLanguage: 'ko-KR' },
+      { '@type': 'CollectionPage', name: `${S.label} 정보 모음`, url: `${base}/situations/${sit}`, inLanguage: 'ko-KR', description: S.intro },
+      { '@type': 'ItemList', numberOfItems: list.length, itemListElement: list.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: base + guidePath(g), name: g.title })) },
       crumbLd(base, [['픽키맘', '/'], [S.label, `/situations/${sit}`]]),
     ] },
   });
 }
 
 // ───────── 글 한 편 ─────────
+// 초기 원고의 똑같은 소제목(이 순서대로 확인합니다, 한눈에 보는 체크표, 이렇게 적용해 보세요)에
+// 글마다 다른 핵심 검색어를 넣어요. 소제목만 읽어도 무엇에 관한 글인지 알 수 있게요.
+export const guideKeyword = (g) => (GUIDE_SEO[g.code] ? GUIDE_SEO[g.code][0] : '');
+export function bodyOf(g) {
+  const k = guideKeyword(g);
+  if (!k) return g.body || '';
+  const step = /(순서|할 일)$/.test(k) ? `${k}, 이렇게 해요` : /(확인|점검)$/.test(k) ? `${k} 순서` : `${k} 확인 순서`;
+  return String(g.body || '')
+    .replace(/^## 이 순서대로 확인합니다$/m, `## ${step}`)
+    .replace(/^## 한눈에 보는 체크표$/m, `## ${k} 한눈에 보기`)
+    .replace(/^## 이렇게 적용해 보세요$/m, `## ${k} 적용 예시`);
+}
+// 소제목에 자리 이름을 붙이고, 긴 글에는 목차를 만들어요
+function withToc(html) {
+  const toc = [];
+  const out = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (m, t) => { const id = `s${toc.length + 1}`; toc.push([id, t.replace(/<[^>]+>/g, '')]); return `<h2 id="${id}">${t}</h2>`; });
+  const nav = toc.length >= 5 ? `<nav class="toc" aria-label="목차"><p>이 글에서 볼 것</p><ol>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol></nav>` : '';
+  return nav + out;
+}
+
 export function faqOf(body) {
   const m = String(body || '').match(/(?:^|\n)## 자주 묻는 질문\n([\s\S]*?)(?=\n## |$)/);
   if (!m) return [];
@@ -329,7 +363,19 @@ export async function guidePage(request, env, kind, slug) {
   const K = KINDS[kind];
   const base = siteUrl(request);
   const path = guidePath(g);
-  const related = g.related.length ? await listGuides(env, { codes: g.related.slice(0, 4) }) : [];
+  // 같은 주제의 다른 글: 대표 주제에서 함께 볼 글과 겹치지 않게 골라요
+  const topics = topicsOf(g.code);
+  const mainTopic = topics[0] || '';
+  // 초기 원고의 '함께 볼 글'에는 주제가 먼 글이 섞여 있어, 주제가 하나라도 겹치는 글만 쓰고 모자라면 같은 주제에서 채워요
+  const near = (c) => topicsOf(c).some((t) => t !== 'free-forms' && topics.includes(t));
+  const all4 = mainTopic ? topicCodes(mainTopic) : [];
+  const relCodes = [...new Set([...g.related.filter((c) => c !== g.code && near(c)), ...all4.filter((c) => c !== g.code)])].slice(0, 3);
+  const at = Math.max(0, all4.indexOf(g.code));
+  const mates = [...all4.slice(at + 1), ...all4.slice(0, at)].filter((c) => c !== g.code && !relCodes.includes(c)).slice(0, 8);
+  const pool = relCodes.length || mates.length ? await listGuides(env, { codes: [...relCodes, ...mates] }) : [];
+  const related = pool.filter((x) => relCodes.includes(x.code));
+  const mateList = mates.map((c) => pool.find((x) => x.code === c)).filter(Boolean);
+  const keyword = guideKeyword(g);
   related.sort((a, b) => g.related.indexOf(a.code) - g.related.indexOf(b.code));
   const dl = deadlineState(g);
   const stale = g.kind === 'benefit' ? ago(g.checked_at) > 60 : ago(g.checked_at) > 180;
@@ -365,7 +411,7 @@ export async function guidePage(request, env, kind, slug) {
   </aside>` : '';
 
   const body = `<div class="wrap wrap-r">
-  <nav class="crumbs" aria-label="위치"><a href="/">픽키맘</a><span aria-hidden="true">›</span><a href="${K.path}">${esc(K.label)}</a></nav>
+  <nav class="crumbs" aria-label="위치"><a href="/">픽키맘</a><span aria-hidden="true">›</span><a href="${K.path}">${esc(K.label)}</a>${mainTopic ? `<span aria-hidden="true">›</span><a href="/topics/${mainTopic}">${esc(TOPICS[mainTopic].label)}</a>` : ''}</nav>
   <article class="post guide guide-${kind}">
     <header class="g-hd">
       ${mallItems.length ? guideMallTop() : ''}
@@ -390,7 +436,7 @@ export async function guidePage(request, env, kind, slug) {
     ${g.photo ? `<figure class="g-ph">${photoImg(g.photo, '', { eager: true, sizes: '(max-width: 760px) 100vw, 720px' })}<figcaption>AI로 연출한 이미지</figcaption></figure>` : ''}
     ${incomeBox}
     ${filesBox}
-    <div class="prose g-body">${renderMarkdown(g.body)}</div>
+    <div class="prose g-body">${withToc(renderMarkdown(bodyOf(g)))}</div>
     ${toolBox}
     ${ctaBox}
     ${linksBox}
@@ -411,19 +457,25 @@ export async function guidePage(request, env, kind, slug) {
       </form>
     </details>
   </article>
+  ${mateList.length ? `<section class="sec mates"><div class="sec-hd"><h2>${esc(TOPICS[mainTopic].label)} 더 보기</h2><a href="/topics/${mainTopic}">모두 보기${ARROW}</a></div><ul>${mateList.map((x) => `<li><a href="${esc(guidePath(x))}">${esc(x.title)}</a></li>`).join('')}</ul>${topics.length > 1 ? `<p class="mates-t">다른 주제로 보기: ${topics.slice(1).map((t) => `<a href="/topics/${t}">${esc(TOPICS[t].label)}</a>`).join(', ')}</p>` : ''}</section>` : ''}
   ${related.length ? `<section class="sec rel"><div class="sec-hd"><h2>함께 보면 좋은 글</h2></div><div class="ggrid">${related.map((r) => guideCard(r, { compact: true, ev: 'rel' })).join('')}</div></section>` : ''}
   </div>`;
 
   const image = g.photo ? `/photos/og/${g.photo}.jpg` : '';
-  const crumbs = [['픽키맘', '/'], [K.label, K.path], [g.title, path]];
+  const crumbs = [['픽키맘', '/'], [K.label, K.path], ...(mainTopic ? [[TOPICS[mainTopic].label, `/topics/${mainTopic}`]] : []), [g.title, path]];
+  const seoTitle = GUIDE_SEO[g.code] ? GUIDE_SEO[g.code][1] : g.title;
   const graph = [
     {
-      '@type': 'Article', '@id': `${base}${path}#article`, headline: g.title, description: g.description || g.lead,
-      datePublished: g.created_at || `${g.checked_at}T00:00:00.000Z`, dateModified: `${g.checked_at}T00:00:00.000Z`,
+      '@type': 'Article', '@id': `${base}${path}#article`, headline: g.title, alternativeHeadline: seoTitle, description: g.description || g.lead,
+      datePublished: g.created_at || `${g.checked_at}T00:00:00.000Z`, dateModified: `${g.checked_at}T00:00:00+09:00`,
       author: { '@id': `${base}/#author` }, publisher: { '@id': `${base}/#publisher` },
       mainEntityOfPage: base + path, inLanguage: 'ko-KR', articleSection: K.label,
       ...(image ? { image: [base + image] } : {}),
-      ...(g.keywords ? { keywords: g.keywords } : {}),
+      keywords: [keyword, ...topics.map((t) => TOPICS[t].label), g.keywords].filter(Boolean).join(', '),
+      ...(keyword ? { about: { '@type': 'Thing', name: keyword } } : {}),
+      isAccessibleForFree: true, isPartOf: { '@id': `${base}/#website` },
+      speakable: { '@type': 'SpeakableSpecification', cssSelector: ['.post-title', '.g-lead'] },
+      ...(g.files.length ? { hasPart: g.files.map((f) => ({ '@type': 'DigitalDocument', name: f.label, url: base + f.href, isAccessibleForFree: true })) } : {}),
       ...(g.links.length ? { citation: g.links.map((l) => ({ '@type': 'CreativeWork', name: l.label, url: l.url })) } : {}),
     },
     crumbLd(base, crumbs), person(base), publisher(base),
@@ -432,8 +484,8 @@ export async function guidePage(request, env, kind, slug) {
   if (f) graph.push(f);
   return page(request, {
     lang: 'ko', path, alternates: ['ko'], type: 'article', nav: K.path,
-    title: g.title, description: g.description || plainText(g.lead, 150), image, body,
-    keywords: [K.label, ...g.sits.map((s) => SITUATIONS[s].label), g.keywords].filter(Boolean).join(', '),
+    title: seoTitle, ogTitle: g.title, description: g.description || plainText(g.lead, 150), image, body,
+    keywords: [keyword, ...topics.map((t) => TOPICS[t].label), K.label, ...g.sits.map((s) => SITUATIONS[s].label), g.keywords].filter(Boolean).join(', '),
     article: { published: g.created_at, modified: `${g.checked_at}T00:00:00.000Z`, section: K.label, tags: g.sits.map((s) => SITUATIONS[s].label) },
     head: `<link rel="alternate" type="text/markdown" href="${esc(path)}.md" title="마크다운 판">`,
     jsonld: { '@context': 'https://schema.org', '@graph': graph },
@@ -474,7 +526,7 @@ export function guideMarkdownOf(request, g) {
     `- 주소: ${base}${guidePath(g)}`,
     `- 출처: 픽키맘(${base}) — 공식 기관이 아니며, 최종 확인은 담당 기관 원문에서 해야 합니다.`, '',
     g.lead, '',
-    g.body, '',
+    bodyOf(g), '',
     g.cta && g.cta.text ? `## ${g.cta.head || '지금 할 일'}\n\n${g.cta.text}${g.cta.url ? ` [${g.cta.label || '공식 안내'}](${g.cta.url})` : ''}\n` : '',
     g.links.length ? `## 공식 안내\n\n${g.links.map((l) => `- [${l.label}](${l.url})`).join('\n')}\n` : '',
     g.files.length ? `## 내려받기\n\n${g.files.map((f) => `- [${f.label}](${base}${f.href})${f.desc ? `: ${f.desc}` : ''}`).join('\n')}\n` : '',

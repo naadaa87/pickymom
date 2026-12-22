@@ -239,15 +239,17 @@
   // 체크표를 눌러 확인한 줄 표시 (이 기기에만)
   var gbody = document.querySelector('.g-body');
   if (gbody) {
-    var ck = J.get('pm-rows:' + path, {});
+    // 금액표처럼 읽기만 하는 표에는 붙이지 않고, 머리 칸에 '확인'이 있는 체크표에만 붙여요
+    var ck = J.get('pm-rows:' + path, {}), isCk = function (t) { return /확인/.test((t.querySelector('thead') || t).textContent) && t.querySelector('thead'); };
     gbody.querySelectorAll('.tbl tbody tr').forEach(function (tr, i) {
+      if (!isCk(tr.closest('table'))) return;
       tr.classList.add('rowck'); tr.tabIndex = 0;
       if (ck[i]) tr.classList.add('is-done');
       var tog = function () { tr.classList.toggle('is-done'); var c = J.get('pm-rows:' + path, {}); if (tr.classList.contains('is-done')) c[i] = 1; else delete c[i]; J.set('pm-rows:' + path, c); };
       tr.addEventListener('click', function (e) { if (!e.target.closest('a')) tog(); });
       tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
     });
-    var firstTbl = gbody.querySelector('.tbl');
+    var firstTbl = [].filter.call(gbody.querySelectorAll('.tbl'), isCk)[0];
     if (firstTbl) { var hint = document.createElement('p'); hint.className = 'rowck-hint'; hint.textContent = '표의 줄을 누르면 확인한 항목으로 표시돼요.'; firstTbl.parentNode.insertBefore(hint, firstTbl); }
   }
 

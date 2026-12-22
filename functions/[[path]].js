@@ -23,6 +23,7 @@ import { llmsTxt, postMarkdown, pingIndexNow, indexNowKey } from '../server/seo.
 import { loadPost, postPath } from '../server/data.js';
 import { translationReady } from '../server/translate.js';
 import { guideListPage, guidePage, guideMarkdown, guideIcs, situationPage, faqHubPage, KINDS, SITUATIONS } from '../server/guides.js';
+import { topicsIndex, topicPage } from '../server/topic-pages.js';
 import { toolsHub, toolPage, myPage, TOOLS } from '../server/tools.js';
 import { mallPage, mallClick } from '../server/mall.js';
 import { hasKeys, dailyPull, cpLast } from '../server/coupang.js';
@@ -193,6 +194,12 @@ async function route(context, lang, p) {
       return md ? new Response(md, { headers: { 'content-type': 'text/markdown; charset=utf-8', 'x-robots-tag': 'noindex', link: `<${new URL(request.url).origin}${KINDS[kind].path}/${m[2]}>; rel="canonical"` } }) : null;
     }
     const r = await guidePage(request, env, kind, m[2]);
+    return r ? asHtml(r) : null;
+  }
+  // 주제별 모음 (한국어만)
+  if ((m = p.match(/^\/topics(?:\/([a-z0-9-]{1,40}))?$/))) {
+    if (lang !== 'ko') return Response.redirect(new URL(request.url).origin + p, 302);
+    const r = m[1] ? await topicPage(request, env, m[1]) : await topicsIndex(request, env);
     return r ? asHtml(r) : null;
   }
   // 픽키몰 (한국어만)

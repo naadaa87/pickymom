@@ -191,7 +191,7 @@ export async function reviewListPage(request, env, lang, category = '') {
   return page(request, {
     lang, title, path, query: pageNo > 1 ? `?page=${pageNo}` : '', body, nav: '/review',
     description: category ? T.reviewsDesc(T.cats[category]) : texts(lang).description,
-    noindex: !!(v || sort === 'fresh'),
+    noindex: !!(v || sort === 'fresh' || !posts.length),
     jsonld: { '@context': 'https://schema.org', '@graph': [
       { '@type': 'CollectionPage', name: title, url: b + lp(lang, path), inLanguage: LANG_META[lang].html, isPartOf: { '@id': `${b}/#website` } },
       crumbLd(b, [[T.crumbHome, lp(lang, '/')], [T.reviewsTitle, lp(lang, '/review')], ...(category ? [[T.cats[category], '']] : [])]),
@@ -383,7 +383,7 @@ export async function diaryListPage(request, env, lang) {
   </div>`;
   const b = siteUrl(request);
   return page(request, {
-    lang, title: T.diaryTitle, path: '/diary', query: pageNo > 1 ? `?page=${pageNo}` : '', body, nav: '/diary', description: T.diaryDesc,
+    lang, title: T.diaryTitle, path: '/diary', query: pageNo > 1 ? `?page=${pageNo}` : '', body, nav: '/diary', description: T.diaryDesc, noindex: !posts.length,
     jsonld: { '@context': 'https://schema.org', '@graph': [crumbLd(b, [[T.crumbHome, lp(lang, '/')], [T.diaryTitle, '']]), itemListLd(b, posts, lang)] },
   });
 }
@@ -396,7 +396,7 @@ export async function listIndexPage(request, env, lang) {
     <header class="pg-hd"><h1>${esc(T.lists)}</h1><p>${esc(T.listSub)}</p></header>
     ${lists.length ? `<div class="bands">${lists.map((l) => `<a class="band" href="${esc(lp(l.translated ? lang : 'ko', listPath(l)))}"${l.translated ? '' : ' lang="ko"'}><b>${esc(l.title)}</b><span>${esc(T.listCount(l.n))}${l.intro ? ' · ' + esc(plainText(l.intro, 50)) : ''} →</span></a>`).join('')}</div>` : emptyBox(T.emptyLists)}
   </div>`;
-  return page(request, { lang, title: T.lists, path: '/list', body, nav: '/list', description: T.listDesc });
+  return page(request, { lang, title: T.lists, path: '/list', body, nav: '/list', description: T.listDesc, noindex: !lists.length });
 }
 
 export async function listPage(request, env, lang, key) {
@@ -558,7 +558,7 @@ export function disclosurePage(request, lang) {
       <p>${esc(D.indep)}</p>
     </div>
   </article></div>`;
-  return page(request, { lang, title: D.title, path: '/disclosure', body, description: D.desc });
+  return page(request, { lang, title: D.title, path: '/disclosure', body, description: D.desc, hreflang: ['ko'], noindex: lang !== 'ko' });
 }
 
 export function privacyPage(request, lang) {
@@ -573,7 +573,7 @@ export function privacyPage(request, lang) {
       <p class="muted">${esc(P.effective(fmtDayL(SITE.policyDate || kstDay(), lang)))}</p>
     </div>
   </article></div>`;
-  return page(request, { lang, title: P.title, path: '/privacy', body, description: P.desc });
+  return page(request, { lang, title: P.title, path: '/privacy', body, description: P.desc, hreflang: ['ko'], noindex: lang !== 'ko' });
 }
 
 export function notFoundPage(request, lang = 'ko') {

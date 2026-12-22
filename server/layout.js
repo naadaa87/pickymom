@@ -4,7 +4,7 @@ import { RT, CANON, CANON_HOST } from './runtime.js';
 import { esc } from './util.js';
 import { tr, lp, LANGS, LANG_META } from './i18n.js';
 
-export const ASSET_VER = '20261222b';
+export const ASSET_VER = '20261223c';
 export const SITE = config;
 
 export function siteUrl(request) {
@@ -26,11 +26,14 @@ export function texts(lang) {
   return { name: config.siteName, title: config.siteTitle, description: config.description, tagline: config.tagline, keywords: config.keywords };
 }
 
+// 글꼴 묶음은 화면을 막지 않게 뒤에서 불러와요
+const FONT = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
+
 export function page(request, opts) {
   const {
     lang = 'ko', title = '', description = '', path = '/', image = '', type = 'website',
     body = '', jsonld = null, noindex = false, nav = '', bodyClass = '', keywords = '',
-    alternates = LANGS, article = null, query = '', head = '',
+    alternates = LANGS, hreflang = null, ogTitle = '', article = null, query = '', head = '',
   } = opts;
   const T = tr(lang);
   const X = texts(lang);
@@ -48,8 +51,8 @@ export function page(request, opts) {
     (RT.v.bing || config.bingSiteVerification) ? `<meta name="msvalidate.01" content="${esc(RT.v.bing || config.bingSiteVerification)}">` : '',
   ].join('');
   // 같은 글의 다른 언어 주소 (번역이 있는 언어만)
-  const alts = noindex ? '' : alternates.filter((l) => LANGS.includes(l)).map((l) => `<link rel="alternate" hreflang="${LANG_META[l].hreflang}" href="${esc(base + lp(l, path) + query)}">`).join('\n')
-    + (alternates.includes('ko') ? `\n<link rel="alternate" hreflang="x-default" href="${esc(base + path + query)}">` : '');
+  const alts = noindex ? '' : (hreflang || alternates).filter((l) => LANGS.includes(l)).map((l) => `<link rel="alternate" hreflang="${LANG_META[l].hreflang}" href="${esc(base + lp(l, path) + query)}">`).join('\n')
+    + (!noindex && (hreflang || alternates).length > 1 ? `\n<link rel="alternate" hreflang="x-default" href="${esc(base + path + query)}">` : '');
   const NAV = lang === 'ko'
     ? [['/benefits', '지원금'], ['/life', '생활꿀팁'], ['/forms', '서식'], ['/tools', '계산기'], ['/mall', '픽키몰'], ['/review', '리뷰']]
     : [['/review', T.nav.review], ['/diary', T.nav.diary], ['/list', T.nav.list], ['/about', T.nav.about]];
@@ -84,13 +87,14 @@ ${alts}
 <meta property="og:type" content="${type}">
 <meta property="og:site_name" content="${esc(X.name)}">
 <meta property="og:locale" content="${LANG_META[lang].og}">
-<meta property="og:title" content="${esc(title || X.title)}">
+<meta property="og:title" content="${esc(ogTitle || title || X.title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:image" content="${esc(ogImage)}">
+<meta property="og:image:alt" content="${esc(ogTitle || title || X.title)}">
 ${articleMeta}
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${esc(title || X.title)}">
+<meta name="twitter:title" content="${esc(ogTitle || title || X.title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(ogImage)}">
 <meta name="theme-color" content="#ffffff">
@@ -102,7 +106,7 @@ ${verify}
 <link rel="alternate" type="application/feed+json" title="${esc(config.siteName)} 정보 글" href="/feed.json">
 ${head}
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="${FONT}" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="${FONT}"></noscript>
 <link rel="stylesheet" href="/assets/site.css?v=${ASSET_VER}">
 ${lds}
 </head>
@@ -123,7 +127,8 @@ ${body}
     <p class="ft-brand"><b>${esc(lang === 'ko' ? config.siteName : T.brand)}</b><span>${esc(X.tagline)}</span></p>
     <p class="ft-note">${esc(T.ftNote)}</p>
     ${lang === 'ko' ? '<p class="ft-note">픽키맘은 정부·공공기관의 공식 사이트가 아니에요. 지원금과 서류 정보는 확인일 기준이며, 최종 확인은 담당 기관에서 해 주세요. 사진은 AI로 연출한 이미지예요.</p>' : ''}
-    ${lang === 'ko' ? '<p class="ft-links ft-menu"><a href="/benefits">지원금·지원사업</a><a href="/life">생활꿀팁</a><a href="/forms">양식·서식</a><a href="/tools">계산기</a><a href="/tools/benefit-finder">우리 집 혜택 찾기</a><a href="/faq">자주 묻는 질문</a><a href="/my">내 목록</a><a href="/mall">픽키몰</a><a href="/review">픽키 리뷰</a><a href="/diary">살림 일기</a><a href="/list">준비물 목록</a></p>' : ''}
+    ${lang === 'ko' ? '<p class="ft-links ft-menu"><a href="/benefits">지원금·지원사업</a><a href="/life">생활꿀팁</a><a href="/forms">양식·서식</a><a href="/tools">계산기</a><a href="/tools/benefit-finder">우리 집 혜택 찾기</a><a href="/topics">주제별 모음</a><a href="/faq">자주 묻는 질문</a><a href="/my">내 목록</a><a href="/mall">픽키몰</a><a href="/review">픽키 리뷰</a><a href="/diary">살림 일기</a><a href="/list">준비물 목록</a></p>' : ''}
+    ${lang === 'ko' ? '<p class="ft-links ft-topics"><b>많이 찾는 주제</b><a href="/topics/new-year-2027">2027년 달라지는 제도</a><a href="/topics/birth-support">임신·출산 지원금</a><a href="/topics/parental-leave">육아휴직</a><a href="/topics/year-end-tax">연말정산</a><a href="/topics/certificates">증명서 발급</a><a href="/topics/school-entry">초등 입학</a><a href="/topics/housing-support">월세·전세 지원</a><a href="/topics/parents-care">부모님 돌봄</a><a href="/topics/moving">이사</a><a href="/topics/recycling">버리는 법</a><a href="/topics/winter-home">겨울 집 관리</a></p>' : ''}
     <p class="ft-links">${lang === 'ko' ? '<a class="ft-partner" href="/partnership">협찬·리뷰·제휴 문의</a>' : '<a class="ft-partner" href="/partnership" hreflang="ko">Partnerships (KR)</a>'}<a href="${lp(lang, '/about')}">${esc(T.ftAbout)}</a><a href="${lp(lang, '/disclosure')}">${esc(T.ftDisclosure)}</a><a href="${lp(lang, '/privacy')}">${esc(T.ftPrivacy)}</a></p>
     <p class="ft-langs">${LANGS.map((l) => `<a href="${lp(l, '/')}" hreflang="${LANG_META[l].hreflang}" lang="${LANG_META[l].html}">${esc(LANG_META[l].name)}</a>`).join('')}</p>
     ${contact ? `<p class="ft-contact">${contact}</p>` : ''}

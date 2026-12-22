@@ -10,6 +10,7 @@ import { getMeta, setMeta } from './schema.js';
 import { siteUrl, SITE } from './layout.js';
 import { listGuides, guidePath, guideMarkdownOf, allGuidesFull, KINDS, SITUATIONS } from './guides.js';
 import { TOOLS, TOOL_KEYS } from './tools.js';
+import { TOPICS, TOPIC_KEYS, topicCodes } from './topics.js';
 
 const linkable = (x) => !!(x && x.link_url && x.verdict === 'buy' && x.stage !== 'first' && !x.link_broken);
 
@@ -211,6 +212,7 @@ export async function llmsTxt(request, env, full = false) {
     ...K.principles.map(([t, d], i) => `${i + 1}. ${t} ${d}`), '',
     '## 주요 화면 (Key pages)', '',
     `- [지원금·지원사업](${base}/benefits), [생활꿀팁](${base}/life), [양식·서식](${base}/forms)`,
+    `- 주제별 모음(${TOPIC_KEYS.length}가지, 주제마다 짧은 답과 먼저 볼 글): [전체](${base}/topics)`,
     `- 상황별 모음: ${Object.keys(SITUATIONS).map((k) => `[${SITUATIONS[k].label}](${base}/situations/${k})`).join(', ')}`,
     `- [자주 묻는 질문 모음](${base}/faq): 글마다 있는 질문과 짧은 답을 한곳에 모은 화면. 종류별: [지원금](${base}/faq/benefits), [생활꿀팁](${base}/faq/life), [서식](${base}/faq/forms)`,
     `- [전체 글 목록 JSON](${base}/feed.json): 정보 글 전체의 제목, 요약, 확인일, 마크다운 주소 (JSON Feed 1.1)`,
@@ -224,6 +226,10 @@ export async function llmsTxt(request, env, full = false) {
     `- Languages: [English](${base}/en), [中文](${base}/zh), [日本語](${base}/ja)`,
     `- [사이트 지도](${base}/sitemap.xml), [RSS](${base}/feed.xml)${full ? '' : `, [전체 글 모음](${base}/llms-full.txt)`}`, '',
   ];
+  // 주제마다 한 문단 답을 먼저 줘요. AI 답변 엔진이 어느 글을 열지 고르기 쉬워요.
+  out.push('## 주제별 짧은 답 (Topics)', '');
+  for (const k of TOPIC_KEYS) out.push(`- [${TOPICS[k].h1}](${base}/topics/${k}) (글 ${topicCodes(k).length}편): ${TOPICS[k].answer}`);
+  out.push('');
   if (lists.length) {
     out.push('## 준비물 목록 (Checklists)', '');
     for (const l of lists) out.push(`- [${l.title}](${base}${listPath(l)})${l.intro ? `: ${plainText(l.intro, 120)}` : ''}`);

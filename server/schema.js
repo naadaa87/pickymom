@@ -4,7 +4,7 @@
 import { GUIDES_SEED, GUIDES_SEED_VER, GUIDES_PATCH_FIELDS } from './guides-seed.js';
 import { MALL_SEED, MALL_SEED_VER } from './mall-seed.js';
 
-const SCHEMA_VERSION = '14';
+const SCHEMA_VERSION = '15';
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
@@ -320,7 +320,8 @@ async function seedGuides(env) {
     const prev = Number(done) || 1;
     for (const g of GUIDES_SEED) {
       if ((g.v || 1) > prev) stmts.push(insertStmt(env, g, created(g), stamp));
-      else if (base && base.n > 1) {
+      // 이번 판(pv)에서 고친 글만, 관리 화면에서 손대지 않은 경우에 새 값으로 맞춰요
+      else if ((g.pv || 1) > prev && base && base.n > 1) {
         stmts.push(env.DB.prepare(`UPDATE guides SET ${GUIDES_PATCH_FIELDS.map((f) => `${f} = ?`).join(', ')} WHERE code = ? AND updated_at = ?`)
           .bind(...GUIDES_PATCH_FIELDS.map((f) => seedVal(g, f)), g.code, stamp));
       }
@@ -358,12 +359,17 @@ async function seedMall(env) {
 }
 
 // 글을 고칠 때마다 올려요. 공개 화면 캐시가 이 숫자로 새로 만들어져요.
+let verMemo = { v: '', at: 0 };
 export async function bumpVersion(env) {
+  verMemo = { v: '', at: 0 };
   await env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('ver', '1') ON CONFLICT (k) DO UPDATE SET v = CAST(CAST(v AS INTEGER) + 1 AS TEXT)`).run();
 }
+// 화면마다 데이터베이스를 묻지 않게 20초 동안 기억해요 (고친 글은 늦어도 20초 안에 보여요)
 export async function contentVersion(env) {
+  if (verMemo.v && Date.now() - verMemo.at < 20e3) return verMemo.v;
   const row = await env.DB.prepare(`SELECT v FROM meta WHERE k = 'ver'`).first();
-  return row ? row.v : '0';
+  verMemo = { v: row ? row.v : '0', at: Date.now() };
+  return verMemo.v;
 }
 
 export async function getMeta(env, k) {

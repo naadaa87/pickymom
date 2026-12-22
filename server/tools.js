@@ -15,13 +15,13 @@ export const TOOLS = {
     title: '기준중위소득 계산기', short: '중위소득 몇 %', icon: '%', photo: '62',
     line: '가구원 수와 월 소득으로 기준중위소득의 몇 %인지 어림해 봐요.',
     desc: '가구원 수와 한 달 소득을 넣으면 2026년·2027년 기준중위소득 대비 몇 %인지 어림하고, 소득 기준이 있는 지원을 함께 보여 줘요.',
-    guides: ['S22', 'S29', 'S33'],
+    guides: ['S88', 'S22', 'S29', 'S33'],
   },
   'baby-dates': {
     title: '아기 생일로 보는 신청 날짜', short: '출산 후 날짜', icon: '날', photo: '48',
     line: '출생일을 넣으면 출생신고, 60일, 120일 같은 챙길 날짜를 계산해요.',
     desc: '아기 출생일과 출생 순서를 넣으면 출생신고 기한, 부모급여·아동수당 60일, 배우자 출산휴가 120일, 첫만남이용권 사용기한, 6+6 육아휴직 18개월 같은 날짜를 한 번에 보여 줘요.',
-    guides: ['F08', 'S03', 'S05'],
+    guides: ['F08', 'S03', 'S85'],
   },
   'fixed-costs': {
     title: '고정비·구독료 계산기', short: '고정비 계산', icon: '원', photo: '85',
@@ -45,7 +45,16 @@ export const TOOLS = {
 export const TOOL_KEYS = Object.keys(TOOLS);
 
 // 글 화면에서 '관련 계산기'로 이어 줄 글
+export const TOOL_SEO = {
+  'benefit-finder': '우리 집 지원금 찾기: 아이 나이·상황별 맞춤 혜택',
+  'median-income': '2027년 기준중위소득 계산기(우리 집은 몇 %?)',
+  'baby-dates': '출산 후 신청 날짜 계산기(출생신고·60일·120일)',
+  'fixed-costs': '고정비·구독료 계산기: 한 달·일 년 합계',
+  'unit-price': '단위가격 계산기: 100g·100ml당 가격 비교',
+  'payday-budget': '하루 생활비 계산기(다음 월급날까지)',
+};
 export const TOOL_FOR_GUIDE = {
+  S88: 'median-income', S85: 'baby-dates', S86: 'benefit-finder', S29: 'median-income', S22: 'median-income', S33: 'median-income',
   F08: 'baby-dates', S03: 'baby-dates', S04: 'baby-dates', S05: 'baby-dates', S06: 'baby-dates', S10: 'baby-dates', S13: 'baby-dates',
   S15: 'baby-dates', S45: 'baby-dates', S27: 'baby-dates', S19: 'baby-dates', F37: 'baby-dates', S80: 'baby-dates', S49: 'baby-dates',
   F02: 'fixed-costs', F05: 'fixed-costs', H11: 'fixed-costs', H12: 'fixed-costs', H59: 'fixed-costs', H58: 'fixed-costs',
@@ -196,7 +205,7 @@ export async function toolsHub(request, env) {
     <p class="note-ai">계산 결과는 확인을 돕는 어림값이에요. 받을 수 있는지와 금액, 기한은 담당 기관에서 최종 확인해 주세요.</p>
   </div>`;
   return page(request, {
-    lang: 'ko', path: '/tools', alternates: ['ko'], nav: '/tools', title: '계산기 · 혜택 찾기',
+    lang: 'ko', path: '/tools', alternates: ['ko'], nav: '/tools', title: '생활 계산기 모음: 중위소득·출산 날짜·생활비',
     description: '우리 집 혜택 찾기, 기준중위소득 계산기, 아기 생일로 보는 신청 날짜, 고정비·단위가격·하루 생활비 계산기를 한곳에 모았어요.',
     image: '/photos/og/46.jpg', body,
     jsonld: { '@context': 'https://schema.org', '@graph': [
@@ -250,7 +259,7 @@ export async function toolPage(request, env, key) {
   const f = faqLd(faq.map(([q, a]) => ({ q, a })));
   if (f) graph.push(f);
   return page(request, {
-    lang: 'ko', path: `/tools/${key}`, alternates: ['ko'], nav: '/tools', title: T.title, description: T.desc,
+    lang: 'ko', path: `/tools/${key}`, alternates: ['ko'], nav: '/tools', title: TOOL_SEO[key] || T.title, ogTitle: T.title, description: T.desc,
     image: `/photos/og/${T.photo}.jpg`, body, jsonld: { '@context': 'https://schema.org', '@graph': graph },
   });
 }
