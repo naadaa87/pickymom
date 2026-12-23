@@ -77,7 +77,7 @@ export async function partnershipPage(request, env) {
     <section class="sec">
       <div class="sec-hd"><h2>픽키맘은 이런 곳이에요</h2></div>
       <ul class="pt-facts">
-        <li><b>${guides.length}편</b><span>공식 자료로 확인한 정보 글<br>지원금 ${n.benefit} · 생활꿀팁 ${n.life} · 서식 ${n.form}</span></li>
+        <li><b>${guides.length}편</b><span>확인일을 적은 정보 글<br>지원금 ${n.benefit} · 생활꿀팁 ${n.life} · 서식 ${n.form}</span></li>
         <li><b>${TOOL_KEYS.length}가지</b><span>우리 집 혜택 찾기와<br>생활비 계산기</span></li>
         <li><b>${files.size}개</b><span>로그인 없이 받는<br>체크리스트·서식 파일</span></li>
         <li><b>4개 언어</b><span>한국어, 영어, 중국어, 일본어<br>리뷰 화면</span></li>

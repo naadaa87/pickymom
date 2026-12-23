@@ -66,7 +66,7 @@ export async function topicPage(request, env, key) {
       <ul class="tpt">${xs.map((g) => `<li><a href="${esc(guidePath(g))}"><b>${esc(kw(g))}</b><span>${esc(g.title)}${g.files.length ? ` <i>${esc([...new Set(g.files.map((f) => f.type))].join('·'))}</i>` : ''}</span></a></li>`).join('')}</ul>
     </section>`).join('')}
     <section class="sec"><div class="sec-hd"><h2>이웃한 주제</h2><a href="/topics">주제 모두 보기${ARROW}</a></div>${topicCards(nearKeys)}</section>
-    <aside class="g-note"><p><b>픽키맘은 공식 기관이 아니에요.</b> 글마다 적힌 확인일에 공식 자료로 확인했어요. 받을 수 있는지와 금액, 기한은 담당 기관에서 최종 확인해 주세요.</p></aside>
+    <aside class="g-note"><p><b>픽키맘은 공식 기관이 아니에요.</b> 글마다 확인한 날짜와 참고한 공식 안내를 적어 두었어요. 받을 수 있는지와 금액, 기한은 담당 기관에서 최종 확인해 주세요.</p></aside>
   </div>`;
   return page(request, {
     lang: 'ko', path: `/topics/${key}`, alternates: ['ko'], title: T.title, description: T.desc, body, image: `/photos/og/${T.photo}.jpg`,

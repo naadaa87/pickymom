@@ -3,7 +3,7 @@
 // 4판의 일부는 쿠팡 인플루언서 스토어프론트(히든아이템)에서 찾은 상품을 우리 파트너스 링크로 다시 만든 것이에요.
 // link: 예시 상품 링크, slink: 같은 검색어의 쿠팡 검색 결과 링크(다른 상품 비교용). 둘 다 파트너스 링크예요.
 // 관리 화면에서 고친 품목은 판이 올라도 덮어쓰지 않아요.
-export const MALL_SEED_VER = '6';
+export const MALL_SEED_VER = '7';
 export const MALL_PICKED = '2026-12-20';
 export const SHELVES = [
  {
@@ -220,9 +220,7 @@ export const MALL_SEED = [
    "건전지 종류",
    "방마다 둘지, 한 곳에 둘지"
   ],
-  "guides": [
-   "H03"
-  ],
+  "guides": ["H03","H102"],
   "kw": "디지털 온습도계",
   "link": "https://link.coupang.com/a/jydluqD62S",
   "slink": "https://link.coupang.com/a/jydlRWvU6e",
@@ -434,9 +432,7 @@ export const MALL_SEED = [
    "세탁기 용량에 들어가는지",
    "봄에 완전히 말려 보관"
   ],
-  "guides": [
-   "H15"
-  ],
+  "guides": ["H15","H103"],
   "kw": "극세사 이불",
   "link": "https://link.coupang.com/a/jygOcoGRxI",
   "slink": "https://link.coupang.com/a/jygOr8ibBs",
@@ -932,9 +928,7 @@ export const MALL_SEED = [
    "뚜껑까지 전자레인지에 넣어도 되는지",
    "냉동실 칸에 맞는 크기"
   ],
-  "guides": [
-   "H04"
-  ],
+  "guides": ["H04","H99"],
   "kw": "냉동 밥 소분용기",
   "link": "https://link.coupang.com/a/jydJuOr6MS",
   "slink": "https://link.coupang.com/a/jydJSjfadE",
@@ -952,9 +946,7 @@ export const MALL_SEED = [
    "지퍼가 이중인지",
    "이름과 날짜를 쓸 칸"
   ],
-  "guides": [
-   "H04"
-  ],
+  "guides": ["H04","H96","H98"],
   "kw": "냉동 지퍼백",
   "link": "https://link.coupang.com/a/jydLZXxefc",
   "slink": "https://link.coupang.com/a/jydMnnhjS8",
@@ -1034,10 +1026,7 @@ export const MALL_SEED = [
    "통째로 꺼낼 손잡이",
    "물로 씻기 쉬운지"
   ],
-  "guides": [
-   "H06",
-   "H39"
-  ],
+  "guides": ["H06","H39","H97","H100"],
   "kw": "냉장고 정리 바구니",
   "link": "https://link.coupang.com/a/jydQ8RRRJc",
   "slink": "https://link.coupang.com/a/jydRwg6o0G",
@@ -1055,9 +1044,7 @@ export const MALL_SEED = [
    "냉동한 뒤 바로 뜨겁게 데우지 않기",
    "크기 구성"
   ],
-  "guides": [
-   "H04"
-  ],
+  "guides": ["H04","H95","H96","H97","H98","H99"],
   "kw": "유리 밀폐용기 세트",
   "link": "https://link.coupang.com/a/jygvcy1xGm",
   "slink": "https://link.coupang.com/a/jygvskB3Ey",
@@ -1075,9 +1062,7 @@ export const MALL_SEED = [
    "손잡이와 머리가 한 몸인지(틈에 물이 고이지 않게)",
    "걸어 둘 고리"
   ],
-  "guides": [
-   "H45"
-  ],
+  "guides": ["H45","H85"],
   "kw": "실리콘 주방도구 세트",
   "link": "https://link.coupang.com/a/jygvNiMmT6",
   "slink": "https://link.coupang.com/a/jygv24wS1Q",
@@ -1095,9 +1080,7 @@ export const MALL_SEED = [
    "그릇 무게 빼기(영점)",
    "전원 방식"
   ],
-  "guides": [
-   "H07"
-  ],
+  "guides": ["H07","H101"],
   "kw": "주방 전자저울",
   "link": "https://link.coupang.com/a/jygwNd27ie",
   "slink": "https://link.coupang.com/a/jygxchh83g",
@@ -1153,7 +1136,7 @@ export const MALL_SEED = [
    "내열 재질인지",
    "구성(ml·스푼 크기)"
   ],
-  "guides": [],
+  "guides": ["H101"],
   "kw": "계량컵 계량스푼 세트",
   "link": "https://link.coupang.com/a/jygyMw8ert",
   "slink": "https://link.coupang.com/a/jygy2jMr2i",
@@ -1171,9 +1154,7 @@ export const MALL_SEED = [
    "뚜껑 밀폐",
    "계량 기능이 필요한지"
   ],
-  "guides": [
-   "H06"
-  ],
+  "guides": ["H06","H95"],
   "kw": "쌀통 10kg",
   "link": "https://link.coupang.com/a/jygXzsqUZU",
   "slink": "https://link.coupang.com/a/jygXPnKuhU",
@@ -1191,9 +1172,7 @@ export const MALL_SEED = [
    "용량과 버리는 주기",
    "속통을 씻기 쉬운지"
   ],
-  "guides": [
-   "H47"
-  ],
+  "guides": ["H47","H84","H94"],
   "kw": "음식물쓰레기통 밀폐",
   "link": "https://link.coupang.com/a/jygYaeGkTY",
   "slink": "https://link.coupang.com/a/jygYp4feG4",
@@ -1211,10 +1190,7 @@ export const MALL_SEED = [
    "접었을 때 둘 곳",
    "이불을 걸 수 있는지"
   ],
-  "guides": [
-   "H16",
-   "H15"
-  ],
+  "guides": ["H16","H15","H88","H90"],
   "kw": "빨래 건조대",
   "link": "https://link.coupang.com/a/jydRZvj6aW",
   "slink": "https://link.coupang.com/a/jydSm7TMzs",
@@ -1232,9 +1208,7 @@ export const MALL_SEED = [
    "크기 구성",
    "지퍼 끝 덮개"
   ],
-  "guides": [
-   "H17"
-  ],
+  "guides": ["H17","H87","H88"],
   "kw": "세탁망 세트",
   "link": "https://link.coupang.com/a/jydSPNzCJo",
   "slink": "https://link.coupang.com/a/jydTdqzECO",
@@ -1252,10 +1226,7 @@ export const MALL_SEED = [
    "다른 세정제와 섞지 않기",
    "물 온도와 양은 포장 안내대로"
   ],
-  "guides": [
-   "H16",
-   "H17"
-  ],
+  "guides": ["H16","H17","H82","H86","H87"],
   "kw": "과탄산소다",
   "link": "https://link.coupang.com/a/jydUUqhjdA",
   "slink": "https://link.coupang.com/a/jydVhSvKCW",
@@ -1313,9 +1284,7 @@ export const MALL_SEED = [
    "드럼·일반 겸용인지",
    "다른 세제와 섞지 않기"
   ],
-  "guides": [
-   "H16"
-  ],
+  "guides": ["H16","H82","H90"],
   "kw": "세탁조 클리너",
   "link": "https://link.coupang.com/a/jydXrSc2OO",
   "slink": "https://link.coupang.com/a/jydXPbwRfE",
@@ -1333,9 +1302,7 @@ export const MALL_SEED = [
    "칼날 덮개",
    "옷감 안쪽에 먼저 조금 써 보기"
   ],
-  "guides": [
-   "H17"
-  ],
+  "guides": ["H17","H88"],
   "kw": "보풀제거기",
   "link": "https://link.coupang.com/a/jygDWADB8u",
   "slink": "https://link.coupang.com/a/jygEcpqhYy",
@@ -1373,9 +1340,7 @@ export const MALL_SEED = [
    "크기",
    "접을 수 있는지"
   ],
-  "guides": [
-   "H16"
-  ],
+  "guides": ["H16","H82"],
   "kw": "빨래 바구니",
   "link": "https://link.coupang.com/a/jygFyxgs8W",
   "slink": "https://link.coupang.com/a/jygFOj9nMW",
@@ -1393,7 +1358,7 @@ export const MALL_SEED = [
    "향의 세기",
    "아이 손이 닿지 않는 곳에 보관"
   ],
-  "guides": [],
+  "guides": ["H104"],
   "kw": "섬유탈취제",
   "link": "https://link.coupang.com/a/jygF89oEuq",
   "slink": "https://link.coupang.com/a/jygGo5hp2y",
@@ -1411,9 +1376,7 @@ export const MALL_SEED = [
    "솔이 타일 줄눈에 닿는 모양",
    "걸어서 말릴 고리"
   ],
-  "guides": [
-   "H18"
-  ],
+  "guides": ["H18","H83","H111"],
   "kw": "욕실 청소솔",
   "link": "https://link.coupang.com/a/jydZ1k1Iui",
   "slink": "https://link.coupang.com/a/jyd0pcRmbQ",
@@ -1431,10 +1394,7 @@ export const MALL_SEED = [
    "걸어 둘 수 있는지",
    "고무날을 바꿀 수 있는지"
   ],
-  "guides": [
-   "H18",
-   "H03"
-  ],
+  "guides": ["H18","H03","H83"],
   "kw": "욕실 스퀴지",
   "link": "https://link.coupang.com/a/jyd3QKS9i8",
   "slink": "https://link.coupang.com/a/jyd4efzt6G",
@@ -1452,10 +1412,7 @@ export const MALL_SEED = [
    "색으로 구역 나누기",
    "크기와 장수"
   ],
-  "guides": [
-   "H18",
-   "H38"
-  ],
+  "guides": ["H18","H38","H111"],
   "kw": "극세사 걸레",
   "link": "https://link.coupang.com/a/jyd1HXATka",
   "slink": "https://link.coupang.com/a/jyd15VnhBY",
@@ -1473,9 +1430,7 @@ export const MALL_SEED = [
    "팔목 길이",
    "주방용·욕실용 색 나누기"
   ],
-  "guides": [
-   "H18"
-  ],
+  "guides": ["H18","H81","H83","H91","H105"],
   "kw": "고무장갑",
   "link": "https://link.coupang.com/a/jyd4Hgr19U",
   "slink": "https://link.coupang.com/a/jyd44MS2to",
@@ -1493,9 +1448,7 @@ export const MALL_SEED = [
    "일회용인지, 씻어 쓰는지",
    "물 빠짐을 막지 않는지"
   ],
-  "guides": [
-   "H18"
-  ],
+  "guides": ["H18","H84","H94"],
   "kw": "욕실 배수구 거름망",
   "link": "https://link.coupang.com/a/jyd5xsnaZo",
   "slink": "https://link.coupang.com/a/jyd5UZ1MGG",
@@ -1513,9 +1466,7 @@ export const MALL_SEED = [
    "이름 라벨 붙이기",
    "여러 세정제를 한 통에 섞지 않기"
   ],
-  "guides": [
-   "H18"
-  ],
+  "guides": ["H18","H81"],
   "kw": "분무기 공병",
   "link": "https://link.coupang.com/a/jyd6nUSvOC",
   "slink": "https://link.coupang.com/a/jyd6LRFXDE",
@@ -1553,9 +1504,7 @@ export const MALL_SEED = [
    "다른 세정제와 섞지 않기",
    "용량"
   ],
-  "guides": [
-   "H18"
-  ],
+  "guides": ["H18","H84","H85","H91"],
   "kw": "베이킹소다 대용량",
   "link": "https://link.coupang.com/a/jygAuq8Eoe",
   "slink": "https://link.coupang.com/a/jygAJ3q5XU",
@@ -1573,9 +1522,7 @@ export const MALL_SEED = [
    "락스(염소계)와 절대 섞지 않기",
    "대리석처럼 산에 약한 면은 피하기"
   ],
-  "guides": [
-   "H18"
-  ],
+  "guides": ["H18","H93"],
   "kw": "구연산",
   "link": "https://link.coupang.com/a/jygA5nCDQq",
   "slink": "https://link.coupang.com/a/jygBlBA2O5",
@@ -1631,9 +1578,7 @@ export const MALL_SEED = [
    "마른 걸레용·물걸레용 구분",
    "매수"
   ],
-  "guides": [
-   "H38"
-  ],
+  "guides": ["H38","H111"],
   "kw": "정전기 청소포",
   "link": "https://link.coupang.com/a/jygDlNSyxE",
   "slink": "https://link.coupang.com/a/jygDBFqLHE",
@@ -1691,10 +1636,7 @@ export const MALL_SEED = [
    "쌓았을 때 견디는지",
    "앞문이 열리는 형태인지"
   ],
-  "guides": [
-   "H39",
-   "H33"
-  ],
+  "guides": ["H39","H33","H111"],
   "kw": "폴딩 수납박스",
   "link": "https://link.coupang.com/a/jyecY7wfg4",
   "slink": "https://link.coupang.com/a/jyear7xd2i",
@@ -1773,9 +1715,7 @@ export const MALL_SEED = [
    "가족 신발 크기",
    "미끄럼 방지"
   ],
-  "guides": [
-   "H39"
-  ],
+  "guides": ["H39","H89"],
   "kw": "신발 정리대",
   "link": "https://link.coupang.com/a/jygGKdte1c",
   "slink": "https://link.coupang.com/a/jygGZOoty0",
@@ -1935,9 +1875,7 @@ export const MALL_SEED = [
    "주소 대신 연락처 위주로 쓰기",
    "끈이 튼튼한지"
   ],
-  "guides": [
-   "H68"
-  ],
+  "guides": ["H68","H109"],
   "kw": "캐리어 네임택",
   "link": "https://link.coupang.com/a/jyeiZuipP2",
   "slink": "https://link.coupang.com/a/jyejm3T5jM",
@@ -2035,7 +1973,7 @@ export const MALL_SEED = [
    "아이가 혼자 여는지",
    "뜨거운 음료는 넣지 않기"
   ],
-  "guides": [],
+  "guides": ["H93"],
   "kw": "어린이 보온병 빨대",
   "link": "https://link.coupang.com/a/jygRczCFY4",
   "slink": "https://link.coupang.com/a/jygRsuRyns",
@@ -2309,9 +2247,7 @@ export const MALL_SEED = [
    "내열 온도 표시",
    "식기세척기에 넣어도 되는지"
   ],
-  "guides": [
-   "H45"
-  ],
+  "guides": ["H45","H92"],
   "kw": "에어프라이어 실리콘 용기",
   "link": "https://link.coupang.com/a/jyf1SUKx4u",
   "slink": "https://link.coupang.com/a/jyf176vXKS",
@@ -2329,7 +2265,7 @@ export const MALL_SEED = [
    "내열 온도",
    "예열 때 빈 종이만 넣지 않기(날려서 열선에 닿을 수 있어요)"
   ],
-  "guides": [],
+  "guides": ["H92"],
   "kw": "에어프라이어 종이호일",
   "link": "https://link.coupang.com/a/jyf2YRUXQq",
   "slink": "https://link.coupang.com/a/jyf3eM7AEm",
@@ -2407,9 +2343,7 @@ export const MALL_SEED = [
    "가습 방식(초음파·가열·복합)",
    "매일 물을 갈고 말리기"
   ],
-  "guides": [
-   "H03"
-  ],
+  "guides": ["H03","H102","H104"],
   "kw": "가습기",
   "link": "https://link.coupang.com/a/jyf5TrnRRI",
   "slink": "https://link.coupang.com/a/jyf59ikYuq",
@@ -2503,7 +2437,7 @@ export const MALL_SEED = [
    "뚜껑과 빨대를 분해해 씻을 수 있는지",
    "차 컵홀더에 들어가는 지름"
   ],
-  "guides": [],
+  "guides": ["H93"],
   "kw": "대용량 텀블러 손잡이",
   "link": "https://link.coupang.com/a/jyf94onFUO",
   "slink": "https://link.coupang.com/a/jygaj68cAm",
@@ -2559,7 +2493,7 @@ export const MALL_SEED = [
    "분사구를 씻기 쉬운지",
    "용량"
   ],
-  "guides": [],
+  "guides": ["H92"],
   "kw": "오일 스프레이 공병",
   "link": "https://link.coupang.com/a/jygdQsQDIa",
   "slink": "https://link.coupang.com/a/jygd59afJc",
@@ -2577,10 +2511,7 @@ export const MALL_SEED = [
    "물통 크기와 비우기",
    "소음"
   ],
-  "guides": [
-   "H03",
-   "H15"
-  ],
+  "guides": ["H03","H15","H102"],
   "kw": "미니 제습기",
   "link": "https://link.coupang.com/a/jygesSY9T2",
   "slink": "https://link.coupang.com/a/jygeG2amI0",
@@ -2781,9 +2712,7 @@ export const MALL_SEED = [
    "겹 수와 두께",
    "1장당 가격"
   ],
-  "guides": [
-   "H07"
-  ],
+  "guides": ["H07","H96"],
   "kw": "키친타월",
   "link": "https://link.coupang.com/a/jyfQfUzQS4",
   "slink": "https://link.coupang.com/a/jyfQvPOJhs",
@@ -2801,9 +2730,7 @@ export const MALL_SEED = [
    "리필형인지",
    "권장 사용량"
   ],
-  "guides": [
-   "H46"
-  ],
+  "guides": ["H46","H86"],
   "kw": "주방세제 리필",
   "link": "https://link.coupang.com/a/jyfUndIzPU",
   "slink": "https://link.coupang.com/a/jyfUBPR4vY",
@@ -2841,9 +2768,7 @@ export const MALL_SEED = [
    "향의 세기",
    "리필형인지"
   ],
-  "guides": [
-   "H17"
-  ],
+  "guides": ["H17","H90","H104"],
   "kw": "섬유유연제 리필",
   "link": "https://link.coupang.com/a/jyfVx7kLlc",
   "slink": "https://link.coupang.com/a/jyfVNKFRxA",
@@ -2901,9 +2826,7 @@ export const MALL_SEED = [
    "폭과 길이",
    "자르는 날 위치"
   ],
-  "guides": [
-   "H04"
-  ],
+  "guides": ["H04","H98"],
   "kw": "위생랩",
   "link": "https://link.coupang.com/a/jyfXcq9Xk4",
   "slink": "https://link.coupang.com/a/jyfXrlP8Dc",
@@ -2939,9 +2862,7 @@ export const MALL_SEED = [
    "크기",
    "한 장씩 떼기 쉬운 롤형인지"
   ],
-  "guides": [
-   "H04"
-  ],
+  "guides": ["H04","H94"],
   "kw": "위생백 롤",
   "link": "https://link.coupang.com/a/jyfZ5C9Ooe",
   "slink": "https://link.coupang.com/a/jyf0k4jcZM",
@@ -3434,10 +3355,7 @@ export const MALL_SEED = [
    "알레르기 표시(땅콩·호두 등)",
    "어린아이는 통견과를 삼키지 않게 주의"
   ],
-  "guides": [
-   "H42",
-   "H08"
-  ],
+  "guides": ["H42","H08","H109"],
   "kw": "하루견과",
   "link": "https://link.coupang.com/a/jyiPfthqi4",
   "slink": "https://link.coupang.com/a/jyiPvnDFim",
@@ -3684,10 +3602,7 @@ export const MALL_SEED = [
    "개수와 개당 가격",
    "냉장 보관"
   ],
-  "guides": [
-   "H08",
-   "H07"
-  ],
+  "guides": ["H08","H07","H100"],
   "kw": "동물복지 유정란",
   "link": "https://link.coupang.com/a/jB6TLfhfe8",
   "slink": "https://link.coupang.com/a/jB6T1EVfl6",
@@ -4382,9 +4297,7 @@ export const MALL_SEED = [
    "시야를 가리지 않는 자리",
    "휴대전화 크기에 맞는지"
   ],
-  "guides": [
-   "F74"
-  ],
+  "guides": ["F74","H109"],
   "kw": "차량용 휴대폰 거치대",
   "link": "https://link.coupang.com/a/jyjlCfkECa",
   "slink": "https://link.coupang.com/a/jyjlR1I65Q",
@@ -4930,9 +4843,7 @@ export const MALL_SEED = [
    "안 보이는 곳에 먼저 시험",
    "솔 포함 여부"
   ],
-  "guides": [
-   "H17"
-  ],
+  "guides": ["H17","H89"],
   "kw": "운동화 클리너",
   "link": "https://link.coupang.com/a/jB9LFyQVrw",
   "slink": "https://link.coupang.com/a/jB9LVXkuey",
@@ -5108,9 +5019,7 @@ export const MALL_SEED = [
    "손잡이",
    "새 실리콘은 완전히 마른 뒤 물 쓰기"
   ],
-  "guides": [
-   "H18"
-  ],
+  "guides": ["H18","H83"],
   "kw": "실리콘 제거 헤라",
   "link": "https://link.coupang.com/a/jCR8SVlvTU",
   "slink": "https://link.coupang.com/a/jCR89kogW4",
@@ -5284,7 +5193,7 @@ export const MALL_SEED = [
    "고정 방식(집게·밴드)",
    "개수"
   ],
-  "guides": [],
+  "guides": ["H103"],
   "kw": "침대 시트 고정밴드",
   "link": "https://link.coupang.com/a/jCSvUpbN92",
   "slink": "https://link.coupang.com/a/jCSwg97czY",
@@ -5302,9 +5211,7 @@ export const MALL_SEED = [
    "구성 개수",
    "솔 교체 주기"
   ],
-  "guides": [
-   "H46"
-  ],
+  "guides": ["H46","H93"],
   "kw": "텀블러 세척솔",
   "link": "https://link.coupang.com/a/jCSwSimuVU",
   "slink": "https://link.coupang.com/a/jCSxf6XPzw",
@@ -5342,9 +5249,7 @@ export const MALL_SEED = [
    "버리는 방법 표시 확인",
    "손잡이 보관"
   ],
-  "guides": [
-   "H18"
-  ],
+  "guides": ["H18","H105"],
   "kw": "일회용 변기솔",
   "link": "https://link.coupang.com/a/jCSyMRwh4u",
   "slink": "https://link.coupang.com/a/jCSy9L3Z6W",
@@ -5362,9 +5267,7 @@ export const MALL_SEED = [
    "교체 주기",
    "코팅 팬에 쓸 수 있는지"
   ],
-  "guides": [
-   "H46"
-  ],
+  "guides": ["H46","H85"],
   "kw": "카스테라 수세미",
   "link": "https://link.coupang.com/a/jCTSCqczBI",
   "slink": "https://link.coupang.com/a/jCTSSM48M8",
@@ -5422,9 +5325,7 @@ export const MALL_SEED = [
    "자석 부착",
    "열선 부분 아이 손 조심"
   ],
-  "guides": [
-   "H04"
-  ],
+  "guides": ["H04","H99"],
   "kw": "미니 실링기",
   "link": "https://link.coupang.com/a/jCSRkv2CZw",
   "slink": "https://link.coupang.com/a/jCSRA1mBHM",
@@ -5482,9 +5383,7 @@ export const MALL_SEED = [
    "채반 분리",
    "식기세척기 가능"
   ],
-  "guides": [
-   "H04"
-  ],
+  "guides": ["H04","H97"],
   "kw": "채반 밀폐용기",
   "link": "https://link.coupang.com/a/jCSTPE3r3I",
   "slink": "https://link.coupang.com/a/jCSUczXBIq",
@@ -5520,9 +5419,7 @@ export const MALL_SEED = [
    "가스레인지·인덕션 크기",
    "세척 방법"
   ],
-  "guides": [
-   "H46"
-  ],
+  "guides": ["H46","H91"],
   "kw": "기름튐 방지 가림막",
   "link": "https://link.coupang.com/a/jCSVKEBWii",
   "slink": "https://link.coupang.com/a/jCSV7DTFSu",
@@ -5578,10 +5475,7 @@ export const MALL_SEED = [
    "문지르지 말고 두드려 닦기",
    "겉감 세탁 표시 먼저 확인"
   ],
-  "guides": [
-   "H15",
-   "H17"
-  ],
+  "guides": ["H15","H17","H86"],
   "kw": "클렌징워터",
   "link": "https://link.coupang.com/a/jB5I2VNUIu",
   "slink": "https://link.coupang.com/a/jB5JpyBxxk",
@@ -5739,9 +5633,7 @@ export const MALL_SEED = [
    "무게(들고 쓰기)",
    "유선인지 무선인지"
   ],
-  "guides": [
-   "H15"
-  ],
+  "guides": ["H15","H103"],
   "kw": "침구청소기",
   "link": "https://link.coupang.com/a/jB5ViZ9PdA",
   "slink": "https://link.coupang.com/a/jB5VA26zXU",

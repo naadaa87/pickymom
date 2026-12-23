@@ -4,7 +4,7 @@ import { renderMarkdown, plainText } from './md.js';
 import { page, siteUrl, SITE } from './layout.js';
 import { PHOTO_MAP } from './photos.js';
 import { crumbLd, faqLd, person, publisher, siteLd } from './seo.js';
-import { TOOLS, TOOL_KEYS, TOOL_FOR_GUIDE, toolCard, shareBar } from './tools.js';
+import { TOOLS, TOOL_FOR_GUIDE, toolCard, shareBar } from './tools.js';
 import { partnerBand } from './partner.js';
 import { GUIDE_SEO } from './guide-seo.js';
 import { TOPICS, TOPIC_KEYS, topicCodes, topicsOf } from './topics.js';
@@ -44,9 +44,13 @@ export const SITUATIONS = {
 export const SITUATION_KEYS = Object.keys(SITUATIONS);
 
 // 첫 화면에 먼저 보여 줄 글
-const HOME_TOPICS = ['new-year-2027', 'birth-support', 'year-end-tax', 'school-entry', 'parental-leave', 'certificates', 'winter-home', 'housing-support', 'parents-care', 'moving', 'household-budget', 'free-forms'];
-const HOME_PICKS = { benefit: ['S86', 'S85', 'S03'], life: ['H50', 'H01', 'H04'], form: ['F08', 'F01', 'F37'] };
-const SEASON = ['S86', 'S87', 'F37', 'S40', 'S39', 'S28', 'F30', 'H50', 'H01', 'H52'];
+const HOME_TOPICS = ['new-year-2027', 'birth-support', 'year-end-tax', 'school-entry', 'parental-leave', 'certificates', 'winter-home', 'housing-support', 'parents-care', 'moving', 'household-budget', 'stains-mold', 'food-storage', 'hidden-money', 'holiday-season', 'document-forms', 'leaving-work', 'free-forms'];
+// 맨 앞 링크가 공식 기관이면 '공식 자료로 확인'이라고 적어요. 링크가 없거나 보도 기사뿐인 글은 확인일만 적어요.
+const NEWS = /segye\.com|ibabynews\.com/;
+const isOfficial = (g) => { const l = Array.isArray(g.links) ? g.links : JSON.parse(g.links || '[]'); return l.length ? !NEWS.test(l[0].url) : !!(g.cta && g.cta.url); };
+const HOME_TOOLS = ['benefit-finder', 'age', 'hourly-pay', 'median-income', 'baby-dates', 'car-tax', 'percent', 'kitchen-measure', 'payday-budget'];
+const HOME_PICKS = { benefit: ['S86', 'S90', 'S94'], life: ['H108', 'H81', 'H97'], form: ['F84', 'F87', 'F77'] };
+const SEASON = ['S86', 'S87', 'S94', 'H109', 'F37', 'S40', 'S39', 'S28', 'F30', 'H50', 'H01', 'H52'];
 
 const SHARE_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6.5h14V13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const LINK_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -214,8 +218,8 @@ export async function homeKo(request, env, extra) {
 
     <section class="sec tools-sec">
       <div class="sec-hd"><h2>계산해 보기</h2><a href="/tools">계산기 모두 보기${ARROW}</a></div>
-      <p class="sec-sub">받을 수 있는 지원을 고르고, 신청 날짜와 생활비를 어림해 보세요. 넣은 값은 서버로 보내지 않아요.</p>
-      <div class="tools">${TOOL_KEYS.map((k) => toolCard(k)).join('')}</div>
+      <p class="sec-sub">만 나이부터 주휴수당, 평수, 요리 계량까지 자주 쓰는 계산기예요. 넣은 값은 서버로 보내지 않아요.</p>
+      <div class="tools">${HOME_TOOLS.map((k) => toolCard(k)).join('')}</div>
     </section>
 
     ${kindSec('life')}
@@ -233,7 +237,7 @@ export async function homeKo(request, env, extra) {
 
     ${files.length ? `<section class="sec">
       <div class="sec-hd"><h2>바로 쓰는 서식 파일</h2><a href="/forms">서식 모두 보기${ARROW}</a></div>
-      <div class="dls">${files.map((g) => `<a class="dlc" href="${esc(guidePath(g))}"><span class="dlc-ic" aria-hidden="true">${g.files.some((f) => f.type === 'PDF') ? 'PDF' : 'XLS'}</span><span class="dlc-tx"><b>${esc(g.title.split(',')[0])}</b><span>${esc(g.files.map((f) => f.type).join(' · '))} · 무료</span></span></a>`).join('')}</div>
+      <div class="dls">${files.map((g) => `<a class="dlc" href="${esc(guidePath(g))}"><span class="dlc-ic" aria-hidden="true">${g.files.some((f) => f.type === 'PDF') ? 'PDF' : g.files.some((f) => f.type === '엑셀') ? 'XLS' : 'DOC'}</span><span class="dlc-tx"><b>${esc(g.title.split(',')[0])}</b><span>${esc(g.files.map((f) => f.type).join(' · '))} · 무료</span></span></a>`).join('')}</div>
     </section>` : ''}
 
     <section class="sec trust">
@@ -406,7 +410,7 @@ export async function guidePage(request, env, kind, slug) {
   const tk = TOOL_FOR_GUIDE[g.code];
   const toolBox = tk ? `<aside class="tool-box"><p class="tool-box-h">이 글과 함께 쓰는 계산기</p>${toolCard(tk)}</aside>` : '';
   const linksBox = g.links.length ? `<aside class="links">
-    <p class="links-h">공식 안내</p>
+    <p class="links-h">${isOfficial(g) ? '공식 안내' : '참고한 자료'}</p>
     <ul>${g.links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener" data-ev="out" data-k="${esc(l.url)}">${esc(l.label)} <span aria-hidden="true">↗</span></a></li>`).join('')}</ul>
   </aside>` : '';
 
@@ -419,7 +423,7 @@ export async function guidePage(request, env, kind, slug) {
       <h1 class="post-title">${esc(g.title)}</h1>
       <p class="g-lead">${esc(g.lead)}</p>
       <div class="g-meta">
-        <span class="g-chk">${CHECK_SVG}${esc(fmtKo(g.checked_at))} 공식 자료로 확인</span>
+        <span class="g-chk">${CHECK_SVG}${esc(fmtKo(g.checked_at))} ${isOfficial(g) ? '공식 자료로 확인' : '확인'}</span>
         ${scope ? `<span class="g-scope">${esc(scope)}</span>` : ''}
         ${dl ? `<span class="dl ${dl.cls}">${dl.days < 0 ? '신청 기간 지남' : `${esc(fmtDot(g.deadline))}까지 · ${esc(dl.text)}`}</span>` : ''}
       </div>
@@ -442,7 +446,7 @@ export async function guidePage(request, env, kind, slug) {
     ${linksBox}
     ${guideMallBox(mallItems)}
     <aside class="g-note">
-      <p><b>픽키맘은 공식 기관이 아니에요.</b> 이 글은 ${esc(fmtKo(g.checked_at))}에 공식 자료로 확인해 쉬운 말로 정리한 것이에요. 받을 수 있는지와 금액, 기한은 담당 기관의 원문과 창구에서 최종 확인해 주세요.</p>
+      <p><b>픽키맘은 공식 기관이 아니에요.</b> 이 글은 ${esc(fmtKo(g.checked_at))}에 ${isOfficial(g) ? '공식 자료로 확인해 쉬운 말로 정리한 것이에요.' : '내용을 확인해 정리한 생활 정보예요.'} 받을 수 있는지와 금액, 기한은 담당 기관의 원문과 창구에서 최종 확인해 주세요.</p>
       <p>픽키맘은 신청을 대신하지 않고, 주민등록번호·계좌번호·인증번호를 묻지 않아요.</p>
     </aside>
     ${shareBar('이 글 공유하기')}
@@ -521,14 +525,14 @@ export function guideMarkdownOf(request, g) {
   const out = [
     `# ${g.title}`, '',
     `- 분류: ${KINDS[g.kind].label}`,
-    `- 확인일: ${g.checked_at} (공식 자료 기준)`,
+    `- 확인일: ${g.checked_at}${isOfficial(g) ? ' (공식 자료 기준)' : ''}`,
     g.deadline ? `- 신청 마감: ${g.deadline}` : '',
     `- 주소: ${base}${guidePath(g)}`,
     `- 출처: 픽키맘(${base}) — 공식 기관이 아니며, 최종 확인은 담당 기관 원문에서 해야 합니다.`, '',
     g.lead, '',
     bodyOf(g), '',
     g.cta && g.cta.text ? `## ${g.cta.head || '지금 할 일'}\n\n${g.cta.text}${g.cta.url ? ` [${g.cta.label || '공식 안내'}](${g.cta.url})` : ''}\n` : '',
-    g.links.length ? `## 공식 안내\n\n${g.links.map((l) => `- [${l.label}](${l.url})`).join('\n')}\n` : '',
+    g.links.length ? `## ${isOfficial(g) ? '공식 안내' : '참고한 자료'}\n\n${g.links.map((l) => `- [${l.label}](${l.url})`).join('\n')}\n` : '',
     g.files.length ? `## 내려받기\n\n${g.files.map((f) => `- [${f.label}](${base}${f.href})${f.desc ? `: ${f.desc}` : ''}`).join('\n')}\n` : '',
   ].filter((x) => x !== '');
   return out.join('\n') + '\n';

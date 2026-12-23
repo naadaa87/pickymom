@@ -41,8 +41,69 @@ export const TOOLS = {
     desc: '이번 달 들어온 돈에서 고정비와 저축, 이미 쓴 돈을 빼고 다음 월급날까지 남은 날로 나눠 하루·한 주에 쓸 수 있는 생활비를 계산해요.',
     guides: ['F01', 'H11', 'F02'],
   },
+  age: {
+    title: '만 나이·개월수·입학 연도 계산기', short: '만 나이', icon: '세', photo: '41',
+    line: '생년월일로 만 나이, 개월수, 초·중·고 입학 연도를 한 번에 봐요.',
+    desc: '생년월일을 넣으면 만 나이, 태어난 지 며칠째인지, 개월수, 초등·중학·고등학교 입학 연도와 만 65세가 되는 날까지 계산해요.',
+    guides: ['S06', 'F37', 'S34'],
+  },
+  'pregnancy-weeks': {
+    title: '임신 주수·출산 예정일 계산기', short: '임신 주수', icon: '주', photo: '16',
+    line: '마지막 생리 시작일이나 예정일로 오늘 몇 주인지 봐요.',
+    desc: '마지막 생리 시작일이나 출산 예정일을 넣으면 오늘의 임신 주수와 남은 날, 근로시간 단축을 쓸 수 있는 기간과 출산휴가를 시작할 수 있는 날을 계산해요.',
+    guides: ['S99', 'S83', 'S09'],
+  },
+  dday: {
+    title: '디데이·날짜 계산기', short: '디데이', icon: 'D', photo: '93',
+    line: '남은 날, 지난 날, 며칠 뒤 날짜를 계산해요.',
+    desc: '두 날짜 사이가 며칠인지, 어떤 날부터 며칠째인지, 100일·200일·1년이 언제인지 계산해요. 백일, 계약 만료, 시험 날짜를 셀 때 쓰세요.',
+    guides: ['H108', 'F07', 'F94'],
+  },
+  'hourly-pay': {
+    title: '알바 월급·주휴수당 계산기', short: '알바 월급', icon: '시', photo: '53',
+    line: '시급과 일주일 근무시간으로 주휴수당과 한 달 월급을 봐요.',
+    desc: '시급과 일주일 근무시간을 넣으면 주휴수당, 주급, 한 달 월급을 세전으로 어림해요. 2026년·2027년 최저임금보다 적은지도 알려 줘요.',
+    guides: ['S103', 'S89', 'F27'],
+  },
+  'car-tax': {
+    title: '자동차세·연납 할인 계산기', short: '자동차세', icon: '차', photo: '74',
+    line: '배기량과 등록 연도로 자동차세와 연납 할인 금액을 어림해요.',
+    desc: '승용차 배기량과 처음 등록한 날을 넣으면 2027년 자동차세와 1월·3월·6월·9월에 연납했을 때 줄어드는 금액을 어림해요.',
+    guides: ['S94', 'F73', 'F07'],
+  },
+  loan: {
+    title: '대출 이자·상환액 계산기', short: '대출 이자', icon: '이', photo: '49',
+    line: '금액, 금리, 기간으로 매달 낼 돈과 총이자를 비교해요.',
+    desc: '대출 금액과 금리, 기간을 넣으면 원리금균등, 원금균등, 만기일시 세 가지 방식의 매달 내는 돈과 총이자를 나란히 비교해요.',
+    guides: ['S32', 'S31', 'F77'],
+  },
+  percent: {
+    title: '할인율·퍼센트 계산기', short: '할인율', icon: '％', photo: '18',
+    line: '할인된 가격, 몇 % 할인인지, 얼마나 올랐는지 계산해요.',
+    desc: '정가와 할인율로 실제 가격을, 두 가격으로 할인율을, 예전 금액과 지금 금액으로 몇 % 오르거나 내렸는지 계산해요. 추가 쿠폰까지 겹쳐 계산할 수 있어요.',
+    guides: ['H25', 'H07', 'F04'],
+  },
+  'kitchen-measure': {
+    title: '요리 계량 계산기(큰술·컵·g)', short: '요리 계량', icon: '술', photo: '20',
+    line: '재료를 고르면 큰술, 작은술, 컵, g을 서로 바꿔 줘요.',
+    desc: '간장, 설탕, 밀가루처럼 재료를 고르고 양을 넣으면 큰술, 작은술, 컵, ml, g으로 바꿔 줘요. 몇 인분을 늘리거나 줄일 때도 쓸 수 있어요.',
+    guides: ['H101', 'H05', 'H45'],
+  },
+  area: {
+    title: '평수 계산기(㎡ ↔ 평)', short: '평수', icon: '평', photo: '66',
+    line: '㎡를 평으로, 평을 ㎡로 바꾸고 방 크기도 재 봐요.',
+    desc: '㎡와 평을 서로 바꾸고, 가로와 세로 길이로 방 넓이를 계산해요. 59㎡, 84㎡처럼 자주 보는 아파트 면적표도 함께 있어요.',
+    guides: ['F48', 'F94', 'H37'],
+  },
 };
 export const TOOL_KEYS = Object.keys(TOOLS);
+// 계산기 모음 화면의 묶음
+const TOOL_GROUPS = [
+  ['지원금과 일', ['benefit-finder', 'median-income', 'hourly-pay', 'car-tax']],
+  ['아이와 날짜', ['age', 'baby-dates', 'pregnancy-weeks', 'dday']],
+  ['생활비', ['payday-budget', 'fixed-costs', 'loan', 'percent', 'unit-price']],
+  ['살림과 집', ['kitchen-measure', 'area']],
+];
 
 // 글 화면에서 '관련 계산기'로 이어 줄 글
 export const TOOL_SEO = {
@@ -52,6 +113,15 @@ export const TOOL_SEO = {
   'fixed-costs': '고정비·구독료 계산기: 한 달·일 년 합계',
   'unit-price': '단위가격 계산기: 100g·100ml당 가격 비교',
   'payday-budget': '하루 생활비 계산기(다음 월급날까지)',
+  age: '만 나이 계산기: 개월수·초등 입학 연도까지',
+  'pregnancy-weeks': '임신 주수 계산기·출산 예정일 계산기',
+  dday: '디데이 계산기: 날짜 차이·100일·며칠 뒤',
+  'hourly-pay': '2027 주휴수당·알바 월급 계산기(최저시급 10,700원)',
+  'car-tax': '2027 자동차세 계산기: 연납 할인 금액까지',
+  loan: '대출 이자 계산기: 원리금균등·원금균등 비교',
+  percent: '할인율 계산기: 퍼센트·할인가·증가율',
+  'kitchen-measure': '요리 계량 계산기: 큰술·작은술·컵·g 변환',
+  area: '평수 계산기: ㎡ 평 변환과 방 넓이 계산',
 };
 export const TOOL_FOR_GUIDE = {
   S88: 'median-income', S85: 'baby-dates', S86: 'benefit-finder', S29: 'median-income', S22: 'median-income', S33: 'median-income',
@@ -60,6 +130,10 @@ export const TOOL_FOR_GUIDE = {
   F02: 'fixed-costs', F05: 'fixed-costs', H11: 'fixed-costs', H12: 'fixed-costs', H59: 'fixed-costs', H58: 'fixed-costs',
   H07: 'unit-price', F04: 'unit-price', H25: 'unit-price', F03: 'unit-price',
   F01: 'payday-budget', H05: 'payday-budget', F75: 'payday-budget',
+  S103: 'hourly-pay', S89: 'hourly-pay', F27: 'hourly-pay', S95: 'hourly-pay', S94: 'car-tax', F73: 'car-tax', H101: 'kitchen-measure',
+  S99: 'pregnancy-weeks', S09: 'pregnancy-weeks', S08: 'pregnancy-weeks', S83: 'pregnancy-weeks', S47: 'pregnancy-weeks', S54: 'pregnancy-weeks',
+  H108: 'dday', F84: 'dday', F94: 'dday', S34: 'age', H36: 'age', S50: 'age', S32: 'loan', F77: 'loan', S91: 'median-income', S97: 'fixed-costs', F96: 'payday-budget', F48: 'area',
+  S90: 'benefit-finder', S96: 'benefit-finder', H09: 'age', F97: 'payday-budget', H98: 'kitchen-measure', H99: 'kitchen-measure',
   S01: 'benefit-finder', S02: 'benefit-finder', S23: 'benefit-finder', S38: 'benefit-finder',
 };
 
@@ -118,6 +192,47 @@ const FAQ = {
   'unit-price': [['단위가 다르면 비교할 수 없나요?', 'g과 kg, ml와 L는 자동으로 맞춰요. g과 ml처럼 단위가 다른 상품은 따로 묶어 보여 줘요.']],
   'payday-budget': [['고정비는 어디까지 넣나요?', '월세·관리비, 통신비, 보험료, 대출 상환, 구독료처럼 금액과 날짜가 정해진 돈을 넣어요. 고정비 계산기에서 합계를 먼저 구해 와도 좋아요.']],
 };
+
+Object.assign(FAQ, {
+  age: [
+    ['초등학교 입학은 몇 년도인가요?', '태어난 해에 7을 더한 해 3월이에요. 2020년생은 2027년 3월에 입학해요. 1~2월생도 같은 해에 태어난 아이들과 함께 들어가요.'],
+    ['만 나이와 연 나이는 무엇이 다른가요?', '만 나이는 생일이 지났는지까지 따지고, 연 나이는 올해에서 태어난 해를 빼요. 병역과 청소년 보호 관련 일부 법은 연 나이를 써요.'],
+    ['개월수는 어떻게 세나요?', '태어난 날과 같은 날짜가 지날 때마다 한 달을 더해요. 1월 31일생처럼 그 날짜가 없는 달은 그달 마지막 날을 지난 뒤로 봐요.'],
+  ],
+  'pregnancy-weeks': [
+    ['병원에서 말한 주수와 달라요.', '초음파로 잰 크기에 따라 예정일을 바꾸는 경우가 있어요. 병원에서 받은 예정일이 있으면 예정일로 다시 계산하세요. 서류에는 병원이 적어 준 날짜를 써요.'],
+    ['예정일은 어떻게 계산하나요?', '마지막 생리 시작일에 280일을 더해요. 생리 주기가 28일보다 길거나 짧으면 실제와 며칠 차이가 날 수 있어요.'],
+  ],
+  dday: [
+    ['백일은 어떻게 세나요?', '태어난 날을 1일로 쳐서 100번째 되는 날이 백일이에요. 그래서 태어난 날에 99일을 더해요. 이 계산기는 \'첫날을 1일로\' 고르면 이렇게 세요.'],
+    ['계약 기간은 첫날을 넣나요?', '계약서에 적힌 끝나는 날을 그대로 쓰는 것이 원칙이에요. 법에서 정한 기간은 첫날을 빼고 세는 경우가 많으니, 신청 기한은 담당 기관에 확인하세요.'],
+  ],
+  'hourly-pay': [
+    ['실제 받는 돈과 왜 다른가요?', '세금과 4대 보험을 빼기 전 금액이에요. 가입한 보험과 공제에 따라 실제로 받는 돈은 줄어요. 야간·연장·휴일 수당도 들어 있지 않아요.'],
+    ['한 달은 몇 주로 계산하나요?', '365일을 7일과 12달로 나눈 약 4.345주로 계산하고, 한 달 시간은 1시간 단위로 반올림해요. 주 40시간이면 주휴를 더해 209시간이 돼요.'],
+    ['주 14시간이면 주휴수당이 없나요?', '근로계약서에 정한 시간이 일주일 15시간보다 적으면 주휴수당이 생기지 않아요.'],
+  ],
+  'car-tax': [
+    ['고지서 금액과 조금 달라요.', '비영업용 승용차를 기준으로 어림한 값이에요. 장애인·다자녀 감면, 차를 산 달과 판 달에 따라 달라질 수 있어요. 정확한 금액은 위택스에서 차량번호로 확인하세요.'],
+    ['차가 오래되면 세금이 줄어드나요?', '네. 등록한 지 3년째부터 해마다 5%씩, 12년째부터는 50%까지 줄어요. 전기차는 이 감면 없이 정해진 금액을 내요.'],
+  ],
+  loan: [
+    ['어떤 방식이 이자가 가장 적나요?', '금리와 기간이 같다면 원금균등이 총이자가 가장 적고, 만기일시가 가장 많아요. 대신 원금균등은 처음 몇 달에 내는 돈이 커요.'],
+    ['은행 금액과 왜 다른가요?', '은행은 날짜 수로 이자를 계산하고, 변동금리는 중간에 바뀌어요. 보증료, 인지세, 중도상환수수료도 들어 있지 않아요.'],
+  ],
+  percent: [
+    ['20% 할인에 10% 쿠폰이면 30% 할인인가요?', '아니에요. 20% 줄어든 가격에서 다시 10%를 빼니 모두 28% 할인이에요. \'할인된 가격\'에서 추가 할인 칸에 넣어 보세요.'],
+    ['1+1은 몇 % 할인인가요?', '두 개를 다 쓴다면 한 개에 50% 할인과 같아요. 2+1은 약 33%예요.'],
+  ],
+  'kitchen-measure': [
+    ['밥숟가락 하나면 1큰술인가요?', '집에서 쓰는 밥숟가락은 물이 10~12ml쯤 들어가 계량스푼 1큰술(15ml)보다 적어요. 한 술 반쯤으로 생각하면 비슷해요.'],
+    ['외국 레시피의 컵도 같나요?', '미국 1컵은 약 240ml로 우리나라 200ml보다 커요. 단위에서 \'컵(미국 240ml)\'을 고르세요.'],
+  ],
+  area: [
+    ['1평은 몇 ㎡인가요?', '약 3.3058㎡예요. ㎡에 0.3025를 곱하면 평이 돼요.'],
+    ['전용 84㎡인데 왜 34평형이라고 하나요?', '전용면적 84㎡는 약 25.4평이에요. 여기에 계단과 복도 같은 주거공용면적을 더한 공급면적으로 부르면 33~34평형이 되는 경우가 많아요.'],
+  ],
+});
 
 const TAG_ORDER_KIDS = ['preg', 'baby', 'kid', 'elem', 'teen', 'univ'];
 const TAG_ORDER_HOME = ['rent', 'move', 'dual', 'jobless', 'multi', 'single', 'parents', 'disab', 'multicul', 'lowinc', 'youth'];
@@ -190,8 +305,30 @@ function toolBody(key) {
     </form>
     <div class="tool-out" id="out" hidden></div>`;
   }
+  const F = (inner, btn) => `<form class="tool-f" data-tool="${key}" novalidate>${inner}
+      <div class="tool-go"><button type="submit" class="btn btn-big">${btn}</button></div></form><div class="tool-out" id="out" hidden></div>`;
+  const n = (name, label, ph = '', extra = '') => `<label>${label}<input type="number" name="${name}" inputmode="decimal" min="0" step="any" placeholder="${ph}" ${extra}></label>`;
+  const d = (name, label) => `<label>${label}<input type="date" name="${name}"></label>`;
+  const sel = (name, label, opts) => `<label>${label}<select name="${name}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
+  const row = (...x) => `<div class="row2">${x.join('')}</div>`;
+  if (key === 'age') return F(row(d('birth', '생년월일'), d('at', '기준 날짜 (비우면 오늘)')), '나이 보기');
+  if (key === 'pregnancy-weeks') return F(row(sel('mode', '무엇을 알고 있나요', [['lmp', '마지막 생리 시작일'], ['due', '병원에서 받은 예정일']]), d('day', '날짜')), '오늘 몇 주인지 보기');
+  if (key === 'dday') return F(row(d('a', '시작 날짜 (비우면 오늘)'), d('b', '끝 날짜')) + row(n('plus', '시작일에서 며칠 뒤 (선택)', '예: 100'), sel('one', '세는 방법', [['0', '남은 날 세기'], ['1', '첫날을 1일로 (백일·기념일)']])), '날짜 계산하기');
+  if (key === 'hourly-pay') return F(row(n('wage', '시급 (원)', '예: 10700', 'value="10700"'), n('hours', '일주일 근무시간 (계약서 기준)', '예: 20')) + row(sel('year', '어느 해 최저임금과 비교할까요', [['2027', '2027년 (10,700원)'], ['2026', '2026년 (10,320원)']])), '월급 보기');
+  if (key === 'car-tax') return F(row(sel('kind', '차 종류', [['gas', '휘발유·경유·LPG·하이브리드 승용차'], ['ev', '전기차·수소차']]), n('cc', '배기량 (cc)', '예: 1598')) + row(d('reg', '처음 등록한 날 (자동차등록증)')), '자동차세 보기');
+  if (key === 'loan') return F(row(n('amount', '빌리는 돈 (만 원)', '예: 10000'), n('rate', '금리 (연 %)', '예: 4.2')) + row(n('months', '기간 (개월)', '예: 360')), '세 가지 방식 비교하기');
+  if (key === 'percent') return F(row(sel('mode', '무엇을 계산할까요', [['price', '할인된 가격'], ['rate', '몇 % 할인인지'], ['change', '몇 % 오르거나 내렸는지'], ['part', '전체의 몇 %인지']])) + row(n('a', '정가 (원)', '예: 39000'), n('b', '할인율 (%)', '예: 20')) + row(n('c', '추가 쿠폰 할인율 (%, 선택)', '예: 10')), '계산하기');
+  if (key === 'kitchen-measure') return F(row(sel('item', '재료', KITCHEN.map(([k, t]) => [k, t])), n('qty', '양', '예: 2')) + row(sel('unit', '단위', [['T', '큰술 (15ml)'], ['t', '작은술 (5ml)'], ['cup', '컵 (200ml)'], ['us', '컵 (미국 240ml)'], ['ml', 'ml'], ['g', 'g']]), n('mul', '몇 배로 만들까요 (선택)', '예: 2인분→3인분은 1.5')), '바꿔 보기') + jsonScript('kitchen', Object.fromEntries(KITCHEN.map(([k, t, v]) => [k, [t, v]])));
+  if (key === 'area') return F(row(n('m2', '㎡', '예: 84'), n('py', '평', '예: 25')) + row(n('w', '가로 (cm)', '예: 360'), n('h', '세로 (cm)', '예: 300')), '넓이 보기') + `
+    <section class="sec"><h2 class="h2s">자주 보는 아파트 전용면적</h2><div class="tbl"><table><thead><tr><th scope="col">전용면적</th><th scope="col">평으로</th></tr></thead><tbody>${[39, 49, 59, 74, 84, 101, 114].map((x) => `<tr><th scope="row">${x}㎡</th><td>약 ${(x * 0.3025).toFixed(1)}평</td></tr>`).join('')}</tbody></table></div><p class="hint">단지에서 말하는 '34평형'은 공용면적을 더한 공급면적이라 전용면적보다 커요.</p></section>`;
   return '';
 }
+
+// 1ml의 무게(g). 1큰술 15ml, 1컵 200ml로 잰 어림값이에요.
+const KITCHEN = [
+  ['water', '물·우유', 1], ['soy', '간장', 1.18], ['sugar', '설탕', 0.8], ['salt', '고운 소금', 1.0], ['flour', '밀가루', 0.53], ['starch', '전분', 0.6],
+  ['oil', '식용유', 0.9], ['paste', '고추장·된장', 1.2], ['chili', '고춧가루', 0.45], ['syrup', '꿀·물엿', 1.4], ['rice', '쌀', 0.85],
+];
 
 export async function toolsHub(request, env) {
   const base = siteUrl(request);
@@ -199,14 +336,14 @@ export async function toolsHub(request, env) {
     <header class="pg-hd">
       <p class="pg-k"><span class="kb kb-tool">계산기</span></p>
       <h1>우리 집 상황에 맞춰 계산해 보기</h1>
-      <p>받을 수 있는 지원을 고르고, 신청 날짜와 생활비를 어림해 보세요. 넣은 값은 서버로 보내지 않고 이 화면 안에서만 계산해요.</p>
+      <p>지원금, 아이 날짜, 생활비, 요리와 집 넓이까지 필요한 것을 골라 계산해 보세요. 넣은 값은 서버로 보내지 않고 이 화면 안에서만 계산해요.</p>
     </header>
-    <div class="tools">${TOOL_KEYS.map((k) => toolCard(k)).join('')}</div>
+    ${TOOL_GROUPS.map(([t, ks]) => `<section class="sec"><div class="sec-hd"><h2>${t}</h2></div><div class="tools">${ks.map((k) => toolCard(k)).join('')}</div></section>`).join('')}
     <p class="note-ai">계산 결과는 확인을 돕는 어림값이에요. 받을 수 있는지와 금액, 기한은 담당 기관에서 최종 확인해 주세요.</p>
   </div>`;
   return page(request, {
-    lang: 'ko', path: '/tools', alternates: ['ko'], nav: '/tools', title: '생활 계산기 모음: 중위소득·출산 날짜·생활비',
-    description: '우리 집 혜택 찾기, 기준중위소득 계산기, 아기 생일로 보는 신청 날짜, 고정비·단위가격·하루 생활비 계산기를 한곳에 모았어요.',
+    lang: 'ko', path: '/tools', alternates: ['ko'], nav: '/tools', title: '생활 계산기 모음 15가지: 만 나이·주휴수당·평수',
+    description: '만 나이, 임신 주수, 주휴수당, 자동차세, 대출 이자, 할인율, 평수, 요리 계량, 기준중위소득까지 집에서 자주 쓰는 계산기 15가지를 모았어요. 넣은 값은 저장하지 않아요.',
     image: '/photos/og/46.jpg', body,
     jsonld: { '@context': 'https://schema.org', '@graph': [
       { '@type': 'CollectionPage', name: '픽키맘 계산기', url: base + '/tools', inLanguage: 'ko-KR' },
@@ -215,6 +352,8 @@ export async function toolsHub(request, env) {
     ] },
   });
 }
+
+const sameGroup = (key) => { const g = (TOOL_GROUPS.find(([, ks]) => ks.includes(key)) || TOOL_GROUPS[0])[1]; return [...new Set([...g, ...TOOL_KEYS])].filter((k) => k !== key).slice(0, 4); };
 
 export function toolCard(k, { small = false } = {}) {
   const T = TOOLS[k];
@@ -246,14 +385,14 @@ export async function toolPage(request, env, key) {
     </article>
     ${rel.length ? `<section class="sec rel"><div class="sec-hd"><h2>함께 보면 좋은 글</h2></div><div class="ggrid">${rel.map((g) => relCard(g)).join('')}</div></section>` : ''}
     <section class="sec"><div class="sec-hd"><h2>다른 계산기</h2><a href="/tools">모두 보기<span class="arr" aria-hidden="true">→</span></a></div>
-      <div class="tools tools-s">${TOOL_KEYS.filter((k) => k !== key).slice(0, 4).map((k) => toolCard(k, { small: true })).join('')}</div></section>
+      <div class="tools tools-s">${sameGroup(key).map((k) => toolCard(k, { small: true })).join('')}</div></section>
     ${index ? jsonScript('guide-index', index) : ''}
     ${key === 'median-income' || key === 'benefit-finder' ? jsonScript('median', MEDIAN) : ''}
     ${key === 'benefit-finder' ? jsonScript('tag-labels', TAG_LABELS) : ''}
   </div>
-  <script src="/assets/tools.js?v=20261215" defer></script>`;
+  <script src="/assets/tools.js?v=20261223" defer></script>`;
   const graph = [
-    { '@type': 'WebApplication', name: T.title, url: `${base}/tools/${key}`, description: T.desc, applicationCategory: 'FinanceApplication', operatingSystem: 'Any', inLanguage: 'ko-KR', offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' } },
+    { '@type': 'WebApplication', name: T.title, url: `${base}/tools/${key}`, description: T.desc, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', inLanguage: 'ko-KR', offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' } },
     crumbLd(base, [['픽키맘', '/'], ['계산기', '/tools'], [T.title, `/tools/${key}`]]),
   ];
   const f = faqLd(faq.map(([q, a]) => ({ q, a })));
@@ -291,7 +430,7 @@ export async function myPage(request, env) {
     </div>
     ${jsonScript('guide-index', index)}
   </div>
-  <script src="/assets/tools.js?v=20261215" defer></script>`;
+  <script src="/assets/tools.js?v=20261223" defer></script>`;
   return page(request, {
     lang: 'ko', path: '/my', alternates: ['ko'], noindex: true, nav: '/my', title: '내 목록',
     description: '저장한 글과 최근 본 글, 저장한 계산 결과를 모아 봐요.', body,

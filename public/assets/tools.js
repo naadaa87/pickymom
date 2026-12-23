@@ -480,10 +480,147 @@
     render();
   }
 
+  // ───────── 간단 계산기 묶음: 입력 칸 이름을 그대로 주소에 담고, 계산 함수가 돌려준 값을 보여 줘요 ─────────
+  var nums = function (list) { return '<div class="big-nums">' + list.map(function (x) { return '<div class="bn"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>'; };
+  var kv = function (list) { return '<ul class="kv">' + list.map(function (x) { return '<li><span>' + x[0] + '</span><b>' + x[1] + '</b></li>'; }).join('') + '</ul>'; };
+  var head = function (t, p) { return '<div class="out-hd"><h2>' + t + '</h2>' + (p ? '<p>' + p + '</p>' : '') + '</div>'; };
+  var note = function (t) { return '<p class="out-note">' + t + '</p>'; };
+  var dec = function (n, d) { var k = Math.pow(10, d == null ? 1 : d); return (Math.round(n * k) / k).toLocaleString('ko-KR'); };
+  function simple(form, key, title, calc) {
+    var names = $$('input[name],select[name]', form).map(function (e) { return e.name; });
+    function run(scroll) {
+      var v = {}, p = {}; names.forEach(function (n) { v[n] = form[n].value; p[n] = form[n].value; });
+      var r = calc(v);
+      if (r.err) { showOut('<p class="out-empty">' + r.err + '</p>'); return; }
+      setHash(p); showOut(r.html); resultActions(key, title, r.sum); if (scroll) scrollToOut();
+    }
+    form.addEventListener('submit', function (e) { e.preventDefault(); run(true); });
+    var h = getHash(), any = false;
+    names.forEach(function (n) { if (h[n] != null) { form[n].value = h[n]; any = true; } });
+    if (any) run(false);
+  }
+  function ageTool(form) {
+    simple(form, 'age', '만 나이', function (v) {
+      var b = parseDay(v.birth), t = parseDay(v.at) || today();
+      if (!b) return { err: '생년월일을 넣어 주세요.' };
+      if (b > t) return { err: '생년월일이 기준 날짜보다 늦어요. 날짜를 다시 확인해 주세요.' };
+      var m = monthsOld(b, t), y = b.getUTCFullYear(), a = Math.floor(m / 12);
+      var next = addMonths(b, (a + 1) * 12), zod = ['원숭이', '닭', '개', '돼지', '쥐', '소', '호랑이', '토끼', '용', '뱀', '말', '양'][y % 12];
+      var html = head('만 ' + a + '세예요', fmt(t) + ' 기준') + nums([['만 나이', a + '세'], ['개월수', m + '개월'], ['태어난 지', (diffDays(b, t) + 1).toLocaleString('ko-KR') + '일째']]) +
+        kv([['연 나이', (t.getUTCFullYear() - y) + '세'], ['다음 생일까지', diffDays(t, next) + '일'], ['띠', zod + '띠 (양력 해 기준)']]) + '<h3 class="out-h3">학교에 들어가는 해</h3>' +
+        kv([['초등학교', (y + 7) + '년 3월'], ['중학교', (y + 13) + '년 3월'], ['고등학교', (y + 16) + '년 3월'], ['만 19세가 되는 날', fmt(addMonths(b, 228))], ['만 65세가 되는 날', fmt(addMonths(b, 780))]]) +
+        note('설 전에 태어난 1~2월생은 띠가 한 해 앞일 수 있어요. 아동수당은 <a href="/benefits/child-allowance-age">나이 기준</a>, 부모님은 <a href="/benefits/parents-basic-pension">기초연금 신청 시기</a>를 함께 확인하세요.');
+      return { html: html, sum: '만 ' + a + '세 · ' + m + '개월' };
+    });
+  }
+  function pregTool(form) {
+    simple(form, 'pregnancy-weeks', '임신 주수', function (v) {
+      var x = parseDay(v.day), t = today();
+      if (!x) return { err: '날짜를 넣어 주세요.' };
+      var l = v.mode === 'due' ? addDays(x, -280) : x, due = addDays(l, 280), n = diffDays(l, t);
+      if (n < 0 || n > 308) return { err: '오늘 날짜로는 임신 기간을 벗어나요. 고른 항목과 날짜를 다시 확인해 주세요.' };
+      var w = Math.floor(n / 7), left = diffDays(t, due);
+      return { html: head('오늘은 ' + w + '주 ' + (n % 7) + '일이에요', '출산 예정일 ' + fmt(due)) + nums([['임신 주수', w + '주 ' + (n % 7) + '일'], ['예정일까지', left >= 0 ? left + '일' : Math.abs(left) + '일 지남'], ['지나온 날', n + '일']]) +
+        '<h3 class="out-h3">챙길 날짜</h3>' + kv([['12주가 되는 날', fmt(addDays(l, 84))], ['32주가 되는 날', fmt(addDays(l, 224))], ['출산휴가를 가장 일찍 시작하는 날', fmt(addDays(due, -44))], ['37주가 되는 날', fmt(addDays(l, 259))]]) +
+        note('직장에 다닌다면 12주 이내와 32주 이후에 <a href="/benefits/pregnancy-reduced-hours">하루 2시간 단축근무</a>를 신청할 수 있어요. 출산휴가는 아이가 태어난 뒤 45일이 남아야 해서 한 아이라면 예정일 44일 전부터 시작할 수 있어요. 병원에서 받은 예정일이 있으면 그 날짜가 먼저예요.'), sum: w + '주 ' + (n % 7) + '일 · 예정일 ' + iso(due) };
+    });
+  }
+  function ddayTool(form) {
+    simple(form, 'dday', '디데이', function (v) {
+      var a = parseDay(v.a) || today(), b = parseDay(v.b), one = v.one === '1' ? 1 : 0, plus = Math.floor(num(v.plus));
+      if (!b && !plus && !one) return { err: '끝 날짜나 며칠 뒤인지 넣어 주세요.' };
+      var html = '', sum = '';
+      if (b) {
+        var n = diffDays(a, b), w = Math.abs(n), dt = one && n >= 0 ? (n + 1) + '일째' : (n === 0 ? '오늘이에요' : (n > 0 ? n + '일 남았어요' : w + '일 지났어요'));
+        html += head(dt, fmt(a) + '부터 ' + fmt(b) + '까지') + nums([['날수', w + '일'], ['주로', Math.floor(w / 7) + '주 ' + (w % 7) + '일'], ['디데이', n === 0 ? 'D-DAY' : (n > 0 ? 'D-' + n : 'D+' + w)]]); sum = dt;
+      }
+      if (plus) { var p = addDays(a, plus - one); html += (b ? '<h3 class="out-h3">' : '<div class="out-hd"><h2>') + (one ? plus + '일째 되는 날' : plus + '일 뒤') + (b ? '</h3>' : '</h2></div>') + kv([[fmt(a) + '부터', fmt(p)]]); sum = sum || plus + '일 · ' + iso(p); }
+      if (one) { html += '<h3 class="out-h3">기념일</h3>' + kv([['100일', fmt(addDays(a, 99))], ['200일', fmt(addDays(a, 199))], ['300일', fmt(addDays(a, 299))], ['1년(첫돌)', fmt(addMonths(a, 12))], ['1000일', fmt(addDays(a, 999))]]); sum = sum || '100일 ' + iso(addDays(a, 99)); }
+      return { html: html + note('계약이나 신청 기한은 첫날을 빼고 세는 경우가 많아요. 중요한 날짜는 담당 기관에 다시 확인하세요.'), sum: sum };
+    });
+  }
+  function payTool(form) {
+    simple(form, 'hourly-pay', '알바 월급', function (v) {
+      var w = num(v.wage), h = num(v.hours), min = v.year === '2026' ? 10320 : 10700;
+      if (!w || !h) return { err: '시급과 일주일 근무시간을 넣어 주세요.' };
+      if (h > 52) return { err: '일주일 근무시간은 52시간까지 넣을 수 있어요.' };
+      var rest = h >= 15 ? Math.min(h, 40) / 40 * 8 : 0, mh = Math.round((h + rest) * 365 / 7 / 12), low = w < min;
+      return { html: head('한 달에 약 ' + won(mh * w), '세금과 보험료를 빼기 전 금액이에요.') + nums([['한 달', won(mh * w)], ['한 주', won((h + rest) * w)], ['주휴수당(한 주)', won(rest * w)]]) +
+        kv([['일주일 근무시간', dec(h) + '시간'], ['주휴 시간', dec(rest) + '시간'], ['한 달로 바꾼 시간', mh + '시간']]) +
+        (low ? '<div class="out-box warn"><b>' + v.year + '년 최저임금보다 적어요.</b><p>최저시급은 ' + won(min) + '이에요. 1년 이상 계약의 수습 3개월 같은 예외가 아니라면 고용노동부 1350에 상담해 보세요.</p></div>' : '') +
+        (h > 40 ? '<div class="out-box"><b>40시간을 넘는 시간은 더 받을 수 있어요.</b><p>직원이 5명 이상인 곳은 연장근로에 절반을 더 줘야 해요. 이 계산에는 들어 있지 않아요.</p></div>' : '') +
+        note((rest ? '주휴수당은 그 주에 정해진 날을 모두 나왔을 때 받아요. ' : '일주일 15시간보다 적으면 주휴수당이 생기지 않아요. ') + '조건은 <a href="/benefits/weekly-holiday-pay">주휴수당 글</a>에 정리했어요.'), sum: '시급 ' + won(w) + ' · 주 ' + dec(h) + '시간 · 월 ' + won(mh * w) };
+    });
+  }
+  function carTool(form) {
+    simple(form, 'car-tax', '자동차세', function (v) {
+      var Y = 2027, ev = v.kind === 'ev', cc = num(v.cc), r = parseDay(v.reg), half = [], ages = [];
+      if (!ev && !cc) return { err: '배기량을 넣어 주세요. 자동차등록증에서 볼 수 있어요.' };
+      if (!ev && !r) return { err: '처음 등록한 날을 넣어 주세요. 자동차등록증의 최초등록일이에요.' };
+      if (r && r.getUTCFullYear() >= Y) return { err: '2027년 이전에 등록한 차만 한 해 치를 계산할 수 있어요.' };
+      [0, 1].forEach(function (i) {
+        var base = ev ? 50000 : cc * (cc <= 1000 ? 80 : cc <= 1600 ? 140 : 200) / 2, cut = 0;
+        if (!ev) { var a = Y - r.getUTCFullYear() + (r.getUTCMonth() < 6 || i === 1 ? 1 : 0); ages.push(a); cut = a >= 3 ? Math.min(a, 12) * 5 - 10 : 0; }
+        half.push(base * (1 - cut / 100) * 1.3);
+      });
+      var yr = Math.floor((half[0] + half[1]) / 10) * 10, off = function (d) { return Math.floor(yr * 0.05 * d / 365 / 10) * 10; };
+      return { html: head('2027년 자동차세 약 ' + won(yr), '지방교육세를 더한 금액이에요.') + nums([['1월에 내면', won(yr - off(334))], ['줄어드는 돈', won(off(334))]]) + kv([['나눠 내면 6월', won(half[0])], ['나눠 내면 12월', won(half[1])]]) +
+        '<h3 class="out-h3">연납하는 달마다 줄어드는 돈</h3>' + kv([['1월', won(off(334))], ['3월', won(off(275))], ['6월', won(off(184))], ['9월', won(off(92))]]) +
+        (ev ? '' : kv([['차령(상반기·하반기)', ages[0] + '년 · ' + ages[1] + '년']])) + note('비영업용 승용차 기준 어림값이에요. 2027년 1월 연납은 1월 16일부터 2월 1일까지예요. <a href="/benefits/car-tax-prepay">신청 순서 보기</a>'), sum: won(yr) + ' · 1월 연납 ' + won(yr - off(334)) };
+    });
+  }
+  function loanTool(form) {
+    simple(form, 'loan', '대출 이자', function (v) {
+      var P = num(v.amount) * 10000, r = num(v.rate) / 1200, n = Math.round(num(v.months));
+      if (!P || !n) return { err: '빌리는 돈과 기간을 넣어 주세요.' };
+      if (n > 600) return { err: '기간은 600개월(50년)까지 넣을 수 있어요.' };
+      var pm = r ? P * r / (1 - Math.pow(1 + r, -n)) : P / n, i1 = pm * n - P, i2 = P * r * (n + 1) / 2, i3 = P * r * n;
+      return { html: head('매달 약 ' + won(pm), '원리금균등으로 ' + n + '개월 동안 갚을 때예요.') + nums([['매달 내는 돈', won(pm)], ['총이자', won(i1)], ['모두 갚는 돈', won(P + i1)]]) +
+        '<div class="tbl"><table><thead><tr><th scope="col">갚는 방식</th><th scope="col">첫 달</th><th scope="col">마지막 달</th><th scope="col">총이자</th></tr></thead><tbody><tr><th scope="row">원리금균등</th><td data-h="첫 달">' + won(pm) + '</td><td data-h="마지막 달">' + won(pm) + '</td><td data-h="총이자">' + won(i1) + '</td></tr><tr><th scope="row">원금균등</th><td data-h="첫 달">' + won(P / n + P * r) + '</td><td data-h="마지막 달">' + won(P / n * (1 + r)) + '</td><td data-h="총이자">' + won(i2) + '</td></tr><tr><th scope="row">만기일시</th><td data-h="첫 달">' + won(P * r) + '</td><td data-h="마지막 달">' + won(P + P * r) + '</td><td data-h="총이자">' + won(i3) + '</td></tr></tbody></table></div>' +
+        note('금리가 끝까지 같다고 보고 어림한 값이에요. 실제 금액과 수수료는 은행 상품설명서에서 확인하세요.'), sum: '월 ' + won(pm) + ' · 총이자 ' + won(i1) };
+    });
+  }
+  function pctTool(form) {
+    var L = { price: ['정가 (원)', '할인율 (%)'], rate: ['정가 (원)', '할인된 가격 (원)'], change: ['예전 금액', '지금 금액'], part: ['전체', '그 가운데 일부'] };
+    var lab = function (n) { return form[n].closest('label'); };
+    function sync() { var m = form.mode.value; ['a', 'b'].forEach(function (n, i) { lab(n).firstChild.nodeValue = L[m][i]; }); lab('c').hidden = m !== 'price'; form.b.placeholder = m === 'price' ? '예: 20' : '예: 31200'; }
+    form.mode.addEventListener('change', sync);
+    simple(form, 'percent', '할인율', function (v) {
+      var a = num(v.a), b = num(v.b), c = v.mode === 'price' ? num(v.c) : 0; sync();
+      if (!a || v.b === '') return { err: '두 칸을 모두 넣어 주세요.' };
+      if (v.mode === 'price') { var x = a * (1 - b / 100) * (1 - c / 100); if (b > 100 || c > 100) return { err: '할인율은 100%까지 넣을 수 있어요.' }; return { html: head(won(x), (c ? b + '% 할인에 ' + c + '% 쿠폰을 더한 값이에요.' : b + '% 할인한 값이에요.')) + nums([['내는 돈', won(x)], ['아끼는 돈', won(a - x)], ['실제 할인율', pct1((1 - x / a) * 100)]]) + note('배송비가 붙으면 더해서 비교하세요. 용량이 다르면 <a href="/tools/unit-price">단위가격 계산기</a>가 더 정확해요.'), sum: won(a) + ' → ' + won(x) }; }
+      if (v.mode === 'rate') { if (b > a) return { err: '할인된 가격이 정가보다 커요. 두 칸을 바꿔 넣었는지 확인해 주세요.' }; return { html: head(pct1((1 - b / a) * 100) + ' 할인이에요') + nums([['할인율', pct1((1 - b / a) * 100)], ['아끼는 돈', won(a - b)], ['내는 돈', won(b)]]), sum: pct1((1 - b / a) * 100) + ' 할인' }; }
+      if (v.mode === 'change') { var d = (b / a - 1) * 100; return { html: head(d === 0 ? '그대로예요' : pct1(Math.abs(d)) + (d > 0 ? ' 올랐어요' : ' 내렸어요')) + nums([['바뀐 비율', (d > 0 ? '+' : '') + pct1(d)], ['차이', (b - a).toLocaleString('ko-KR')], ['지금', b.toLocaleString('ko-KR')]]), sum: (d > 0 ? '+' : '') + pct1(d) }; }
+      return { html: head('전체의 ' + pct1(b / a * 100) + '예요') + nums([['비율', pct1(b / a * 100)], ['일부', b.toLocaleString('ko-KR')], ['나머지', (a - b).toLocaleString('ko-KR')]]), sum: pct1(b / a * 100) };
+    });
+    sync();
+  }
+  function kitchenTool(form) {
+    var K = data('kitchen') || {}, U = { T: 15, t: 5, cup: 200, us: 240, ml: 1 };
+    simple(form, 'kitchen-measure', '요리 계량', function (v) {
+      var q = num(v.qty) * (num(v.mul) || 1), it = K[v.item];
+      if (!q || !it) return { err: '재료와 양을 넣어 주세요.' };
+      var ml = v.unit === 'g' ? q / it[1] : q * U[v.unit], g = ml * it[1];
+      return { html: head(it[0] + ' 약 ' + dec(g, g < 10 ? 1 : 0) + 'g', num(v.mul) ? num(v.mul) + '배로 계산했어요.' : '') + nums([['무게', dec(g, g < 10 ? 1 : 0) + 'g'], ['부피', dec(ml, ml < 10 ? 1 : 0) + 'ml'], ['큰술', dec(ml / 15) + '큰술']]) + kv([['작은술', dec(ml / 5) + '작은술'], ['컵 (200ml)', dec(ml / 200, 2) + '컵'], ['종이컵 (약 190ml)', dec(ml / 190, 2) + '컵']]) + note('가루는 수북이 떠서 윗면을 깎은 값이에요. 제품마다 조금 달라 베이킹은 저울로 재세요. <a href="/life/cooking-measure-table">재료별 환산표 보기</a>'), sum: it[0] + ' ' + dec(g, 0) + 'g · ' + dec(ml / 15) + '큰술' };
+    });
+  }
+  function areaTool(form) {
+    var P = 3.305785;
+    simple(form, 'area', '평수', function (v) {
+      var m = num(v.m2), p = num(v.py), w = num(v.w), h = num(v.h), rows = [];
+      if (m) rows.push([dec(m, 2) + '㎡', '약 ' + dec(m / P, 2) + '평']);
+      if (p) rows.push([dec(p, 2) + '평', '약 ' + dec(p * P, 2) + '㎡']);
+      if (w && h) rows.push(['가로 ' + dec(w) + 'cm × 세로 ' + dec(h) + 'cm', dec(w * h / 10000, 2) + '㎡ · 약 ' + dec(w * h / 10000 / P, 2) + '평']);
+      if (!rows.length) return { err: '㎡나 평, 또는 가로와 세로를 넣어 주세요.' };
+      return { html: head(rows[0][1], rows[0][0]) + kv(rows) + note('가구를 놓을 자리는 넓이보다 문이 열리는 폭과 콘센트 자리를 먼저 재세요. <a href="/forms/sofa-delivery-measure">큰 가구 치수 재기</a>'), sum: rows[0][0] + ' = ' + rows[0][1] };
+    });
+  }
+
   var form = $('form[data-tool]');
   if (form) {
     var key = form.getAttribute('data-tool');
-    ({ 'benefit-finder': finder, 'median-income': median, 'baby-dates': babyDates, 'fixed-costs': fixedCosts, 'unit-price': unitPrice, 'payday-budget': paydayBudget })[key](form);
+    ({ 'benefit-finder': finder, 'median-income': median, 'baby-dates': babyDates, 'fixed-costs': fixedCosts, 'unit-price': unitPrice, 'payday-budget': paydayBudget,
+      age: ageTool, 'pregnancy-weeks': pregTool, dday: ddayTool, 'hourly-pay': payTool, 'car-tax': carTool, loan: loanTool, percent: pctTool, 'kitchen-measure': kitchenTool, area: areaTool })[key](form);
   }
   var my = document.getElementById('my');
   if (my) myList(my);

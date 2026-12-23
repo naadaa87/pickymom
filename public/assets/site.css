@@ -811,6 +811,7 @@ html.big .prose, html.big .g-lead { font-size: 1.12em; }
   .rw .rw-n { grid-column: 1 / -1; }
   .tool-out { padding: 18px 14px; }
   .bn b { font-size: 21px; }
+  .big-nums:has(.bn:nth-child(3)) .bn:nth-child(3):last-child { grid-column: 1 / -1; }
   .find-cta { grid-template-columns: minmax(0, 1fr); }
   .find-cta em { grid-row: auto; grid-column: 1; margin-top: 4px; }
   .share { padding: 12px; }
